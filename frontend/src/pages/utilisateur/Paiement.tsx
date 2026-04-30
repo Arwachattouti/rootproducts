@@ -143,7 +143,7 @@ const Checkout: React.FC = () => {
 
       // 3. Succès
       toast.success('✅ Commande créée ! Paiement à la livraison.');
-      navigate(`/order-success/${result.orderId}`);
+      navigate('/order-success', { state: { orderId: result.orderId } });
 
     } catch (error: any) {
       toast.error(`❌ Erreur : ${error?.data?.message || 'Erreur inconnue'}`);

@@ -8,6 +8,7 @@ import { IMarketingData } from '../models/MarketingModel';
 import { AuthenticatedRequest } from '../middleware/AuthMiddleware';
 import { logger } from '../utils/logger';
 import CouponModel from '../models/CouponModel';
+import { sendOrderConfirmationEmail, sendOrderStatusEmail } from '../utils/emailService';
 
 export const getAllOrders = async (req: AuthenticatedRequest, res: Response) => {
     try {
@@ -162,6 +163,14 @@ export const createOrder = async (req: AuthenticatedRequest, res: Response) => {
             total: createdOrder.total,
             itemCount: validatedItems.length
         });
+
+        // ✅ 7. SEND CONFIRMATION EMAIL (NON-BLOCKING)
+        const user = await UserModel.findById(userId);
+        if (user) {
+            sendOrderConfirmationEmail(createdOrder, user).catch(err => {
+                logger.error('Email send error (non-blocking)', { orderId: createdOrder._id, error: err.message });
+            });
+        }
 
         return res.status(201).json({
             success: true,
@@ -357,9 +366,11 @@ export const getAdminStats = async (req: any, res: Response) => {
 export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { status } = req.body; // 'confirmed' | 'shipped' | 'delivered' | 'cancelled'
-        const order = await OrderModel.findById(req.params.id);
+        const order = await OrderModel.findById(req.params.id).populate('user');
 
         if (order) {
+            const oldStatus = order.status;
+
             // Si la commande passe à "cancelled" et n'y était pas déjà, on restaure le stock
             if (status === 'cancelled' && order.status !== 'cancelled') {
                 for (const item of order.items) {
@@ -383,6 +394,17 @@ export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response
 
             order.status = status;
             const updatedOrder = await order.save();
+
+            // Send status update email (non-blocking)
+            if (oldStatus !== status && order.user) {
+                const statusesToNotify = ['confirmed', 'shipped', 'delivered'];
+                if (statusesToNotify.includes(status)) {
+                    sendOrderStatusEmail(updatedOrder, order.user, status).catch(err => {
+                        logger.error('Email send error (non-blocking)', { orderId: updatedOrder._id, error: err.message });
+                    });
+                }
+            }
+
             res.json(updatedOrder);
         } else {
             res.status(404).json({ message: 'Commande non trouvée.' });

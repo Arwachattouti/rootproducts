@@ -1,6 +1,5 @@
 import { Provider } from 'react-redux';
 import { store } from './state/store';
-import { CartProvider } from './context/CartContext';
 import { TranslationProvider } from './context/translationContext';
 import { Toaster } from 'react-hot-toast';
 import { HelmetProvider, Helmet } from 'react-helmet-async';
@@ -24,9 +23,8 @@ function App() {
       </Helmet>
       <Provider store={store}>
         <TranslationProvider>
-        <CartProvider>
           {/* Le Toaster peut être placé n'importe où dans l'arborescence */}
-          <Toaster 
+          <Toaster
             position="top-right"
             toastOptions={{
               duration: 3000,
@@ -46,14 +44,12 @@ function App() {
               },
             }}
           />
-          
+
           <BrowserRouter>
             <ErrorBoundary>
               <TranslatedAppRoutes />
             </ErrorBoundary>
           </BrowserRouter>
-          
-        </CartProvider>
         </TranslationProvider>
       </Provider>
     </HelmetProvider>

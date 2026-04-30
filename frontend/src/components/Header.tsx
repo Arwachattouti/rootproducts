@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import logo from "./logo.png";
 import BrandLogo from './BrandLogo';
 import { Menu, X, ShoppingCart, User, ChevronDown, Search, Bell } from 'lucide-react';
-import { useCart } from '../context/CartContext';
 import { useGetProductsQuery } from '../state/apiService';
 import { useGetCartQuery, useLogoutMutation } from '../state/apiService';
 import { useSelector } from 'react-redux';
@@ -36,7 +35,6 @@ const [searchParams, setSearchParams] = useSearchParams();
     navigate('/panier');
   };
   const [isProductsOpen, setIsProductsOpen] = useState(false);
-  const { state } = useCart();
   const categories = [
     { id: 'all', value: '', label: 'Toute la collection', description: 'Découvrez l\'ensemble de nos trésors' },
     { id: 'epices', value: ['condiments', 'sauce', 'poudre'], label: 'Épices & Condiments', description: 'Le cœur du goût tunisien' },

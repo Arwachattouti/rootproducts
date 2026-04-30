@@ -16,7 +16,8 @@ import Panier from '../pages/utilisateur/Panier';
 import Paiement from '../pages/utilisateur/Paiement';
 
 import OrderSuccess from '../pages/utilisateur/OrderSuccess';
-import paymeeOrderSuccess from '../pages/utilisateur/paymeeOrderSuccess';
+import MesCommandes from '../pages/utilisateur/MesCommandes';
+import CommandeDetail from '../pages/utilisateur/CommandeDetail';
 import About from '../pages/utilisateur/About';
 import Contact from '../pages/utilisateur/Contact';
 
@@ -84,6 +85,16 @@ const AppRoutes = () => {
                   </ProtectedRoute>
                 } />
                 <Route path="/order-success" element={<OrderSuccess />} />
+                <Route path="/mes-commandes" element={
+                  <ProtectedRoute>
+                    <MesCommandes />
+                  </ProtectedRoute>
+                } />
+                <Route path="/commande/:id" element={
+                  <ProtectedRoute>
+                    <CommandeDetail />
+                  </ProtectedRoute>
+                } />
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/blog" element={<Blog />} />

@@ -1,33 +1,33 @@
 import express from 'express';
-import { 
-    getBlogs, 
-    getBlogById, 
-    createBlog, 
-    updateBlog, 
-    deleteBlog 
+import {
+    getBlogs,
+    getBlogById,
+    createBlog,
+    updateBlog,
+    deleteBlog
 } from '../controllers/BlogController';
-// import { protect, admin } from '../middleware/authMiddleware'; // À décommenter si vous avez l'authentification
+import { protect, admin } from '../middleware/AuthMiddleware';
 
 const router = express.Router();
 
 /**
  * @description Routes pour l'ensemble des articles
- * GET /api/blogs -> Récupérer tous les articles
+ * GET /api/blogs -> Récupérer tous les articles (Public)
  * POST /api/blogs -> Créer un nouvel article (Admin)
  */
 router.route('/')
     .get(getBlogs)
-    .post(createBlog); // Ajoutez protect, admin ici pour sécuriser la création
+    .post(protect, admin, createBlog);
 
 /**
  * @description Routes pour un article spécifique via son ID
- * GET /api/blogs/:id -> Récupérer les détails d'un article
+ * GET /api/blogs/:id -> Récupérer les détails d'un article (Public)
  * PUT /api/blogs/:id -> Mettre à jour un article (Admin)
  * DELETE /api/blogs/:id -> Supprimer un article (Admin)
  */
 router.route('/:id')
     .get(getBlogById)
-    .put(updateBlog)
-    .delete(deleteBlog); // Ajoutez protect, admin ici pour sécuriser la suppression
+    .put(protect, admin, updateBlog)
+    .delete(protect, admin, deleteBlog);
 
 export default router;

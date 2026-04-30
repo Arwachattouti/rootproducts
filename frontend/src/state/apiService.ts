@@ -194,23 +194,14 @@ export const apiService = createApi({
             }),
             invalidatesTags: ['Order', 'Cart'],
         }),
-        createPaymeeToken: builder.mutation<any, {
-            amount: number;
-            first_name: string;
-            last_name: string;
-            email: string;
-            phone: string;
-            orderId: string
-        }>({
-            query: (paymentData) => ({
-                url: 'payments/paymee',
-                method: 'POST',
-                body: paymentData,
-            }),
-        }),
         getUserOrders: builder.query<Order[], void>({
             query: () => 'orders/myorders',
             providesTags: ['Order'],
+        }),
+
+        getOrderById: builder.query<Order, string>({
+            query: (id) => `orders/${id}`,
+            providesTags: (result, error, id) => [{ type: 'Order', id }],
         }),
 
         getAllOrders: builder.query<Order[], void>({
@@ -230,11 +221,6 @@ export const apiService = createApi({
         getAdminStats: builder.query<AdminStats, string>({
             query: (range) => `orders/stats?range=${range}`,
             providesTags: ['Order', 'Product', 'User'],
-        }),
-
-        verifyPaymeePayment: builder.query<{ success: boolean; message: string }, { token: string; orderId: string }>({
-            query: ({ token, orderId }) => `payments/verify/${token}?orderId=${orderId}`,
-            providesTags: ['Order'],
         }),
 
         getMarketingStats: builder.query<any[], void>({
@@ -384,11 +370,10 @@ export const {
     useClearCartMutation,
     useCreateOrderMutation,
     useGetUserOrdersQuery,
+    useGetOrderByIdQuery,
     useGetAllOrdersQuery,
     useUpdateOrderStatusMutation,
     useGetAdminStatsQuery,
-    useCreatePaymeeTokenMutation,
-    useVerifyPaymeePaymentQuery,
     useGetMarketingStatsQuery,
     useUpsertMarketingDataMutation,
     useTrackPageMutation,

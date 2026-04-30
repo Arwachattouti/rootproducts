@@ -1,15 +1,18 @@
 import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   CheckCircle2,
   Truck,
   ArrowRight,
   ShoppingBag,
   Clock,
+  Eye,
 } from 'lucide-react';
 
 const OrderSuccess: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const orderId = (location.state as any)?.orderId;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -39,6 +42,14 @@ const OrderSuccess: React.FC = () => {
             Merci pour votre confiance. Votre commande a été enregistrée avec
             succès et est en cours de préparation.
           </p>
+
+          {/* Order ID Display */}
+          {orderId && (
+            <div className="bg-[#357A32]/5 border border-[#357A32]/20 rounded-lg p-4 mb-8">
+              <p className="text-xs sm:text-sm text-gray-600 mb-1">Numéro de commande</p>
+              <p className="text-lg sm:text-xl font-mono text-[#4B2E05]">#{orderId}</p>
+            </div>
+          )}
 
           {/* Bloc d'information livraison/paiement */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-8 sm:mb-10 md:mb-12">
@@ -86,21 +97,32 @@ const OrderSuccess: React.FC = () => {
           </div>
 
           {/* Boutons d'action */}
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
-            <button
-              onClick={() => navigate('/products')}
-              className="bg-[#4B2E05] text-white px-6 sm:px-8 md:px-10 py-3.5 sm:py-4 md:py-5 rounded-xl sm:rounded-2xl font-seasons uppercase text-xs sm:text-sm tracking-[0.15em] sm:tracking-[0.2em] hover:bg-[#357A32] transition-all flex items-center justify-center gap-2"
-            >
-              <ShoppingBag className="w-4 h-4" />
-              Retour à la boutique
-            </button>
-            <button
-              onClick={() => navigate('/')}
-              className="px-6 sm:px-8 md:px-10 py-3.5 sm:py-4 md:py-5 rounded-xl sm:rounded-2xl font-seasons uppercase text-sm sm:text-base md:text-lg tracking-[0.15em] sm:tracking-[0.2em] hover:text-[#4B2E05] hover:bg-gray-50 transition-all flex items-center justify-center gap-2"
-            >
-              Accueil
-              <ArrowRight className="w-4 h-4" />
-            </button>
+          <div className="flex flex-col gap-3 sm:gap-4 justify-center">
+            {orderId && (
+              <button
+                onClick={() => navigate(`/commande/${orderId}`)}
+                className="bg-[#357A32] text-white px-6 sm:px-8 md:px-10 py-3.5 sm:py-4 md:py-5 rounded-xl sm:rounded-2xl font-seasons uppercase text-xs sm:text-sm tracking-[0.15em] sm:tracking-[0.2em] hover:bg-[#2a5c24] transition-all flex items-center justify-center gap-2"
+              >
+                <Eye className="w-4 h-4" />
+                Suivre ma commande
+              </button>
+            )}
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
+              <button
+                onClick={() => navigate('/products')}
+                className="bg-[#4B2E05] text-white px-6 sm:px-8 md:px-10 py-3.5 sm:py-4 md:py-5 rounded-xl sm:rounded-2xl font-seasons uppercase text-xs sm:text-sm tracking-[0.15em] sm:tracking-[0.2em] hover:bg-[#357A32] transition-all flex items-center justify-center gap-2"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                Retour à la boutique
+              </button>
+              <button
+                onClick={() => navigate('/')}
+                className="px-6 sm:px-8 md:px-10 py-3.5 sm:py-4 md:py-5 rounded-xl sm:rounded-2xl font-seasons uppercase text-sm sm:text-base md:text-lg tracking-[0.15em] sm:tracking-[0.2em] hover:text-[#4B2E05] hover:bg-gray-50 transition-all flex items-center justify-center gap-2"
+              >
+                Accueil
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
 

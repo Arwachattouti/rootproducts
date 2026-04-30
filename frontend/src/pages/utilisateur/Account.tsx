@@ -313,9 +313,17 @@ const Account: React.FC = () => {
               {/* ════════ TAB: ORDERS ════════ */}
               {activeTab === 'orders' && (
                 <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
-                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-serif italic text-[#000000]">
-                    Historique des commandes
-                  </h2>
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-serif italic text-[#000000]">
+                      Historique des commandes
+                    </h2>
+                    <button
+                      onClick={() => navigate('/mes-commandes')}
+                      className="bg-[#357A32] text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors font-semibold text-sm whitespace-nowrap"
+                    >
+                      Vue complète →
+                    </button>
+                  </div>
 
                   {ordersLoading ? (
                     <div className="flex items-center justify-center py-16">
