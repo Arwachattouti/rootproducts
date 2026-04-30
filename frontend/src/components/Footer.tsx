@@ -256,7 +256,7 @@ const Footer: React.FC = () => {
               text-xs sm:text-sm md:text-base lg:text-xl
             "
           >
-            ROOT Products
+            ROOT history
           </span>
         </p>
         <p

@@ -5,7 +5,8 @@ import {
     createProduct, 
     updateProduct, 
     deleteProduct,
-    updateExistingProducts 
+    updateExistingProducts,
+    createProductReview
 } from '../controllers/ProductController';
 import { protect} from '../middleware/AuthMiddleware';
 
@@ -22,5 +23,8 @@ router.route('/:id')
     .get(getProductById)
     .put(protect, updateProduct)
     .delete(protect, deleteProduct);
+
+router.route('/:id/reviews')
+    .post(protect, createProductReview);
 
 export default router;

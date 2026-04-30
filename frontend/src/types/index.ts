@@ -4,23 +4,50 @@ declare module '*.png';
 declare module '*.svg';
 declare module '*.webp';
 
+export interface Variation {
+  _id?: string;
+  weight: string;
+  price: number;
+  countInStock: number;
+  originalPrice?: number;
+}
+
+export interface SEO {
+  title?: string;
+  description?: string;
+  keywords?: string[];
+}
+
+export interface Review {
+  _id?: string;
+  user: string;
+  name: string;
+  rating: number;
+  comment: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface Product {
   _id: string;
   name: string;
   description: string;
-  price: number;
+  price?: number;
   originalPrice?: number;
   images: string[];
   category: string;
-  countInStock: number;
-  weight: string;
+  countInStock?: number;
+  weight?: string;
+  variations?: Variation[];
+  seo?: SEO;
   ingredients: string[];
   benefits: string[];
   origin: string;
-  location: {
-  latitude: number;
-  longitude: number;
-}
+  location?: {
+    latitude: number;
+    longitude: number;
+  };
+  reviews?: Review[];
   rating: number;
   reviewCount: number;
 }
@@ -106,18 +133,54 @@ export interface RegisterData {
   confirmPassword: string;
 }
 
+export interface Message {
+  _id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: 'pending' | 'read' | 'replied';
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AdminStats {
   totalRevenue: number;
+  revenueToday: number;
+  revenueYesterday: number;
+  revenueWeek: number;
+  totalOrdersToday: number;
   totalOrders: number;
-  totalCustomers: number;
-  totalProducts: number;
-  newUsersCount: number; 
+  avgOrderValue: number;
+  conversionRate: number;
+  newCustomers: number;
+  recurringCustomers: number;
+  ltv: number;
+  visitorsToday: number;
+    revenueGrowth: number;
+    ordersGrowth: number;
+    customersGrowth: number;
+    avgOrderGrowth: number;
+    newUsersCount: number;
+    salesHistory: { date: string; revenue: number }[];
+    marketing: {
+      spend: number;
+      roas: number;
+      cpm: number;
+      ctr: number;
+      cpc: number;
+      cr: number;
+    };
+  alerts: {
+    badRoas: boolean;
+    highAbandonment: boolean;
+  };
   recentOrders: {
     id: string;
     user: {
       name: string;
     };
-    createdAt: string; 
+    createdAt: string;
     total: number;
     status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
   }[];
@@ -127,5 +190,69 @@ export interface AdminStats {
       name: string;
     };
     sales: number;
+    revenue: number;
+  }[];
+  categoryDistribution: {
+    name: string;
+    value: number;
+  }[];
+  abandonmentRate: number;
+  undecidedCustomers: {
+    _id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    acquisitionSource: string;
+  }[];
+  abandonedCarts: {
+    id: string;
+    user: {
+      firstName: string;
+      lastName: string;
+      email: string;
+      phone: string;
+    };
+    total: number;
+    date: string;
   }[];
 }
+
+export interface Settings {
+  _id?: string;
+  siteName: string;
+  siteDescription: string;
+  contactEmail: string;
+  contactPhone: string;
+  address: string;
+  emailNotifications: boolean;
+  orderNotifications: boolean;
+  stockAlerts: boolean;
+  newsletterEnabled: boolean;
+  freeShippingThreshold: number;
+  standardShippingCost: number;
+  expressShippingCost: number;
+  acceptCreditCards: boolean;
+  acceptPaypal: boolean;
+  acceptBankTransfer: boolean;
+  metaTitle: string;
+  metaDescription: string;
+  metaKeywords: string;
+  twoFactorAuth: boolean;
+  sessionTimeout: number;
+  passwordPolicy: string;
+}
+
+export interface Coupon {
+  _id?: string;
+  code: string;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number;
+  minOrderValue: number;
+  maxUses: number | null;
+  usedCount: number;
+  isActive: boolean;
+  expiresAt: string | null;
+  createdAt?: string;
+}
+
+

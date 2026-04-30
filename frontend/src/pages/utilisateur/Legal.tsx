@@ -128,7 +128,7 @@ const Legal: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="bg-gray-50 p-3 sm:p-4 rounded-xl">
                   <p className="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wider mb-1">Dénomination sociale</p>
-                  <p className="font-semibold text-gray-900">ROOT Products SARL</p>
+                  <p className="font-semibold text-gray-900">ROOT history SARL</p>
                 </div>
                 <div className="bg-gray-50 p-3 sm:p-4 rounded-xl">
                   <p className="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wider mb-1">Forme juridique</p>
@@ -197,7 +197,7 @@ const Legal: React.FC = () => {
             <Section id="director" icon={<User />} title="Directeur de la publication">
               <div className="bg-[#4B2E05] text-white p-4 sm:p-5 rounded-xl">
                 <p className="text-base sm:text-lg font-semibold">Ahmed Benali</p>
-                <p className="text-sm text-white/70 mt-1">Gérant de ROOT Products SARL</p>
+                <p className="text-sm text-white/70 mt-1">Gérant de ROOT history SARL</p>
               </div>
             </Section>
 
@@ -238,7 +238,7 @@ const Legal: React.FC = () => {
                 </p>
                 <div className="bg-yellow-50 border border-yellow-200 p-4 rounded-xl">
                   <p className="text-yellow-800 text-sm">
-                    <strong>Important :</strong> Les marques ROOT Products et tous les logos figurant sur le site sont des marques déposées.
+                    <strong>Important :</strong> Les marques ROOT history et tous les logos figurant sur le site sont des marques déposées.
                     Toute reproduction totale ou partielle de ces marques sans autorisation préalable et écrite est prohibée.
                   </p>
                 </div>
@@ -260,7 +260,7 @@ const Legal: React.FC = () => {
                   </a>, en décrivant le problème de la manière la plus précise possible.
                 </p>
                 <p>
-                  ROOT Products ne pourra être tenue responsable des dommages directs et indirects causés au
+                  ROOT history ne pourra être tenue responsable des dommages directs et indirects causés au
                   matériel de l'utilisateur, lors de l'accès au site rootproducts.tn.
                 </p>
               </div>
@@ -276,7 +276,7 @@ const Legal: React.FC = () => {
                 <div className="bg-[#357A32]/10 p-4 rounded-xl border border-[#357A32]/20">
                   <p className="text-[#357A32] text-sm font-medium mb-2">Pour exercer ce droit :</p>
                   <p className="text-gray-700 text-sm">
-                    ROOT Products SARL, Avenue Habib Bourguiba, 1000 Tunis, Tunisie<br />
+                    ROOT history SARL, Avenue Habib Bourguiba, 1000 Tunis, Tunisie<br />
                     Email: <a href="mailto:contact@rootproducts.tn" className="text-[#357A32] hover:underline">contact@rootproducts.tn</a>
                   </p>
                 </div>

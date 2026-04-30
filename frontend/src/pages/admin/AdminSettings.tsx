@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Save,
   Upload,
@@ -14,14 +14,22 @@ import {
   Menu,
   X,
   ChevronDown,
+  Loader2,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { useGetSettingsQuery, useUpdateSettingsMutation } from '../../state/apiService';
+import { Settings } from '../../types';
 
 const AdminSettings: React.FC = () => {
   const [activeTab, setActiveTab] = useState('general');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [settings, setSettings] = useState({
+  
+  const { data: serverSettings, isLoading } = useGetSettingsQuery();
+  const [updateSettings, { isLoading: isUpdating }] = useUpdateSettingsMutation();
+
+  const [settings, setSettings] = useState<Settings>({
     // General Settings
-    siteName: 'ROOT Products',
+    siteName: 'ROOT history',
     siteDescription: 'Mloukhia authentique tunisienne',
     contactEmail: 'contact@rootproducts.tn',
     contactPhone: '+216 71 XXX XXX',
@@ -44,7 +52,7 @@ const AdminSettings: React.FC = () => {
     acceptBankTransfer: true,
 
     // SEO
-    metaTitle: 'ROOT Products - Mloukhia Authentique Tunisienne',
+    metaTitle: 'ROOT history - Mloukhia Authentique Tunisienne',
     metaDescription:
       'Découvrez notre mloukhia premium, cultivée selon les traditions ancestrales tunisiennes.',
     metaKeywords: 'mloukhia, tunisie, bio, authentique, tradition',
@@ -54,6 +62,12 @@ const AdminSettings: React.FC = () => {
     sessionTimeout: 30,
     passwordPolicy: 'medium',
   });
+
+  useEffect(() => {
+    if (serverSettings) {
+      setSettings(serverSettings);
+    }
+  }, [serverSettings]);
 
   const tabs = [
     { id: 'general', name: 'Général', icon: SettingsIcon },
@@ -70,8 +84,13 @@ const AdminSettings: React.FC = () => {
     setSettings((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleSave = () => {
-    alert('Paramètres sauvegardés avec succès !');
+  const handleSave = async () => {
+    try {
+      await updateSettings(settings).unwrap();
+      toast.success('Paramètres sauvegardés avec succès !');
+    } catch (error) {
+      toast.error('Erreur lors de la sauvegarde des paramètres.');
+    }
   };
 
   const handleTabChange = (tabId: string) => {
@@ -114,10 +133,15 @@ const AdminSettings: React.FC = () => {
             </div>
             <button
               onClick={handleSave}
-              className="flex items-center justify-center bg-green-600 hover:bg-green-700 text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg text-sm sm:text-base transition-colors w-full sm:w-auto"
+              disabled={isUpdating || isLoading}
+              className={`flex items-center justify-center ${isUpdating || isLoading ? 'bg-green-400' : 'bg-green-600 hover:bg-green-700'} text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg text-sm sm:text-base transition-colors w-full sm:w-auto`}
             >
-              <Save className="h-4 w-4 mr-2" />
-              Sauvegarder
+              {isUpdating ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4 mr-2" />
+              )}
+              {isUpdating ? 'Sauvegarde...' : 'Sauvegarder'}
             </button>
           </div>
         </div>

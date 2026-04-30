@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import ProductCard from '../../components/ProductCard';
 import { useGetProductsQuery } from '../../state/apiService';
+import { Helmet } from 'react-helmet-async';
 
 const Products: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -37,7 +38,12 @@ const Products: React.FC = () => {
 
   useEffect(() => {
     if (products.length > 0) {
-      const max = Math.max(...products.map((p) => p.price));
+      const allPrices = products.flatMap(p => 
+        p.variations && p.variations.length > 0 
+          ? p.variations.map(v => v.price) 
+          : [p.price || 0]
+      );
+      const max = Math.max(...allPrices);
       setMaxPriceLimit(max);
       if (priceRange === 0) setPriceRange(max);
     }
@@ -107,21 +113,36 @@ const Products: React.FC = () => {
       }
     }
 
-    if (onlyInStock) result = result.filter((p) => p.countInStock > 0);
-    result = result.filter((p) => p.price <= priceRange);
+    if (onlyInStock) {
+      result = result.filter((p) => {
+        const hasStockInVariation = p.variations?.some(v => v.countInStock > 0);
+        return hasStockInVariation || (p.countInStock || 0) > 0;
+      });
+    }
+
+    result = result.filter((p) => {
+      const minPrice = p.variations && p.variations.length > 0
+        ? Math.min(...p.variations.map(v => v.price))
+        : (p.price || 0);
+      return minPrice <= priceRange;
+    });
 
     if (onlyDiscounted) {
-      result = result.filter((p) => p.originalPrice && p.originalPrice > p.price);
+      result = result.filter((p) => {
+        const hasDiscount = p.variations?.some(v => v.originalPrice && v.originalPrice > v.price);
+        return hasDiscount || (p.originalPrice && p.originalPrice > (p.price || 0));
+      });
     }
-     // Filtre Prix
-    result = result.filter((p) => p.price <= priceRange);
 
     return result.sort((a, b) => {
+      const priceA = a.variations && a.variations.length > 0 ? Math.min(...a.variations.map(v => v.price)) : (a.price || 0);
+      const priceB = b.variations && b.variations.length > 0 ? Math.min(...b.variations.map(v => v.price)) : (b.price || 0);
+      
       switch (sortBy) {
         case 'price-asc':
-          return a.price - b.price;
+          return priceA - priceB;
         case 'price-desc':
-          return b.price - a.price;
+          return priceB - priceA;
         case 'name':
           return a.name.localeCompare(b.name);
         default:
@@ -331,6 +352,14 @@ const Products: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white text-gray-800">
+      <Helmet>
+        <title>Boutique ROOT history | Produits du Terroir Premium</title>
+        <meta name="description" content="Explorez notre boutique et découvrez les meilleurs produits naturels de Tunisie : Huiles, Miels, Épices et plus." />
+        <meta property="og:title" content="Boutique ROOT history | Terroir Tunisien" />
+        <meta property="og:description" content="Achetez en ligne vos produits préférés 100% naturels et authentiques." />
+        <meta property="og:url" content="https://rootproductsvente.vercel.app/products" />
+      </Helmet>
+
 
       {/* ═══════════════════════════════════════
           1. HEADER

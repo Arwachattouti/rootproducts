@@ -35,7 +35,7 @@ export const updateCart = async (req: AuthenticatedRequest, res: Response) => {
     if (!req.user) return res.status(401).json({ message: 'Non autorisé' });
 
     const userId = req.user._id;
-    const { productId, quantity } = req.body;
+    const { productId, variationId, quantity } = req.body;
 
     // 2. Validation des entrées
     if (!productId || quantity === undefined) {
@@ -57,32 +57,35 @@ export const updateCart = async (req: AuthenticatedRequest, res: Response) => {
 
         // 4. Chercher si le produit est déjà dans le panier
         const itemIndex = cart.items.findIndex(
-            (item) => item.product.toString() === productId.toString()
+            (item) => item.product.toString() === productId.toString() && 
+                     (variationId ? item.variationId?.toString() === variationId.toString() : !item.variationId)
         );
 
+        const currentVariation = variationId && product.variations 
+            ? product.variations.find(v => v._id?.toString() === variationId.toString())
+            : null;
+
+        const availableStock = currentVariation ? currentVariation.countInStock : (product.countInStock || 0);
+
         if (itemIndex > -1) {
-            // ... dans le if (itemIndex > -1)
             if (quantity <= 0) {
                 cart.items.splice(itemIndex, 1);
             } else {
-                // CORRECTION : On remplace la quantité, on ne l'ajoute pas
-                // Car le front-end calcule déjà le nouveau total
-                cart.items[itemIndex].quantity = quantity;
-
-                if (quantity > product.countInStock) {
+                if (quantity > availableStock) {
                     return res.status(400).json({
-                        message: `Stock insuffisant. Max: ${product.countInStock}`
+                        message: `Stock insuffisant. Max: ${availableStock}`
                     });
                 }
+                cart.items[itemIndex].quantity = quantity;
             }
         } else if (quantity > 0) {
-            // SCÉNARIO B : Nouveau produit à ajouter
-            if (quantity > product.countInStock) {
+            if (quantity > availableStock) {
                 return res.status(400).json({ message: 'Stock insuffisant.' });
             }
 
             cart.items.push({
                 product: new mongoose.Types.ObjectId(productId),
+                variationId: variationId ? new mongoose.Types.ObjectId(variationId) : undefined,
                 quantity: quantity
             });
         }

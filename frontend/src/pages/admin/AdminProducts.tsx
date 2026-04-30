@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Plus, Search, Edit, Trash2, Save, X, Loader2,
   AlertCircle, CheckCircle2, Package, Layers, Database, Upload, Image as ImageIcon
@@ -9,6 +9,8 @@ import {
   useUpdateProductMutation,
   useDeleteProductMutation
 } from '../../state/apiService';
+import { useSelector } from 'react-redux';
+import { selectUser } from '../../state/slices/userSlice';
 
 declare global {
   interface Window {
@@ -16,16 +18,32 @@ declare global {
   }
 }
 
+interface Variation {
+  _id?: string;
+  weight: string;
+  price: number;
+  countInStock: number;
+  originalPrice?: number;
+}
+
+interface SEO {
+  title?: string;
+  description?: string;
+  keywords?: string[];
+}
+
 interface Product {
   _id: string;
   name: string;
   description: string;
-  price: number;
+  price?: number;
   originalPrice?: number;
   images: string[];
   category: string;
-  countInStock: number;
-  weight: string;
+  countInStock?: number;
+  weight?: string;
+  variations: Variation[];
+  seo: SEO;
   ingredients: string[];
   benefits: string[];
   origin: string;
@@ -34,17 +52,24 @@ interface Product {
 }
 
 const AdminProducts: React.FC = () => {
-  const { data: products = [], isLoading, isError, refetch } = useGetProductsQuery();
+  const { isAuthenticated, user } = useSelector(selectUser);
+  const isAdmin = isAuthenticated && user?.role === 'admin';
+  const { data: products = [], isLoading, isError, refetch } = useGetProductsQuery(undefined, {
+    skip: !isAdmin
+  });
   const [createProduct, { isLoading: isCreating }] = useCreateProductMutation();
   const [updateProduct, { isLoading: isUpdating }] = useUpdateProductMutation();
   const [deleteProduct] = useDeleteProductMutation();
 
-  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [showModal, setShowModal] = useState(false);
+  const [activeTab, setActiveTab] = useState<'general' | 'variations' | 'seo'>('general');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [formData, setFormData] = useState<Partial<Product>>({});
+  const [formData, setFormData] = useState<Partial<Product>>({
+    variations: [],
+    seo: { title: '', description: '', keywords: [] }
+  });
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const categories = [
@@ -73,30 +98,34 @@ const AdminProducts: React.FC = () => {
     }
   }, [message]);
 
-  useEffect(() => {
-    const filtered = products.filter((p) => {
+  const filteredProducts = useMemo(() => {
+    return (products as Product[]).filter((p) => {
+      const name = p.name || '';
+      const description = p.description || '';
       const matchesSearch =
-        p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.description.toLowerCase().includes(searchTerm.toLowerCase());
+        name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        description.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = categoryFilter === 'all' || p.category === categoryFilter;
       return matchesSearch && matchesCategory;
     });
-    setFilteredProducts(filtered);
   }, [products, searchTerm, categoryFilter]);
 
   const openModal = (product?: Product) => {
+    setActiveTab('general');
     if (product) {
       setEditingProduct(product);
-
-      // VÉRIFICATION : S'assurer que la catégorie du produit existe dans vos options
       const allowedCategories = categories.map(c => c.value);
       const safeCategory = allowedCategories.includes(product.category)
         ? product.category
-        : 'poudre'; // Valeur par défaut si l'ancienne catégorie est invalide
+        : 'poudre';
 
       setFormData({
         ...product,
-        category: safeCategory
+        category: safeCategory,
+        variations: product.variations || [],
+        seo: product.seo || { title: '', description: '', keywords: [] },
+        ingredients: product.ingredients || [],
+        benefits: product.benefits || []
       });
     } else {
       setEditingProduct(null);
@@ -109,14 +138,16 @@ const AdminProducts: React.FC = () => {
         countInStock: 0,
         weight: '',
         origin: 'Tunisie',
+        variations: [],
+        seo: { title: '', description: '', keywords: [] }
       });
     }
     setShowModal(true);
   };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      // 1. On retire les champs générés par MongoDB pour ne pas polluer le PUT
       const { _id, __v, createdAt, updatedAt, ...cleanData } = formData as any;
 
       if (editingProduct) {
@@ -129,11 +160,11 @@ const AdminProducts: React.FC = () => {
       setShowModal(false);
     } catch (err: any) {
       console.error("Erreur détaillée :", err);
-      // Afficher le message d'erreur réel du backend s'il existe
       const errorMsg = err?.data?.message || 'Erreur de traitement';
       setMessage({ type: 'error', text: errorMsg });
     }
   };
+
   const handleDelete = async (id: string) => {
     if (window.confirm('Supprimer ce produit définitivement ?')) {
       try {
@@ -177,6 +208,31 @@ const AdminProducts: React.FC = () => {
     setFormData((prev) => ({
       ...prev,
       images: (prev.images || []).filter((_, i) => i !== index),
+    }));
+  };
+
+  const addVariation = () => {
+    setFormData(prev => ({
+      ...prev,
+      variations: [
+        ...(prev.variations || []),
+        { weight: '', price: 0, countInStock: 0 }
+      ]
+    }));
+  };
+
+  const updateVariation = (index: number, field: keyof Variation, value: any) => {
+    setFormData(prev => {
+      const newVariations = [...(prev.variations || [])];
+      newVariations[index] = { ...newVariations[index], [field]: value };
+      return { ...prev, variations: newVariations };
+    });
+  };
+
+  const removeVariation = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      variations: (prev.variations || []).filter((_, i) => i !== index)
     }));
   };
 
@@ -290,7 +346,13 @@ const AdminProducts: React.FC = () => {
               <div className="flex items-baseline gap-1 flex-wrap">
                 <h3 className="text-xl sm:text-2xl lg:text-4xl font-black text-gray-900 tracking-tighter">
                   {products
-                    .reduce((acc, p) => acc + p.price * p.countInStock, 0)
+                    .reduce((acc, p) => {
+                      const prod = p as Product;
+                      if (prod.variations && prod.variations.length > 0) {
+                        return acc + prod.variations.reduce((vAcc, v) => vAcc + (v.price * v.countInStock), 0);
+                      }
+                      return acc + ((prod.price || 0) * (prod.countInStock || 0));
+                    }, 0)
                     .toLocaleString()}
                 </h3>
                 <span className="text-sm sm:text-base lg:text-lg font-black text-emerald-600">
@@ -359,7 +421,7 @@ const AdminProducts: React.FC = () => {
                       {product.name}
                     </p>
                     <p className="text-[10px] text-gray-400 font-bold uppercase">
-                      {product.weight}
+                      {product.category}
                     </p>
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
@@ -381,17 +443,11 @@ const AdminProducts: React.FC = () => {
                 {/* Bottom: Category + Stock + Price */}
                 <div className="flex items-center justify-between pt-2.5 border-t border-gray-50">
                   <span className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase bg-gray-100 text-gray-500 truncate max-w-[80px]">
-                    {product.category}
+                    {product.variations?.length || 0} Format(s)
                   </span>
                   <div className="flex items-center gap-3">
-                    <span
-                      className={`text-xs font-black ${product.countInStock < 10 ? 'text-rose-600' : 'text-emerald-600'
-                        }`}
-                    >
-                      {product.countInStock} PCS
-                    </span>
                     <span className="text-sm font-black text-gray-900">
-                      {product.price.toFixed(2)} DT
+                      {product.variations?.[0]?.price?.toFixed(2) || (product.price || 0).toFixed(2)} DT
                     </span>
                   </div>
                 </div>
@@ -448,12 +504,24 @@ const AdminProducts: React.FC = () => {
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="text-sm lg:text-base font-bold text-gray-700 truncate max-w-[150px] lg:max-w-[300px]">
+                            <p className="font-bold text-sm lg:text-base text-gray-700 truncate max-w-[150px] lg:max-w-[300px]">
                               {product.name}
                             </p>
-                            <p className="text-[9px] lg:text-[10px] text-gray-400 font-bold tracking-widest uppercase">
-                              {product.weight}
-                            </p>
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {product.variations && product.variations.length > 0 ? (
+                                product.variations.map((v, i) => (
+                                  <span key={i} className={`text-[8px] font-black px-1.5 py-0.5 rounded shadow-sm border ${
+                                    v.countInStock < 5 ? 'bg-rose-50 text-rose-600 border-rose-100 animate-pulse' : 'bg-gray-50 text-gray-500 border-gray-100'
+                                  }`}>
+                                    {v.weight}: {v.countInStock}
+                                  </span>
+                                ))
+                              ) : (
+                                <p className="text-[9px] lg:text-[10px] text-gray-400 font-bold tracking-widest uppercase">
+                                  SANS VARIATIONS
+                                </p>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -464,30 +532,39 @@ const AdminProducts: React.FC = () => {
                       </td>
                       <td className="px-4 lg:px-8 py-4">
                         <div className="flex flex-col items-center gap-1">
-                          <span
-                            className={`text-sm lg:text-base font-black ${product.countInStock < 10
-                                ? 'text-rose-600'
-                                : 'text-emerald-600'
-                              }`}
-                          >
-                            {product.countInStock} PCS
-                          </span>
-                          <div className="w-12 lg:w-16 h-1 bg-gray-100 rounded-full overflow-hidden">
-                            <div
-                              className={`h-full ${product.countInStock < 10
-                                  ? 'bg-rose-500'
-                                  : 'bg-emerald-500'
-                                }`}
-                              style={{
-                                width: `${Math.min(product.countInStock * 5, 100)}%`,
-                              }}
-                            />
-                          </div>
+                          {(() => {
+                            const totalStock = product.variations?.reduce((acc, v) => acc + v.countInStock, 0) || product.countInStock || 0;
+                            const hasCriticalVariation = product.variations?.some(v => v.countInStock < 5);
+                            
+                            return (
+                              <div className="flex flex-col items-center">
+                                <span className={`text-sm lg:text-base font-black ${
+                                  totalStock < 10 || hasCriticalVariation ? 'text-rose-600' : 'text-emerald-600'
+                                }`}>
+                                  {totalStock} PCS
+                                </span>
+                                {(totalStock < 10 || hasCriticalVariation) && (
+                                  <span className="text-[8px] font-black bg-rose-600 text-white px-1.5 py-0.5 rounded-full uppercase tracking-tighter animate-bounce mt-1">
+                                    Stock Critique
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
                       </td>
                       <td className="px-4 lg:px-8 py-4">
-                        <span className="text-sm lg:text-base font-black text-gray-900 whitespace-nowrap">
-                          {product.price.toFixed(2)} DT
+                        <div className="flex flex-col items-center gap-1">
+                          <span className="text-sm lg:text-base font-black text-gray-900 whitespace-nowrap">
+                            {product.variations && product.variations.length > 0 
+                              ? `${Math.min(...product.variations.map(v => v.price))} - ${Math.max(...product.variations.map(v => v.price))} DT`
+                              : `${(product.price || 0).toFixed(2)} DT`}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-4 lg:px-8 py-4">
+                        <span className="text-xs lg:text-sm font-bold text-gray-400 line-through">
+                          {product.variations?.[0]?.originalPrice || product.originalPrice ? `${product.variations?.[0]?.originalPrice || product.originalPrice} DT` : '-'}
                         </span>
                       </td>
                       <td className="px-4 lg:px-8 py-4 text-right">
@@ -525,21 +602,34 @@ const AdminProducts: React.FC = () => {
             className="bg-white rounded-t-2xl sm:rounded-2xl lg:rounded-[3rem] w-full sm:max-w-2xl max-h-[95vh] sm:max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-in zoom-in duration-300"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Modal Header */}
-            <div className="px-4 sm:px-6 lg:px-10 py-4 sm:py-5 lg:py-8 border-b border-gray-50 flex justify-between items-center bg-gray-50/30 flex-shrink-0">
-              <div className="min-w-0">
-                <h2 className="text-base sm:text-lg lg:text-2xl font-black uppercase tracking-tighter italic text-gray-900 truncate">
-                  {editingProduct ? 'Modifier SKU' : 'Nouveau Produit'}
-                </h2>
-                <p className="text-[8px] sm:text-[9px] lg:text-[10px] text-gray-400 font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em]">
-                  Configuration de l'inventaire
-                </p>
-              </div>
+            {/* Modal Tabs */}
+            <div className="px-4 sm:px-6 lg:px-10 flex border-b border-gray-100 bg-gray-50/10">
               <button
-                onClick={() => setShowModal(false)}
-                className="p-2 sm:p-3 bg-white hover:bg-rose-50 hover:text-rose-500 rounded-xl sm:rounded-2xl transition-all shadow-sm flex-shrink-0 ml-3"
+                type="button"
+                onClick={() => setActiveTab('general')}
+                className={`py-4 px-6 text-xs font-black uppercase tracking-widest transition-all border-b-2 ${
+                  activeTab === 'general' ? 'border-green-600 text-green-600' : 'border-transparent text-gray-400 hover:text-gray-600'
+                }`}
               >
-                <X size={16} className="sm:w-[18px] sm:h-[18px]" />
+                Général
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('variations')}
+                className={`py-4 px-6 text-xs font-black uppercase tracking-widest transition-all border-b-2 ${
+                  activeTab === 'variations' ? 'border-green-600 text-green-600' : 'border-transparent text-gray-400 hover:text-gray-600'
+                }`}
+              >
+                Formats & Prix
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('seo')}
+                className={`py-4 px-6 text-xs font-black uppercase tracking-widest transition-all border-b-2 ${
+                  activeTab === 'seo' ? 'border-green-600 text-green-600' : 'border-transparent text-gray-400 hover:text-gray-600'
+                }`}
+              >
+                SEO
               </button>
             </div>
 
@@ -548,148 +638,226 @@ const AdminProducts: React.FC = () => {
               onSubmit={handleSubmit}
               className="p-4 sm:p-6 lg:p-10 space-y-4 sm:space-y-5 lg:space-y-8 overflow-y-auto flex-1"
             >
-              {/* Nom + Catégorie */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
-                <div className="space-y-1.5 sm:space-y-2">
-                  <label className="text-[8px] sm:text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
-                    Nom du produit
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name || ''}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 lg:py-4 bg-gray-50 border-none rounded-xl sm:rounded-2xl focus:bg-white focus:ring-2 focus:ring-green-100 outline-none text-sm font-bold transition-all"
-                  />
-                </div>
-                <div className="space-y-1.5 sm:space-y-2">
-                  <label className="text-[8px] sm:text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
-                    Catégorie
-                  </label>
-                  <select
-                    value={formData.category || ''}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 lg:py-4 bg-gray-50 border-none rounded-xl sm:rounded-2xl focus:bg-white focus:ring-2 focus:ring-green-100 outline-none text-sm font-bold appearance-none cursor-pointer transition-all"
-                  >
-                    {categories.slice(1).map((cat) => (
-                      <option key={cat.value} value={cat.value}>
-                        {cat.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Description */}
-              <div className="space-y-1.5 sm:space-y-2">
-                <label className="text-[8px] sm:text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
-                  Description
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  value={formData.description || ''}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Décrivez le produit..."
-                  className="w-full px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 lg:py-5 bg-gray-50 border-none rounded-xl sm:rounded-2xl lg:rounded-[2rem] focus:bg-white focus:ring-2 focus:ring-green-100 outline-none text-sm font-medium transition-all min-h-[80px] sm:min-h-[100px] lg:min-h-[150px] resize-y"
-                />
-              </div>
-
-              {/* Prix / Stock / Poids */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:gap-6">
-                <div className="space-y-1.5 sm:space-y-2">
-                  <label className="text-[8px] sm:text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-wider sm:tracking-widest ml-1">
-                    Prix Actuel de vente (DT)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    value={formData.price || ''}
-                    onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) })}
-                    className="w-full px-2.5 sm:px-4 lg:px-6 py-2.5 sm:py-3 lg:py-4 bg-gray-50 border-none rounded-xl sm:rounded-2xl text-sm font-black focus:bg-white focus:ring-2 focus:ring-green-100 outline-none transition-all"
-                  />
-                </div>
-
-                {/* NOUVEAU CHAMP : PRIX BARRÉ */}
-                <div className="space-y-1.5 sm:space-y-2">
-                  <label className="text-[8px] sm:text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-wider sm:tracking-widest ml-1">
-                    Ancien Prix barré (Optionnel)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={formData.originalPrice || ''}
-                    onChange={(e) => setFormData({ ...formData, originalPrice: parseFloat(e.target.value) || undefined })}
-                    className="w-full px-2.5 sm:px-4 lg:px-6 py-2.5 sm:py-3 lg:py-4 bg-rose-50 border-none rounded-xl sm:rounded-2xl text-sm font-black focus:bg-white focus:ring-2 focus:ring-rose-200 outline-none transition-all placeholder-rose-300"
-                    placeholder="Ex: 5.50"
-                  />
-                </div>
-                <div className="space-y-1.5 sm:space-y-2">
-                  <label className="text-[8px] sm:text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-wider sm:tracking-widest ml-1">
-                    Stock
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.countInStock ?? ''}
-                    onChange={(e) =>
-                      setFormData({ ...formData, countInStock: parseInt(e.target.value) })
-                    }
-                    className="w-full px-2.5 sm:px-4 lg:px-6 py-2.5 sm:py-3 lg:py-4 bg-gray-50 border-none rounded-xl sm:rounded-2xl text-sm font-bold focus:bg-white focus:ring-2 focus:ring-green-100 outline-none transition-all"
-                  />
-                </div>
-                <div className="space-y-1.5 sm:space-y-2">
-                  <label className="text-[8px] sm:text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-wider sm:tracking-widest ml-1">
-                    Poids
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.weight || ''}
-                    onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
-                    className="w-full px-2.5 sm:px-4 lg:px-6 py-2.5 sm:py-3 lg:py-4 bg-gray-50 border-none rounded-xl sm:rounded-2xl text-sm font-bold placeholder:text-gray-300 focus:bg-white focus:ring-2 focus:ring-green-100 outline-none transition-all"
-                    placeholder="500g"
-                  />
-                </div>
-              </div>
-
-              {/* Images */}
-              <div className="space-y-2 sm:space-y-3">
-                <label className="text-[8px] sm:text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
-                  Images du Produit
-                </label>
-                <div className="flex flex-wrap gap-2 sm:gap-3 lg:gap-4">
-                  {(formData.images || []).map((image, index) => (
-                    <div key={index} className="relative group">
-                      <img
-                        src={image}
-                        alt={`Image ${index + 1}`}
-                        className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-lg sm:rounded-xl object-cover shadow-sm"
+              {activeTab === 'general' && (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
+                    <div className="space-y-1.5 sm:space-y-2">
+                      <label className="text-[8px] sm:text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                        Nom du produit
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={formData.name || ''}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        className="w-full px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 lg:py-4 bg-gray-50 border-none rounded-xl sm:rounded-2xl focus:bg-white focus:ring-2 focus:ring-green-100 outline-none text-sm font-bold transition-all"
                       />
+                    </div>
+                    <div className="space-y-1.5 sm:space-y-2">
+                      <label className="text-[8px] sm:text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                        Catégorie
+                      </label>
+                      <select
+                        value={formData.category || ''}
+                        onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                        className="w-full px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 lg:py-4 bg-gray-50 border-none rounded-xl sm:rounded-2xl focus:bg-white focus:ring-2 focus:ring-green-100 outline-none text-sm font-bold appearance-none cursor-pointer transition-all"
+                      >
+                        {categories.slice(1).map((cat) => (
+                          <option key={cat.value} value={cat.value}>
+                            {cat.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <label className="text-[8px] sm:text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                      Description
+                    </label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={formData.description || ''}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      placeholder="Décrivez le produit..."
+                      className="w-full px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 lg:py-5 bg-gray-50 border-none rounded-xl sm:rounded-2xl lg:rounded-[2rem] focus:bg-white focus:ring-2 focus:ring-green-100 outline-none text-sm font-medium transition-all min-h-[80px] sm:min-h-[100px] lg:min-h-[150px] resize-y"
+                    />
+                  </div>
+
+                  <div className="space-y-2 sm:space-y-3">
+                    <label className="text-[8px] sm:text-[9px] lg:text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                      Images du Produit
+                    </label>
+                    <div className="flex flex-wrap gap-2 sm:gap-3 lg:gap-4">
+                      {(formData.images || []).map((image, index) => (
+                        <div key={index} className="relative group">
+                          <img
+                            src={image}
+                            alt={`Image ${index + 1}`}
+                            className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-lg sm:rounded-xl object-cover shadow-sm"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeImage(index)}
+                            className="absolute -top-1.5 -right-1.5 sm:-top-2 sm:-right-2 bg-red-500 text-white rounded-full p-0.5 sm:p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <X size={10} className="sm:w-3 sm:h-3" />
+                          </button>
+                        </div>
+                      ))}
                       <button
                         type="button"
-                        onClick={() => removeImage(index)}
-                        className="absolute -top-1.5 -right-1.5 sm:-top-2 sm:-right-2 bg-red-500 text-white rounded-full p-0.5 sm:p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={openCloudinaryWidget}
+                        className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 border-2 border-dashed border-gray-300 rounded-lg sm:rounded-xl flex items-center justify-center hover:border-green-500 transition-colors flex-shrink-0"
                       >
-                        <X size={10} className="sm:w-3 sm:h-3" />
+                        <Upload className="w-5 h-5 sm:w-6 sm:h-6 text-gray-400" />
                       </button>
                     </div>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={openCloudinaryWidget}
-                    className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 border-2 border-dashed border-gray-300 rounded-lg sm:rounded-xl flex items-center justify-center hover:border-green-500 transition-colors flex-shrink-0"
-                  >
-                    <Upload className="w-5 h-5 sm:w-6 sm:h-6 text-gray-400" />
-                  </button>
+                  </div>
                 </div>
-                <p className="text-[7px] sm:text-[8px] lg:text-[9px] text-gray-300 font-bold uppercase tracking-tight ml-1 sm:ml-2">
-                  Cliquez sur + pour ajouter via Cloudinary
-                </p>
-              </div>
+              )}
 
-              {/* Buttons */}
-              <div className="flex flex-col sm:flex-row pt-3 sm:pt-4 lg:pt-6 gap-2 sm:gap-3 lg:gap-4">
+              {activeTab === 'variations' && (
+                <div className="space-y-6">
+                  <div className="flex justify-between items-center bg-green-50/50 p-4 rounded-2xl">
+                    <div>
+                      <h4 className="text-xs font-black text-green-800 uppercase tracking-wider">Formats disponibles</h4>
+                      <p className="text-[10px] font-bold text-green-600 uppercase">Gérez les poids et prix multiples</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={addVariation}
+                      className="bg-green-600 text-white p-2 rounded-xl hover:bg-green-700 transition-all shadow-md shadow-green-100"
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
+
+                  <div className="space-y-4">
+                    {formData.variations?.map((v, index) => (
+                      <div key={index} className="p-4 sm:p-6 bg-white border border-gray-100 rounded-[1.5rem] shadow-sm relative group animate-in slide-in-from-right-4 duration-300">
+                        <button
+                          type="button"
+                          onClick={() => removeVariation(index)}
+                          className="absolute top-4 right-4 text-gray-300 hover:text-rose-500 transition-colors"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                        
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-1.5">
+                            <label className="text-[8px] font-black text-gray-400 uppercase tracking-widest">Poids (ex: 500g)</label>
+                            <input
+                              type="text"
+                              value={v.weight}
+                              onChange={(e) => updateVariation(index, 'weight', e.target.value)}
+                              className="w-full px-4 py-2 bg-gray-50 border-none rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-green-100"
+                              placeholder="500g"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <label className="text-[8px] font-black text-gray-400 uppercase tracking-widest">Prix (DT)</label>
+                            <input
+                              type="number"
+                              value={v.price}
+                              onChange={(e) => updateVariation(index, 'price', parseFloat(e.target.value))}
+                              className="w-full px-4 py-2 bg-gray-50 border-none rounded-xl text-sm font-black outline-none focus:ring-2 focus:ring-green-100"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <label className="text-[8px] font-black text-gray-400 uppercase tracking-widest">Stock</label>
+                            <input
+                              type="number"
+                              value={v.countInStock}
+                              onChange={(e) => updateVariation(index, 'countInStock', parseInt(e.target.value))}
+                              className="w-full px-4 py-2 bg-gray-50 border-none rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-green-100"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <label className="text-[8px] font-black text-gray-400 uppercase tracking-widest">Ancien Prix</label>
+                            <input
+                              type="number"
+                              value={v.originalPrice || ''}
+                              onChange={(e) => updateVariation(index, 'originalPrice', parseFloat(e.target.value) || undefined)}
+                              className="w-full px-4 py-2 bg-gray-50 border-none rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-rose-100"
+                              placeholder="Optionnel"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                    {(!formData.variations || formData.variations.length === 0) && (
+                      <div className="text-center py-10 border-2 border-dashed border-gray-100 rounded-3xl">
+                        <Database className="h-8 w-8 text-gray-200 mx-auto mb-2" />
+                        <p className="text-[10px] font-bold text-gray-300 uppercase tracking-[0.2em]">Aucun format configuré</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'seo' && (
+                <div className="space-y-6">
+                  <div className="bg-blue-50/50 p-6 rounded-3xl border border-blue-100/50">
+                    <div className="flex items-center gap-2 mb-4">
+                      <Search size={16} className="text-blue-600" />
+                      <h4 className="text-xs font-black text-blue-900 uppercase tracking-wider">Aperçu Google</h4>
+                    </div>
+                    <div className="bg-white p-4 rounded-2xl shadow-sm space-y-1 pointer-events-none">
+                      <p className="text-[10px] text-gray-500 truncate">urbnstr.com {'\u003e'} produits {'\u003e'} ...</p>
+                      <p className="text-sm font-bold text-blue-700 truncate">{formData.seo?.title || formData.name || 'Titre du produit'}</p>
+                      <p className="text-[11px] text-gray-600 line-clamp-2 leading-relaxed">
+                        {formData.seo?.description || formData.description || 'Description du produit telle qu\u0027elle apparaîtra dans les résultats de recherche Google pour attirer plus de clients.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[8px] font-black text-gray-400 uppercase tracking-widest ml-1">Meta Titre (SEO)</label>
+                      <input
+                        type="text"
+                        value={formData.seo?.title || ''}
+                        onChange={(e) => setFormData({ 
+                          ...formData, 
+                          seo: { ...formData.seo, title: e.target.value } 
+                        })}
+                        className="w-full px-6 py-4 bg-gray-50 border-none rounded-2xl text-sm font-bold outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all"
+                        placeholder="Titre optimisé (max 60 caractères)"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[8px] font-black text-gray-400 uppercase tracking-widest ml-1">Meta Description (SEO)</label>
+                      <textarea
+                        rows={3}
+                        value={formData.seo?.description || ''}
+                        onChange={(e) => setFormData({ 
+                          ...formData, 
+                          seo: { ...formData.seo, description: e.target.value } 
+                        })}
+                        className="w-full px-6 py-4 bg-gray-50 border-none rounded-2xl text-sm font-medium outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all"
+                        placeholder="Description captivante pour Google..."
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[8px] font-black text-gray-400 uppercase tracking-widest ml-1">Mots-clés (séparés par des virgules)</label>
+                      <input
+                        type="text"
+                        value={formData.seo?.keywords?.join(', ') || ''}
+                        onChange={(e) => setFormData({ 
+                          ...formData, 
+                          seo: { ...formData.seo, keywords: e.target.value.split(',').map(k => k.trim()) } 
+                        })}
+                        className="w-full px-6 py-4 bg-gray-50 border-none rounded-2xl text-sm font-bold outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all"
+                        placeholder="bio, tunisien, naturel..."
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row pt-3 sm:pt-4 lg:pt-6 gap-2 sm:gap-3 lg:gap-4 flex-shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
@@ -706,8 +874,7 @@ const AdminProducts: React.FC = () => {
                     <Loader2 className="animate-spin" size={16} />
                   ) : (
                     <span className="truncate">
-                      <span className="hidden sm:inline">Enregistrer les modifications</span>
-                      <span className="sm:hidden">Enregistrer</span>
+                      {editingProduct ? 'Mettre à jour le catalogue' : 'Ajouter le produit'}
                     </span>
                   )}
                 </button>

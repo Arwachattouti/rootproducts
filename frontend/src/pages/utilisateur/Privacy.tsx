@@ -16,7 +16,7 @@ const Privacy: React.FC = () => {
             </h2>
             <div className="text-gray-700 space-y-4">
               <p>
-                ROOT Products SARL (ci-après "nous", "notre" ou "ROOT Products") s'engage à protéger 
+                ROOT history SARL (ci-après "nous", "notre" ou "ROOT history") s'engage à protéger 
                 et respecter votre vie privée. Cette politique de confidentialité explique comment nous 
                 collectons, utilisons et protégeons vos informations personnelles lorsque vous utilisez 
                 notre site web rootproducts.tn.
@@ -189,7 +189,7 @@ const Privacy: React.FC = () => {
               </p>
               <ul className="space-y-2">
                 <li><strong>Email :</strong> privacy@rootproducts.tn</li>
-                <li><strong>Adresse :</strong> ROOT Products SARL, Avenue Habib Bourguiba, 1000 Tunis, Tunisie</li>
+                <li><strong>Adresse :</strong> ROOT history SARL, Avenue Habib Bourguiba, 1000 Tunis, Tunisie</li>
                 <li><strong>Téléphone :</strong> +216 71 XXX XXX</li>
               </ul>
             </div>

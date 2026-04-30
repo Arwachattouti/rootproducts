@@ -14,6 +14,9 @@ import {
   ExternalLink,
   MessageSquare
 } from 'lucide-react';
+import { useSendMessageMutation } from '../../state/apiService';
+import { useSelector } from 'react-redux';
+import { selectUser } from '../../state/slices/userSlice';
 
 const Contact: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -40,18 +43,30 @@ const Contact: React.FC = () => {
   // ==========================================
   // NOUVELLE FONCTION DE SOUMISSION AVEC EMAILJS
   // ==========================================
+  const [sendMessageBackend] = useSendMessageMutation();
+  const { user } = useSelector(selectUser);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     try {
-      // 1. On crée une date formatée pour votre variable {{time}}
+      // 1. Envoi au backend (CRM)
+      await sendMessageBackend({
+        name: formData.name,
+        email: formData.email,
+        subject: formData.subject,
+        message: formData.message,
+        userId: user?._id || user?.id
+      }).unwrap();
+
+      // 2. On crée une date formatée pour votre variable {{time}}
       const currentTime = new Date().toLocaleString('fr-FR', {
         dateStyle: 'short',
         timeStyle: 'short'
       });
 
-      // 2. On fait correspondre EXACTEMENT aux mots entre {{ }} de votre template
+      // 3. On fait correspondre EXACTEMENT aux mots entre {{ }} de votre template
       const templateParams = {
         name: formData.name,       // Pour {{name}}
         email: formData.email,     // Pour {{email}}
@@ -60,7 +75,7 @@ const Contact: React.FC = () => {
         time: currentTime          // Pour {{time}}
       };
 
-      // 3. Envoi via EmailJS (GARDER VOS PROPRES CLÉS ICI)
+      // 4. Envoi via EmailJS (GARDER VOS PROPRES CLÉS ICI)
       await emailjs.send(
         'service_gr6hwyh',
         'template_ekotl88',
@@ -73,7 +88,7 @@ const Contact: React.FC = () => {
       setTimeout(() => setSubmitted(false), 5000);
 
     } catch (error) {
-      console.error("Erreur lors de l'envoi de l'email :", error);
+      console.error("Erreur lors de l'envoi :", error);
       alert("Une erreur est survenue. Veuillez réessayer plus tard.");
     } finally {
       setIsSubmitting(false);

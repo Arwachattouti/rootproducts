@@ -1,11 +1,12 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import ProtectedRoute from '../components/ProtectedRoute'; // Vérifiez le chemin
 import AdminLayout from '../components/AdminLayout'; // Vérifiez le chemin
+import { usePageTracker } from '../hooks/usePageTracker';
 
 // Components
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 // Pages
 import Home from '../pages/utilisateur/Home';
@@ -25,21 +26,25 @@ import Carte from '../pages/utilisateur/Carte';
 import Blog from '../pages/utilisateur/Blog';
 import BlogDetail from '../pages/utilisateur/BlogDetail'; 
 import Account from '../pages/utilisateur/Account';
-import Legal from '../pages/utilisateur/legal';
+import Legal from '../pages/utilisateur/Legal';
 import Privacy from '../pages/utilisateur/Privacy';
 import Terms from '../pages/utilisateur/Terms';
 import Login from '../pages/authentification/Login';
 import Register from '../pages/authentification/Register';
-import AdminDashboard from '../pages/admin/AdminDashboard';
 import AdminProducts from '../pages/admin/AdminProducts';
 import AdminOrders from '../pages/admin/AdminOrders';
 import AdminCustomers from '../pages/admin/AdminCustomers';
-import AdminAnalytics from '../pages/admin/AdminAnalytics';
+import UnifiedDashboard from '../pages/admin/UnifiedDashboard';
 import AdminSettings from '../pages/admin/AdminSettings';
+import AdminBlog from '../pages/admin/AdminBlog';
+import AdminAnalytics from '../pages/admin/AdminAnalytics';
+import AdminCoupons from '../pages/admin/AdminCoupons';
+import AdminCRM from '../pages/admin/AdminCRM';
 
 const AppRoutes = () => {
+  usePageTracker(); // Active le suivi global ici, à l'intérieur du Router
   return (
-    <Router>
+    <>
       <Routes>
         {/* Public routes hors layout principal */}
         <Route path="/login" element={<Login />} />
@@ -50,11 +55,14 @@ const AppRoutes = () => {
             <AdminLayout />
           </ProtectedRoute>
         }>
-          <Route index element={<AdminDashboard />} />
+          <Route index element={<UnifiedDashboard />} />
           <Route path="products" element={<AdminProducts />} />
           <Route path="orders" element={<AdminOrders />} />
           <Route path="customers" element={<AdminCustomers />} />
+          <Route path="blog" element={<AdminBlog />} />
           <Route path="analytics" element={<AdminAnalytics />} />
+          <Route path="coupons" element={<AdminCoupons />} />
+          <Route path="crm" element={<AdminCRM />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>
         
@@ -62,6 +70,7 @@ const AppRoutes = () => {
         <Route path="/*" element={
           <div className="min-h-screen bg-white flex flex-col">
             <Header />
+            <Breadcrumbs />
             <main className="flex-1">
               <Routes>
                 <Route path="/" element={<Home />} />
@@ -101,7 +110,7 @@ const AppRoutes = () => {
           </div>
         } />
       </Routes>
-    </Router>
+    </>
   );
 };
 

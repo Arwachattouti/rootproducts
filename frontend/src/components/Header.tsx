@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import logo from "../components/logo.png";
+import logo from "./logo.png";
+import BrandLogo from './BrandLogo';
 import { Menu, X, ShoppingCart, User, ChevronDown, Search, Bell } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useGetProductsQuery } from '../state/apiService';
@@ -26,9 +27,9 @@ const Header: React.FC = () => {
 const [searchParams, setSearchParams] = useSearchParams();
 
   const navigate = useNavigate();
-  const { data: cartData } = useGetCartQuery();
-  const { data: products } = useGetProductsQuery(); // Récupère tous les produits
   const authState = useSelector(selectUser);
+  const { data: cartData } = useGetCartQuery(undefined, { skip: !authState.isAuthenticated });
+  const { data: products } = useGetProductsQuery(); // Récupère tous les produits
   const [triggerLogout] = useLogoutMutation();
   const totalItems = cartData?.items?.reduce((acc: number, item: any) => acc + (item.quantity || 0), 0) || 0;
   const handleCartClick = () => {
@@ -120,7 +121,7 @@ const goToProductsCategory = (value: string | string[]) => {
     <div className="flex items-center justify-start">
       <img
         src={logo}
-        alt="ROOT Products Logo"
+        alt="ROOT history Logo"
         className="h-16 sm:h-20 md:h-20 w-auto object-contain"
       />
     </div>
@@ -141,9 +142,7 @@ const goToProductsCategory = (value: string | string[]) => {
         <div className="flex justify-between items-center h-24">
 
           {/* ===== LOGO À GAUCHE (Desktop & Mobile) ===== */}
-          <Link to="/" className="flex-shrink-0 -ml-2 sm:-ml-4">
-            <Logo />
-          </Link>
+          <BrandLogo className="h-16 sm:h-20" />
 
           {/* ===== NAVIGATION DESKTOP (Inchangée) ===== */}
           {/* ===== NAVIGATION DESKTOP ===== */}

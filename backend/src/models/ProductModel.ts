@@ -1,16 +1,40 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
+export interface IVariation {
+  _id?: mongoose.Types.ObjectId;
+  weight: string;
+  price: number;
+  countInStock: number;
+  originalPrice?: number;
+}
+
+export interface IReview extends Document {
+  user: mongoose.Schema.Types.ObjectId;
+  name: string;
+  rating: number;
+  comment: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface IProduct extends Document {
   name: string;
   description: string;
-  price: number;
+  price?: number; // Optionnel si variations existe
   category: string;
   images: string[];
-  countInStock: number;
+  countInStock?: number; // Optionnel si variations existe
   originalPrice?: number;
+  variations: IVariation[];
+  seo: {
+    title?: string;
+    description?: string;
+    keywords?: string[];
+  };
+  reviews: IReview[];
   rating: number;
   reviewCount: number;
-  weight: string;
+  weight?: string; // Optionnel si variations existe
   origin: string;
   location: {
     latitude: number;
@@ -36,7 +60,7 @@ const ProductSchema: Schema = new Schema(
     },
     price: {
       type: Number,
-      required: [true, 'Veuillez ajouter un prix.'],
+      required: false,
       default: 0,
       min: 0
     },
@@ -44,6 +68,19 @@ const ProductSchema: Schema = new Schema(
       type: Number,
       min: 0,
       default: undefined
+    },
+    variations: [
+      {
+        weight: { type: String, required: true },
+        price: { type: Number, required: true, min: 0 },
+        countInStock: { type: Number, required: true, min: 0, default: 0 },
+        originalPrice: { type: Number, min: 0 }
+      }
+    ],
+    seo: {
+      title: { type: String },
+      description: { type: String },
+      keywords: { type: [String] }
     },
     category: {
       type: String,
@@ -55,7 +92,7 @@ const ProductSchema: Schema = new Schema(
     },
     countInStock: {
       type: Number,
-      required: [true, 'Veuillez spécifier la quantité en stock.'],
+      required: false,
       default: 0,
       min: 0
     },
@@ -74,7 +111,7 @@ const ProductSchema: Schema = new Schema(
     },
     weight: {
       type: String,
-      required: [true, 'Veuillez ajouter le poids du produit.']
+      required: false
     },
     origin: {
       type: String,
@@ -83,11 +120,11 @@ const ProductSchema: Schema = new Schema(
     location: {
       latitude: {
         type: Number,
-        required: true
+        required: false
       },
       longitude: {
         type: Number,
-        required: true
+        required: false
       }
     },
     benefits: {
@@ -106,7 +143,20 @@ const ProductSchema: Schema = new Schema(
     brand: {
       type: String,
       required: false
-    }
+    },
+    reviews: [
+      {
+        user: {
+          type: mongoose.Schema.Types.ObjectId,
+          required: true,
+          ref: 'User',
+        },
+        name: { type: String, required: true },
+        rating: { type: Number, required: true },
+        comment: { type: String, required: true },
+      },
+      { timestamps: true }
+    ]
   },
   {
     timestamps: true

@@ -1,0 +1,76 @@
+import React, { useState } from 'react';
+import { Send, CheckCircle2 } from 'lucide-react';
+
+const Newsletter: React.FC = () => {
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus('loading');
+    // Simulation d'inscription
+    setTimeout(() => setStatus('success'), 1500);
+  };
+
+  return (
+    <section className="py-20 bg-white relative overflow-hidden">
+      {/* Éléments de design en arrière-plan */}
+      <div className="absolute top-0 right-0 w-64 h-64 bg-[#357A32]/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl"></div>
+      <div className="absolute bottom-0 left-0 w-96 h-96 bg-[#4B2E05]/5 rounded-full translate-y-1/2 -translate-x-1/2 blur-3xl"></div>
+
+      <div className="max-w-5xl mx-auto px-4 relative z-10">
+        <div className="bg-[#F5F2EA] rounded-[2rem] p-8 md:p-16 shadow-2xl border border-[#4B2E05]/10 flex flex-col md:flex-row items-center gap-12">
+          
+          <div className="flex-1 text-center md:text-left">
+            <h2 className="font-seasons text-3xl md:text-5xl text-[#4B2E05] mb-6 leading-tight">
+              Rejoignez notre <br />
+              <span className="text-[#357A32] italic">Héritage Culinaire</span>
+            </h2>
+            <p className="font-seasons text-lg text-[#4B2E05]/70 max-w-md">
+              Inscrivez-vous pour recevoir des recettes traditionnelles, des nouvelles de nos récoltes et des offres exclusives.
+            </p>
+          </div>
+
+          <div className="flex-1 w-full max-w-md">
+            {status === 'success' ? (
+              <div className="bg-white p-8 rounded-2xl shadow-xl border border-green-100 flex flex-col items-center text-center animate-in fade-in zoom-in duration-500">
+                <CheckCircle2 className="h-16 w-16 text-[#357A32] mb-4" />
+                <h3 className="font-seasons text-2xl text-[#4B2E05] mb-2 text-balance">Bienvenue dans la famille !</h3>
+                <p className="text-gray-500">Vous recevrez bientôt nos premiers trésors.</p>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="relative group">
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Votre adresse email"
+                    className="w-full bg-white border-2 border-transparent focus:border-[#357A32] rounded-2xl py-5 px-6 outline-none shadow-lg transition-all text-lg font-seasons placeholder:text-gray-300"
+                  />
+                  <button
+                    type="submit"
+                    disabled={status === 'loading'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-[#4B2E05] hover:bg-[#357A32] text-white p-3 rounded-xl transition-all duration-300 hover:scale-105 active:scale-95 disabled:opacity-50"
+                  >
+                    {status === 'loading' ? (
+                      <div className="h-6 w-6 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    ) : (
+                      <Send className="h-6 w-6" />
+                    )}
+                  </button>
+                </div>
+                <p className="text-[10px] text-gray-400 text-center font-seasons uppercase tracking-wider">
+                  Nous respectons votre vie privée. Désinscription possible à tout moment.
+                </p>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default Newsletter;

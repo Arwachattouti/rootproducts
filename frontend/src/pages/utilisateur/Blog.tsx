@@ -76,7 +76,6 @@ const FeaturedPost: React.FC<{ post: BlogPost }> = ({ post }) => (
 
 const Blog: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [filteredPosts, setFilteredPosts] = useState<BlogPost[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const selectedCategory = searchParams.get('category') || 'all';
   const { data: blogs = [], isLoading } = useGetBlogsQuery();
@@ -89,7 +88,7 @@ const Blog: React.FC = () => {
     { value: 'Cuisine', label: 'Cuisine' },
   ];
 
-  useEffect(() => {
+  const filteredPosts = React.useMemo(() => {
     let filtered = [...blogs];
     if (selectedCategory !== 'all')
       filtered = filtered.filter((p) => p.category === selectedCategory);
@@ -97,7 +96,7 @@ const Blog: React.FC = () => {
       filtered = filtered.filter((p) =>
         p.title.toLowerCase().includes(searchTerm.toLowerCase())
       );
-    setFilteredPosts(filtered);
+    return filtered;
   }, [blogs, selectedCategory, searchTerm]);
 
   if (isLoading)

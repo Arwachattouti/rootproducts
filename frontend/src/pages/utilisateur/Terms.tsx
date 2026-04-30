@@ -17,9 +17,9 @@ const Terms: React.FC = () => {
             <div className="text-gray-700 space-y-4">
               <p>
                 Les présentes Conditions Générales de Vente (CGV) régissent les relations contractuelles 
-                entre ROOT Products SARL, société à responsabilité limitée au capital de 50 000 TND, 
+                entre ROOT history SARL, société à responsabilité limitée au capital de 50 000 TND, 
                 immatriculée au registre du commerce de Tunis sous le numéro B 123456789, dont le siège 
-                social est situé Avenue Habib Bourguiba, 1000 Tunis, Tunisie (ci-après "ROOT Products" 
+                social est situé Avenue Habib Bourguiba, 1000 Tunis, Tunisie (ci-après "ROOT history" 
                 ou "le Vendeur") et toute personne physique ou morale souhaitant procéder à un achat 
                 via le site internet rootproducts.tn (ci-après "l'Acheteur" ou "le Client").
               </p>
@@ -34,7 +34,7 @@ const Terms: React.FC = () => {
             <h2 className="text-xl font-semibold text-gray-900 mb-4">Article 1 - Produits</h2>
             <div className="text-gray-700 space-y-4">
               <p>
-                ROOT Products propose à la vente des produits à base de mloukhia (Corchorus olitorius) 
+                ROOT history propose à la vente des produits à base de mloukhia (Corchorus olitorius) 
                 sous différentes formes : poudre, feuilles séchées, mélanges d'épices et coffrets cadeaux.
               </p>
               <p>
@@ -70,7 +70,7 @@ const Terms: React.FC = () => {
               </ul>
               <p>
                 La vente ne sera considérée comme définitive qu'après encaissement effectif du prix 
-                par ROOT Products et expédition des produits commandés.
+                par ROOT history et expédition des produits commandés.
               </p>
             </div>
           </section>
@@ -108,7 +108,7 @@ const Terms: React.FC = () => {
                 <li>Paiement à la livraison (selon zones géographiques)</li>
               </ul>
               <p>
-                Les données de paiement sont sécurisées et cryptées. ROOT Products ne conserve aucune 
+                Les données de paiement sont sécurisées et cryptées. ROOT history ne conserve aucune 
                 donnée bancaire après la transaction.
               </p>
               <p>
@@ -178,7 +178,7 @@ const Terms: React.FC = () => {
             <h2 className="text-xl font-semibold text-gray-900 mb-4">Article 7 - Garanties</h2>
             <div className="text-gray-700 space-y-4">
               <p>
-                ROOT Products garantit que tous les produits vendus sont conformes aux normes 
+                ROOT history garantit que tous les produits vendus sont conformes aux normes 
                 de qualité et de sécurité alimentaire en vigueur.
               </p>
               <p>
@@ -204,13 +204,13 @@ const Terms: React.FC = () => {
             </h2>
             <div className="text-gray-700 space-y-4">
               <p>
-                ROOT Products ne saurait être tenue responsable de l'inexécution du contrat conclu 
+                ROOT history ne saurait être tenue responsable de l'inexécution du contrat conclu 
                 en cas de rupture de stock ou d'indisponibilité du produit, de force majeure, de 
                 perturbation ou grève totale ou partielle des services postaux et moyens de transport 
                 et/ou communications.
               </p>
               <p>
-                La responsabilité de ROOT Products ne peut être engagée en cas de dommages indirects 
+                La responsabilité de ROOT history ne peut être engagée en cas de dommages indirects 
                 ou immatériels.
               </p>
             </div>
@@ -222,7 +222,7 @@ const Terms: React.FC = () => {
             <div className="text-gray-700 space-y-4">
               <p>
                 Les informations personnelles recueillies lors de la commande sont nécessaires au 
-                traitement de celle-ci. Elles sont destinées à ROOT Products et à ses partenaires 
+                traitement de celle-ci. Elles sont destinées à ROOT history et à ses partenaires 
                 chargés de l'exécution des services.
               </p>
               <p>
@@ -250,7 +250,7 @@ const Terms: React.FC = () => {
                 recherche d'une solution amiable, les tribunaux de Tunis seront seuls compétents.
               </p>
               <p>
-                Pour toute réclamation, le Client peut s'adresser au service client de ROOT Products :
+                Pour toute réclamation, le Client peut s'adresser au service client de ROOT history :
               </p>
               <ul className="space-y-1 ml-4">
                 <li>Email : contact@rootproducts.tn</li>

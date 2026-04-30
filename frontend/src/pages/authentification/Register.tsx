@@ -92,7 +92,7 @@ const Register: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FDFCFB] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <h2 className="text-4xl font-serif italic text-[#4B2E05]">ROOT Products</h2>
+        <h2 className="text-4xl font-serif italic text-[#4B2E05]">ROOT history</h2>
         {/* CHANGÉ : text-gray-500 -> text-zinc-500 pour plus de clarté */}
         <p className="mt-2 text-sm text-zinc-500 uppercase tracking-[0.2em]">Rejoignez notre communauté</p>
       </div>

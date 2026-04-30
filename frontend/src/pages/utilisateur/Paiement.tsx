@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { v4 as uuidv4 } from 'uuid';
 import {
   Truck,
   MapPin,
@@ -9,13 +10,16 @@ import {
   ChevronRight,
   CheckCircle,
   PackageCheck,
+  DollarSign,
 } from 'lucide-react';
 
 import {
   useGetCartQuery,
   useCreateOrderMutation,
-  useClearCartMutation, // <-- Import unique et propre
+  useClearCartMutation,
+  useValidateCouponMutation,
 } from '../../state/apiService';
+import toast from 'react-hot-toast';
 
 const Checkout: React.FC = () => {
   const navigate = useNavigate();
@@ -29,16 +33,29 @@ const Checkout: React.FC = () => {
     return (cart?.items ?? []).filter((item: any) => item.product !== null);
   }, [cart]);
 
-  const total = useMemo(() => {
+  const subTotal = useMemo(() => {
     return items.reduce((acc: number, item: any) => {
       const price = item.product?.price ?? 0;
       return acc + price * item.quantity;
     }, 0);
   }, [items]);
 
+  const [promoCode, setPromoCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [validateCoupon, { isLoading: isValidatingCoupon }] = useValidateCouponMutation();
+
+  const total = useMemo(() => {
+    let t = subTotal;
+    if (appliedCoupon) {
+      t -= appliedCoupon.discount;
+      if (t < 0) t = 0;
+    }
+    return t;
+  }, [subTotal, appliedCoupon]);
+
   const [currentStep, setCurrentStep] = useState(1);
   const [createOrder, { isLoading: isCreatingOrder }] = useCreateOrderMutation();
-  const [clearCart] = useClearCartMutation(); // <-- Initialisation de clearCart
+  const [clearCart] = useClearCartMutation();
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -58,9 +75,23 @@ const Checkout: React.FC = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleApplyCoupon = async () => {
+    if (!promoCode.trim()) return;
+    try {
+      const result = await validateCoupon({ code: promoCode, orderValue: subTotal }).unwrap();
+      setAppliedCoupon({ code: result.couponCode, discount: result.discountAmount });
+      toast.success(result.message);
+    } catch (error: any) {
+      toast.error(error.data?.message || 'Code promo invalide');
+      setAppliedCoupon(null);
+    }
+  };
+
   const steps = [
     { id: 1, name: 'Identité', icon: User },
     { id: 2, name: 'Livraison', icon: Truck },
+    { id: 3, name: 'Paiement', icon: DollarSign },
+    { id: 4, name: 'Confirmation', icon: CheckCircle },
   ];
 
   const canGoNext = () => {
@@ -74,9 +105,15 @@ const Checkout: React.FC = () => {
     return true;
   };
 
-  // 🚨 FONCTION PRINCIPALE CORRIGÉE : Gère la commande ET le vidage du panier
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // ✅ Création de la commande avec idempotencyKey + COD
+  const handleSubmitOrder = async () => {
+    if (!formData.address || !formData.city || !formData.postalCode) {
+      toast.error('❌ Adresse de livraison incomplète');
+      return;
+    }
+
+    const idempotencyKey = uuidv4(); // ✅ Clé unique pour chaque tentative
+
     try {
       const orderPayload = {
         items: items.map((item: any) => ({
@@ -85,6 +122,7 @@ const Checkout: React.FC = () => {
           quantity: item.quantity,
           price: item.product.price,
           image: item.product.images?.[0] || '',
+          variationId: item.variationId || undefined,
         })),
         shippingAddress: {
           address: formData.address,
@@ -92,29 +130,23 @@ const Checkout: React.FC = () => {
           postalCode: formData.postalCode,
           country: formData.country,
         },
-        paymentMethod: 'COD',
-        total: Number(total.toFixed(3)),
-        customerInfo: {
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          email: formData.email,
-          phone: formData.phone,
-        },
+        couponCode: appliedCoupon?.code,
+        discountApplied: appliedCoupon?.discount || 0,
+        idempotencyKey, // ✅ NOUVEAU - Prévient les doublons
       };
 
-      // 1. Création de la commande dans la base de données
-      await createOrder(orderPayload).unwrap();
+      // 1. Créer la commande
+      const result = await createOrder(orderPayload).unwrap();
 
-      // 2. Vidage du panier une fois la commande validée
+      // 2. Vider le panier
       await clearCart().unwrap();
 
-      // 3. Redirection vers la page de succès
-      navigate('/order-success'); 
+      // 3. Succès
+      toast.success('✅ Commande créée ! Paiement à la livraison.');
+      navigate(`/order-success/${result.orderId}`);
+
     } catch (error: any) {
-      alert(
-        error.data?.message ||
-          'Une erreur est survenue lors de la validation.'
-      );
+      toast.error(`❌ Erreur : ${error?.data?.message || 'Erreur inconnue'}`);
     }
   };
 
@@ -185,10 +217,7 @@ const Checkout: React.FC = () => {
           ))}
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 md:gap-12 lg:gap-16"
-        >
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 md:gap-12 lg:gap-16">
           {/* FORMULAIRE */}
           <div className="lg:col-span-2 bg-white p-5 sm:p-8 md:p-10 lg:p-14 rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem] lg:rounded-[3.5rem] shadow-sm border border-gray-50">
             {/* ETAPE 1 : IDENTITÉ */}
@@ -315,27 +344,110 @@ const Checkout: React.FC = () => {
               </div>
             )}
 
+            {/* ÉTAPE 3 : PAIEMENT */}
+            {currentStep === 3 && (
+              <div className="space-y-6 sm:space-y-8 md:space-y-10 animate-in fade-in slide-in-from-right-4 duration-700">
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <h2 className="text-xl sm:text-2xl md:text-3xl font-seasons text-[#4B2E05] whitespace-nowrap">
+                    Méthode de paiement
+                  </h2>
+                  <div className="h-[1px] flex-1 bg-gray-50" />
+                </div>
+
+                {/* COD Option */}
+                <div className="p-5 sm:p-6 md:p-8 border-2 border-[#357A32] rounded-2xl sm:rounded-3xl bg-[#357A32]/5 flex items-start gap-4">
+                  <div className="flex-1">
+                    <h3 className="text-lg sm:text-xl font-bold text-[#357A32] mb-2">
+                      💵 Paiement à la Livraison
+                    </h3>
+                    <p className="text-sm sm:text-base text-gray-700 leading-relaxed">
+                      Payez directement au livreur lors de la réception de votre colis. Aucun paiement en ligne requis.
+                    </p>
+                    <ul className="mt-4 space-y-2 text-sm">
+                      <li className="flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-[#357A32]" />
+                        <span>Aucun frais supplémentaire</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-[#357A32]" />
+                        <span>Paiement sécurisé à la porte</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-[#357A32]" />
+                        <span>Vérifiez votre colis avant de payer</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                {/* Info Box */}
+                <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 sm:p-6">
+                  <p className="text-sm sm:text-base text-blue-900 font-semibold">
+                    ℹ️ Total à payer à la livraison : <span className="text-lg sm:text-xl text-[#357A32]">{total.toFixed(3)} DT</span>
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* ÉTAPE 4 : CONFIRMATION */}
+            {currentStep === 4 && (
+              <div className="space-y-6 sm:space-y-8 md:space-y-10 animate-in fade-in slide-in-from-right-4 duration-700 text-center">
+                <div className="mx-auto w-16 h-16 sm:w-20 sm:h-20 bg-[#357A32]/10 rounded-full flex items-center justify-center mb-4">
+                  <PackageCheck className="w-8 h-8 sm:w-10 sm:h-10 text-[#357A32]" />
+                </div>
+
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-seasons text-[#4B2E05]">
+                  Prêt à Confirmer ?
+                </h2>
+
+                <p className="text-base sm:text-lg text-gray-600 leading-relaxed max-w-md mx-auto">
+                  Montant total à payer à la livraison
+                </p>
+
+                <div className="text-4xl sm:text-5xl font-bold text-[#357A32] my-6">
+                  {total.toFixed(3)} DT
+                </div>
+
+                {/* Summary */}
+                <div className="bg-gray-50 rounded-2xl p-4 sm:p-6 space-y-3 max-h-48 overflow-y-auto mb-6">
+                  {items.map((item: any, idx: number) => (
+                    <div key={idx} className="flex justify-between text-sm">
+                      <span className="font-seasons text-gray-700">
+                        {item.product.name} × {item.quantity}
+                      </span>
+                      <span className="font-bold">
+                        {(item.product.price * item.quantity).toFixed(3)} DT
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="text-xs sm:text-sm text-gray-500 leading-relaxed">
+                  En confirmant, vous acceptez les <span className="text-[#357A32] font-semibold">conditions générales</span> de ROOT history.
+                </div>
+              </div>
+            )}
+
             {/* BOUTONS DE NAVIGATION */}
             <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center mt-2 pt-6 sm:pt-8 md:pt-10 border-t border-gray-50 gap-3 sm:gap-4 md:gap-6">
               {currentStep > 1 ? (
                 <button
                   type="button"
-                  onClick={() => setCurrentStep(1)}
+                  onClick={() => setCurrentStep(currentStep - 1)}
                   className="w-full sm:w-auto px-5 sm:px-6 md:px-8 py-3 sm:py-3.5 md:py-4 rounded-xl sm:rounded-2xl uppercase font-seasons text-xs sm:text-sm tracking-wider sm:tracking-widest flex items-center justify-center gap-2 hover:bg-gray-50 transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                  <span className="hidden xs:inline">Modifier mes infos</span>
-                  <span className="xs:hidden">Retour</span>
+                  <span className="hidden xs:inline">Retour</span>
                 </button>
               ) : (
                 <div className="hidden sm:block" />
               )}
 
-              {currentStep === 1 ? (
+              {currentStep < 4 ? (
                 <button
                   type="button"
-                  disabled={!canGoNext()}
-                  onClick={() => setCurrentStep(2)}
+                  disabled={currentStep === 1 && !canGoNext()}
+                  onClick={() => setCurrentStep(currentStep + 1)}
                   className="w-full sm:w-auto bg-[#4B2E05] text-white px-8 sm:px-10 md:px-12 py-4 sm:py-5 md:py-6 rounded-xl sm:rounded-2xl font-black uppercase font-seasons text-sm sm:text-base md:text-lg tracking-wider sm:tracking-widest disabled:opacity-20 hover:bg-[#357A32] transition-all flex items-center justify-center gap-2 sm:gap-3"
                 >
                   Suivant
@@ -343,18 +455,22 @@ const Checkout: React.FC = () => {
                 </button>
               ) : (
                 <button
-                  type="submit"
-                  disabled={isCreatingOrder || !formData.address}
+                  type="button"
+                  disabled={isCreatingOrder}
+                  onClick={handleSubmitOrder}
                   className="w-full sm:w-auto bg-[#357A32] text-white px-6 sm:px-10 md:px-14 py-4 sm:py-5 md:py-6 rounded-xl sm:rounded-2xl font-black uppercase text-xs sm:text-sm tracking-wider sm:tracking-widest hover:bg-[#4B2E05] shadow-2xl flex items-center justify-center gap-2 sm:gap-3 transition-all active:scale-95 disabled:opacity-40"
                 >
                   {isCreatingOrder ? (
-                    <Loader2 className="animate-spin w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                    <>
+                      <Loader2 className="animate-spin w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                      <span className="truncate">Création...</span>
+                    </>
                   ) : (
-                    <PackageCheck className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                    <>
+                      <CheckCircle className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                      <span className="truncate">✅ Confirmer la commande</span>
+                    </>
                   )}
-                  <span className="truncate">
-                    Confirmer ({total.toFixed(3)} DT)
-                  </span>
                 </button>
               )}
             </div>
@@ -396,14 +512,42 @@ const Checkout: React.FC = () => {
                 })}
               </div>
 
-              <div className="mt-6 sm:mt-7 md:mt-8 pt-6 sm:pt-7 md:pt-8 border-t border-gray-100 space-y-3 sm:space-y-4">
+              <div className="mt-6 border-t border-gray-100 pt-6">
+                <div className="flex gap-2 mb-4">
+                  <input
+                    type="text"
+                    value={promoCode}
+                    onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                    placeholder="Code Promo"
+                    className="flex-1 px-4 py-2 bg-gray-50 rounded-xl border-none text-sm font-bold uppercase focus:ring-2 focus:ring-[#357A32]/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyCoupon}
+                    disabled={isValidatingCoupon || !promoCode}
+                    className="px-4 py-2 bg-[#4B2E05] text-white rounded-xl text-sm font-bold disabled:opacity-50"
+                  >
+                    {isValidatingCoupon ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Appliquer'}
+                  </button>
+                </div>
+                {appliedCoupon && (
+                  <div className="flex justify-between items-center text-sm mb-2 text-[#357A32]">
+                    <span className="font-bold">Réduction ({appliedCoupon.code})</span>
+                    <span className="font-bold">- {appliedCoupon.discount.toFixed(3)} DT</span>
+                  </div>
+                )}
+                
                 <div className="flex justify-between items-center text-xs sm:text-sm">
+                  <span className="font-seasons">Sous-total</span>
+                  <span className="font-bold">{subTotal.toFixed(3)} DT</span>
+                </div>
+                <div className="flex justify-between items-center text-xs sm:text-sm mt-2">
                   <span className="font-seasons">Livraison</span>
                   <span className="text-[#357A32] font-bold uppercase text-[9px] sm:text-[10px] tracking-wider bg-[#357A32]/5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
                     Gratuite
                   </span>
                 </div>
-                <div className="flex justify-between items-end pt-1 sm:pt-2">
+                <div className="flex justify-between items-end pt-3 mt-3 border-t border-gray-100">
                   <span className="text-xs sm:text-sm md:text-base font-seasons uppercase tracking-wider sm:tracking-widest text-[#4B2E05]">
                     Total à payer
                   </span>
@@ -414,7 +558,90 @@ const Checkout: React.FC = () => {
               </div>
             </div>
           </div>
-        </form>
+
+          {/* RÉSUMÉ À DROITE */}
+          <div className="lg:col-span-1 order-first lg:order-last">
+            <div className="bg-white p-5 sm:p-7 md:p-10 rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem] border border-gray-100 shadow-sm lg:sticky lg:top-10">
+              <h3 className="font-seasons text-base sm:text-lg md:text-xl uppercase tracking-[0.15em] sm:tracking-[0.2em] md:tracking-[0.3em] mb-6 sm:mb-8 md:mb-10 text-center">
+                Votre panier
+              </h3>
+
+              <div className="space-y-4 sm:space-y-5 md:space-y-6 max-h-[250px] sm:max-h-[300px] md:max-h-[400px] overflow-y-auto pr-1 sm:pr-2 scrollbar-thin">
+                {items.map((item: any) => {
+                  const product = item.product;
+                  if (!product) return null;
+
+                  return (
+                    <div
+                      key={product._id}
+                      className="flex gap-3 sm:gap-4 items-center"
+                    >
+                      <img
+                        src={product.images?.[0] || '/placeholder.png'}
+                        className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-lg sm:rounded-xl object-cover border border-gray-50 shrink-0"
+                        alt={product.name}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-seasons text-sm sm:text-base md:text-lg text-[#4B2E05] truncate">
+                          {product.name}
+                        </p>
+                        <p className="text-[10px] sm:text-xs text-[#357A32] font-bold">
+                          {item.quantity} x{' '}
+                          {(product.price ?? 0).toFixed(3)} DT
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-6 border-t border-gray-100 pt-6">
+                <div className="flex gap-2 mb-4">
+                  <input
+                    type="text"
+                    value={promoCode}
+                    onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                    placeholder="Code Promo"
+                    className="flex-1 px-4 py-2 bg-gray-50 rounded-xl border-none text-sm font-bold uppercase focus:ring-2 focus:ring-[#357A32]/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyCoupon}
+                    disabled={isValidatingCoupon || !promoCode}
+                    className="px-4 py-2 bg-[#4B2E05] text-white rounded-xl text-sm font-bold disabled:opacity-50"
+                  >
+                    {isValidatingCoupon ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Appliquer'}
+                  </button>
+                </div>
+                {appliedCoupon && (
+                  <div className="flex justify-between items-center text-sm mb-2 text-[#357A32]">
+                    <span className="font-bold">Réduction ({appliedCoupon.code})</span>
+                    <span className="font-bold">- {appliedCoupon.discount.toFixed(3)} DT</span>
+                  </div>
+                )}
+
+                <div className="flex justify-between items-center text-xs sm:text-sm">
+                  <span className="font-seasons">Sous-total</span>
+                  <span className="font-bold">{subTotal.toFixed(3)} DT</span>
+                </div>
+                <div className="flex justify-between items-center text-xs sm:text-sm mt-2">
+                  <span className="font-seasons">Livraison</span>
+                  <span className="text-[#357A32] font-bold uppercase text-[9px] sm:text-[10px] tracking-wider bg-[#357A32]/5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
+                    Gratuite
+                  </span>
+                </div>
+                <div className="flex justify-between items-end pt-3 mt-3 border-t border-gray-100">
+                  <span className="text-xs sm:text-sm md:text-base font-seasons uppercase tracking-wider sm:tracking-widest text-[#4B2E05]">
+                    Total à payer
+                  </span>
+                  <span className="text-xl sm:text-2xl font-seasons text-[#4B2E05]">
+                    {total.toFixed(3)} DT
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

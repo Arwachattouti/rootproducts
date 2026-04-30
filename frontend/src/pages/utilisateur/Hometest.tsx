@@ -289,7 +289,7 @@ const Home: React.FC = () => {
 
               <p className="font-seasons text-sm sm:text-base md:text-xl lg:text-2xl leading-relaxed">
                 <span className="text-[#4B2E05] font-semibold">
-                  ROOT Products
+                  ROOT history
                 </span>{' '}
                 est un concept lancé en{' '}
                 <span className="text-[#357A32]">1986</span>, visant à
@@ -301,7 +301,7 @@ const Home: React.FC = () => {
               </p>
 
               <p className="font-seasons text-sm sm:text-base md:text-xl lg:text-2xl leading-relaxed">
-                ROOT Products s'engage à promouvoir une agriculture
+                ROOT history s'engage à promouvoir une agriculture
                 durable et responsable, tout en favorisant une
                 alimentation saine et authentique. À travers ses
                 initiatives, la marque contribue à la richesse
@@ -320,7 +320,7 @@ const Home: React.FC = () => {
                       leading-snug sm:leading-relaxed
                     "
                   >
-                    "ROOT Products incarne la tradition, le terroir et
+                    "ROOT history incarne la tradition, le terroir et
                     l'engagement pour une alimentation saine et
                     responsable."
                   </p>

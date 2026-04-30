@@ -45,4 +45,15 @@ const protect = async (req: AuthenticatedRequest, res: Response, next: NextFunct
     }
 };
 
-export { protect, AuthenticatedRequest };
+/**
+ * @desc    Middleware pour restreindre l'accès aux administrateurs uniquement
+ */
+const admin = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    if (req.user && req.user.role === 'admin') {
+        next();
+    } else {
+        res.status(401).json({ message: 'Accès refusé, vous n\'êtes pas administrateur.' });
+    }
+};
+
+export { protect, admin, AuthenticatedRequest };

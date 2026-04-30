@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import UserModel from '../models/UserModel'; 
 import generateToken from '../utils/generateToken';
 import { AuthenticatedRequest } from '../middleware/AuthMiddleware'; // Import de l'interface
+import VisitModel from '../models/VisitModel';
 
 
 const sanitizeUser = (user: any) => {
@@ -182,5 +183,58 @@ export const updateUser = async (req: Request, res: Response) => {
     } catch (error) {
         console.error("Update Error:", error); // Log pour le debug serveur
         res.status(500).json({ message: 'Erreur lors de la mise à jour.' });
+    }
+};
+
+/**
+ * @desc    Enregistrer une page vue dans l'historique de navigation
+ * @route   POST /api/users/track
+ * @access  Private (Customer/Admin)
+ */
+export const trackPage = async (req: AuthenticatedRequest, res: Response) => {
+    try {
+        const { path } = req.body;
+        const user = req.user;
+
+        if (!user || !path) {
+            return res.status(400).json({ message: 'Données manquantes.' });
+        }
+
+        // Garder les 50 dernières pages pour éviter une croissance infinie
+        // Use findByIdAndUpdate with $push and $slice to prevent ParallelSaveError
+        await UserModel.findByIdAndUpdate(user._id, {
+            $push: {
+                navigationHistory: {
+                    $each: [{ path, timestamp: new Date() }],
+                    $slice: -50 // Keep only the last 50 entries
+                }
+            }
+        });
+
+        res.status(200).json({ message: 'Navigation enregistrée.' });
+
+    } catch (error) {
+        console.error("Track Error:", error);
+        res.status(500).json({ message: 'Erreur de tracking.' });
+    }
+};
+
+/**
+ * @desc    Enregistrer une visite globale (anonyme ou client)
+ * @route   POST /api/users/track-visit
+ * @access  Public
+ */
+export const trackVisit = async (req: Request, res: Response) => {
+    try {
+        const { visitorId, user, path } = req.body;
+        if (!visitorId || !path) {
+            return res.status(400).json({ message: 'visitorId et path requis.' });
+        }
+
+        await VisitModel.create({ visitorId, user: user || undefined, path });
+        res.status(200).json({ message: 'Visite enregistrée.' });
+    } catch (error) {
+        console.error("Track Visit Error:", error);
+        res.status(500).json({ message: 'Erreur de tracking visite.' });
     }
 };

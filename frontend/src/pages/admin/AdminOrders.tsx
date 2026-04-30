@@ -3,12 +3,17 @@ import {
   Search, Eye, Download, Loader2, X
 } from 'lucide-react';
 import { useGetAllOrdersQuery, useUpdateOrderStatusMutation } from '../../state/apiService';
+import { useSelector } from 'react-redux';
+import { selectUser } from '../../state/slices/userSlice';
 
 // On utilise une interface locale adaptée à ce que le backend renvoie exactement
 interface OrderItem {
   name: string;
   price: number;
   quantity: number;
+  image?: string;
+  variationId?: string;
+  weight?: string;
 }
 
 interface Order {
@@ -38,17 +43,22 @@ const AdminOrders: React.FC = () => {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [showModal, setShowModal] = useState(false);
 
-  const { data: orders = [], isLoading } = useGetAllOrdersQuery();
+  const { isAuthenticated, user } = useSelector(selectUser);
+  const isAdmin = isAuthenticated && user?.role === 'admin';
+
+  const { data: orders = [], isLoading } = useGetAllOrdersQuery(undefined, {
+    skip: !isAdmin
+  });
   const [updateStatus, { isLoading: isUpdating }] = useUpdateOrderStatusMutation();
 
   // FILTRAGE
   const filteredOrders = useMemo(() => {
-    return (orders as Order[] ).filter((order ) => {
+    return (orders as any[]).filter((order) => {
       const search = searchTerm.toLowerCase().trim();
       const rawId = order._id || order.id || '';
       const orderId = String(rawId).toLowerCase();
       
-      const userName = order.user?.name || order.user?.firstName || '';
+      const userName = order.user?.name || order.user?.firstName || order.user?.lastName || '';
       const userNameLower = String(userName).toLowerCase();
       
       const userEmail = order.user?.email ? String(order.user.email).toLowerCase() : '';
@@ -392,7 +402,7 @@ const AdminOrders: React.FC = () => {
                   Articles commandés
                 </p>
                 <div className="space-y-2 sm:space-y-3">
-                  {selectedOrder.items?.map((item, idx) => (
+                  {(selectedOrder.items as OrderItem[])?.map((item, idx) => (
                     <div
                       key={idx}
                       className="flex justify-between items-center p-3 sm:p-4 bg-white border border-gray-100 rounded-xl sm:rounded-2xl gap-3"
@@ -405,8 +415,13 @@ const AdminOrders: React.FC = () => {
                           <p className="font-bold text-xs sm:text-sm text-gray-900 truncate">
                             {item.name}
                           </p>
+                          {item.weight && (
+                            <p className="text-[9px] text-[#357A32] font-black uppercase">
+                              Format: {item.weight}
+                            </p>
+                          )}
                           <p className="text-[10px] sm:text-xs text-gray-400 font-bold">
-                            {item.price?.toFixed(2)} DT / unité
+                            {(item.price || 0).toFixed(2)} DT / unité
                           </p>
                         </div>
                       </div>

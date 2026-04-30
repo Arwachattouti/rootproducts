@@ -1,13 +1,16 @@
-// frontend/src/pages/Home.tsx
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Eye, Users, Award, Leaf,
-  ArrowRight, Star, ChevronLeft, ChevronRight,
+  ArrowRight, Star,
 } from 'lucide-react';
 import FeaturedProductsCarousel from '../../components/FeaturedProductsCarousel';
+import HeritageStory from '../../components/HeritageStory';
+import BrandMarquee from '../../components/BrandMarquee';
+import Newsletter from '../../components/Newsletter';
 import { useGetProductsQuery } from '../../state/apiService';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
+import { Helmet } from 'react-helmet-async';
 
 const categories = [
   {
@@ -49,16 +52,24 @@ const Home: React.FC = () => {
   // ── Scroll reveal refs (un par section) ──
   const productsSection = useScrollReveal(0.1);
   const categoriesTitle = useScrollReveal(0.15);
-  const categoriesGrid  = useScrollReveal(0.1);
-  const storyLeft       = useScrollReveal(0.15);
-  const storyRight      = useScrollReveal(0.1);
-  const valuesTitle     = useScrollReveal(0.15);
-  const valuesGrid      = useScrollReveal(0.08);
-  const testimTitle     = useScrollReveal(0.15);
-  const testimGrid      = useScrollReveal(0.08);
+  const categoriesGrid = useScrollReveal(0.1);
+  const storyLeft = useScrollReveal(0.15);
+  const storyRight = useScrollReveal(0.1);
+  const valuesTitle = useScrollReveal(0.15);
+  const valuesGrid = useScrollReveal(0.08);
+  const testimTitle = useScrollReveal(0.15);
+  const testimGrid = useScrollReveal(0.08);
 
   return (
     <div className="min-h-screen bg-white overflow-x-hidden">
+      <Helmet>
+        <title>ROOT history | L'Excellence du Terroir Tunisien</title>
+        <meta name="description" content="Découvrez ROOT history, votre boutique premium de produits du terroir tunisien : Mloukhia, Huile d'olive, Miels et plus encore." />
+        <meta property="og:title" content="ROOT history | L'Excellence du Terroir Tunisien" />
+        <meta property="og:description" content="Des produits 100% naturels, authentiques et savoureux, directement de la Tunisie à votre table." />
+        <meta property="og:url" content="https://rootproductsvente.vercel.app/" />
+      </Helmet>
+
 
       {/* ═══════════════════════════════════════
           1. HERO SECTION
@@ -75,6 +86,7 @@ const Home: React.FC = () => {
               transition-transform duration-[8000ms] ease-out
               ${heroLoaded ? 'scale-105' : 'scale-100'}
             `}
+            loading="lazy"
           />
 
           <div className="absolute inset-0 bg-black/30"></div>
@@ -130,25 +142,25 @@ const Home: React.FC = () => {
                 Une alimentation durable, saine et responsable.
               </p>
 
-            {/* Boutons — fade-in-up + scale */}
-{/* Boutons responsive */}
-{/* Boutons — same line mobile */}
-<div
-  className={`
+              {/* Boutons — fade-in-up + scale */}
+              {/* Boutons responsive */}
+              {/* Boutons — same line mobile */}
+              <div
+                className={`
     flex flex-row items-center justify-center
     gap-2 sm:gap-4
     transition-all duration-1000 ease-out
     ${heroLoaded
-      ? "opacity-100 translate-y-0 scale-100"
-      : "opacity-0 translate-y-6 scale-95"}
+                    ? "opacity-100 translate-y-0 scale-100"
+                    : "opacity-0 translate-y-6 scale-95"}
   `}
-  style={{ transitionDelay: "900ms" }}
->
+                style={{ transitionDelay: "900ms" }}
+              >
 
-  {/* Bouton produits */}
-  <Link
-    to="/products"
-    className="
+                {/* Bouton produits */}
+                <Link
+                  to="/products"
+                  className="
       bg-[#4B2E05] hover:bg-[#5E2F00]
       text-white font-seasons font-semibold
       px-3 py-1.5 sm:px-6 sm:py-2.5 md:px-10 md:py-3
@@ -158,14 +170,14 @@ const Home: React.FC = () => {
       transition-all duration-300
       active:scale-95
     "
-  >
-    Découvrir
-  </Link>
+                >
+                  Découvrir
+                </Link>
 
-  {/* Bouton histoire */}
-  <Link
-    to="/about"
-    className="
+                {/* Bouton histoire */}
+                <Link
+                  to="/about"
+                  className="
       border border-[#4B2E05]
        text-white
       hover:bg-[#4B2E05] hover:text-white
@@ -176,15 +188,20 @@ const Home: React.FC = () => {
       transition-all duration-300
       active:scale-95
     "
-  >
-    Notre histoire
-  </Link>
+                >
+                  Notre histoire
+                </Link>
 
-</div>
+              </div>
             </div>
           </div>
         </div>
       </section>
+
+      {/* ═══════════════════════════════════════
+          1.5 BRAND MARQUEE
+      ═══════════════════════════════════════ */}
+      <BrandMarquee />
 
       {/* ═══════════════════════════════════════
           2. NOS PRODUITS (Saison)
@@ -227,24 +244,45 @@ const Home: React.FC = () => {
 
           <div
             className={`
-              mt-6 sm:mt-8 md:mt-12
-              transition-all duration-700 ease-out
-              ${productsSection.isVisible
-                ? 'opacity-100 translate-y-0'
-                : 'opacity-0 translate-y-6'}
-            `}
-            style={{ transitionDelay: '400ms' }}
+    mt-6 sm:mt-8 md:mt-12
+    transition-all duration-700 ease-out
+    ${productsSection.isVisible
+                ? "opacity-100 translate-y-0"
+                : "opacity-0 translate-y-6"
+              }
+  `}
+            style={{ transitionDelay: "400ms" }}
           >
             <Link
               to="/products"
               className="
-                inline-flex font-seasons items-center
-                text-black hover:text-[#357A32] transition-colors
-                text-sm sm:text-base md:text-2xl
-              "
+      inline-flex items-center gap-3
+      px-5 sm:px-6 py-2.5 sm:py-3
+      font-seasons text-sm sm:text-base md:text-lg
+      text-[#4B2E05]
+      border border-[#4B2E05]
+      rounded-full
+      transition-all duration-300
+      group relative overflow-hidden
+    "
             >
-              Voir tous les produits
-              <ArrowRight className="ml-1.5 h-4 w-4 md:h-5 md:w-5" />
+              {/* Hover background */}
+              <span className="absolute inset-0 bg-[#4B2E05] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
+
+              {/* Text */}
+              <span className="relative z-10 group-hover:text-white transition-colors duration-300">
+                Voir tous les produits
+              </span>
+
+              {/* Icon */}
+              <ArrowRight
+                className="
+        relative z-10
+        h-4 w-4 md:h-5 md:w-5
+        transition-all duration-300
+        group-hover:translate-x-1 group-hover:text-white
+      "
+              />
             </Link>
           </div>
         </div>
@@ -311,6 +349,7 @@ const Home: React.FC = () => {
                     transition-transform duration-700
                     group-hover:scale-110
                   "
+                  loading="lazy"
                 />
 
                 <div className="
@@ -339,193 +378,42 @@ const Home: React.FC = () => {
             `}
             style={{ transitionDelay: '600ms' }}
           >
-           
+
+
           </div>
         </div>
       </section>
 
       {/* ═══════════════════════════════════════
-          4. NOTRE HISTOIRE
+          4. NOTRE HISTOIRE (REFACTORED)
       ═══════════════════════════════════════ */}
-      <section className="py-10 sm:py-16 md:py-24 bg-white border-t border-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
-
-            {/* Colonne gauche — slide-in-left */}
-            <div
-              ref={storyLeft.ref}
-              className={`
-                lg:w-1/3
-                transition-all duration-900 ease-out
-                ${storyLeft.isVisible
-                  ? 'opacity-100 translate-x-0'
-                  : 'opacity-0 -translate-x-12'}
-              `}
-              style={{
-                transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
-            >
-              <h2
-                className="
-                  text-[#4B2E05] font-seasons
-                  text-2xl sm:text-3xl md:text-5xl
-                  mb-3 sm:mb-6
-                "
-              >
-                Notre histoire
-              </h2>
-              <div
-                className={`
-                  h-1 bg-[#357A32] rounded
-                  transition-all duration-1000 ease-out
-                  ${storyLeft.isVisible ? 'w-12 sm:w-16 md:w-20' : 'w-0'}
-                `}
-                style={{ transitionDelay: '400ms' }}
-              />
-              <p
-                className={`
-                  mt-4 sm:mt-6 md:mt-8
-                  text-[#357A32] font-bold uppercase
-                  tracking-[0.1em] sm:tracking-[0.15em] md:tracking-[0.2em]
-                  text-[9px] sm:text-[10px] md:text-xs
-                  transition-all duration-700 ease-out
-                  ${storyLeft.isVisible
-                    ? 'opacity-100 translate-y-0'
-                    : 'opacity-0 translate-y-4'}
-                `}
-                style={{ transitionDelay: '600ms' }}
-              >
-                Héritage Tunisien depuis 1986
-              </p>
-            </div>
-
-            {/* Colonne droite — slide-in-right, staggered paragraphs */}
-            <div
-              ref={storyRight.ref}
-              className="lg:w-2/3 space-y-4 sm:space-y-6 md:space-y-8"
-            >
-              <p
-                className={`
-                  font-seasons text-sm sm:text-base md:text-xl lg:text-2xl leading-relaxed
-                  transition-all duration-800 ease-out
-                  ${storyRight.isVisible
-                    ? 'opacity-100 translate-x-0'
-                    : 'opacity-0 translate-x-12'}
-                `}
-                style={{
-                  transitionDelay: '200ms',
-                  transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                }}
-              >
-                <span className="text-[#4B2E05] font-semibold">
-                  ROOT Products
-                </span>{' '}
-                est un concept lancé en{' '}
-                <span className="text-[#357A32]">1986</span>, visant à
-                valoriser les produits de terroir tunisiens et à
-                préserver les traditions locales. La marque met en
-                lumière le savoir-faire des producteurs artisans et des
-                petits agriculteurs, en leur offrant visibilité et
-                soutien pour développer une production de qualité.
-              </p>
-
-              <p
-                className={`
-                  font-seasons text-sm sm:text-base md:text-xl lg:text-2xl leading-relaxed
-                  transition-all duration-800 ease-out
-                  ${storyRight.isVisible
-                    ? 'opacity-100 translate-x-0'
-                    : 'opacity-0 translate-x-12'}
-                `}
-                style={{
-                  transitionDelay: '400ms',
-                  transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                }}
-              >
-                ROOT Products s'engage à promouvoir une agriculture
-                durable et responsable, tout en favorisant une
-                alimentation saine et authentique. À travers ses
-                initiatives, la marque contribue à la richesse
-                gastronomique de la Tunisie et de la région
-                méditerranéenne.
-              </p>
-
-              {/* Citation — fade-in-up */}
-              <div
-                className={`
-                  pt-4 sm:pt-6 md:pt-8 border-t border-gray-100
-                  transition-all duration-800 ease-out
-                  ${storyRight.isVisible
-                    ? 'opacity-100 translate-y-0'
-                    : 'opacity-0 translate-y-8'}
-                `}
-                style={{
-                  transitionDelay: '600ms',
-                  transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                }}
-              >
-                <div className="flex gap-3 sm:gap-4">
-                  <div className="w-1 bg-[#357A32]/30 rounded hidden sm:block" />
-                  <p
-                    className="
-                      text-[#4B2E05] font-seasons italic
-                      text-sm sm:text-base md:text-xl lg:text-2xl
-                      leading-snug sm:leading-relaxed
-                    "
-                  >
-                    "ROOT Products incarne la tradition, le terroir et
-                    l'engagement pour une alimentation saine et
-                    responsable."
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeritageStory />
 
       {/* ═══════════════════════════════════════
           5. NOS VALEURS
       ═══════════════════════════════════════ */}
       <section className="py-10 sm:py-16 md:py-24 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
           <div
             ref={valuesTitle.ref}
-            className={`
-              text-center mb-8 sm:mb-12 md:mb-20
-              transition-all duration-700 ease-out
-              ${valuesTitle.isVisible
-                ? 'opacity-100 translate-y-0'
-                : 'opacity-0 translate-y-10'}
-            `}
+            className={`text-center mb-8 sm:mb-12 md:mb-20 transition-all duration-700 ease-out ${
+              valuesTitle.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
+            }`}
           >
-            <h2
-              className="
-                font-seasons text-[#4B2E05]
-                text-2xl sm:text-3xl md:text-5xl
-                mb-3 sm:mb-4
-              "
-            >
+            <h2 className="font-seasons text-[#4B2E05] text-2xl sm:text-3xl md:text-5xl mb-3 sm:mb-4">
               Nos valeurs
             </h2>
             <div
-              className={`
-                h-px bg-[#357A32]/30 mx-auto
-                transition-all duration-1000 ease-out
-                ${valuesTitle.isVisible ? 'w-20 sm:w-32' : 'w-0'}
-              `}
+              className={`h-px bg-[#357A32]/30 mx-auto transition-all duration-1000 ease-out ${
+                valuesTitle.isVisible ? 'w-20 sm:w-32' : 'w-0'
+              }`}
               style={{ transitionDelay: '400ms' }}
             />
           </div>
 
           <div
             ref={valuesGrid.ref}
-            className="
-              grid gap-4 sm:gap-6 md:gap-8
-              grid-cols-2
-              lg:grid-cols-4
-            "
+            className="grid gap-4 sm:gap-6 md:gap-8 grid-cols-2 lg:grid-cols-4"
           >
             {[
               {
@@ -672,9 +560,8 @@ const Home: React.FC = () => {
                     {[...Array(5)].map((_, i) => (
                       <Star
                         key={i}
-                        className={`h-4 w-4 sm:h-5 sm:w-5 ${
-                          i < t.stars ? 'fill-current' : ''
-                        }`}
+                        className={`h-4 w-4 sm:h-5 sm:w-5 ${i < t.stars ? 'fill-current' : ''
+                          }`}
                       />
                     ))}
                   </div>
@@ -695,6 +582,11 @@ const Home: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* ═══════════════════════════════════════
+          7. NEWSLETTER
+      ═══════════════════════════════════════ */}
+      <Newsletter />
     </div>
   );
 };

@@ -1,13 +1,13 @@
-// backend-products/tsconfig.json (CODE CORRIGÉ)
 {
   "compilerOptions": {
     // 1. Définir le type de module pour Node.js (CommonJS est le standard)
-    "module": "CommonJS",
+    "module": "commonjs",
     "target": "ES2020",
     "moduleResolution": "node",
-    
+
     // 2. Permet d'importer les modules CommonJS avec la syntaxe ES6 (import/export)
     "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
     
     // 3. Définir l'emplacement des fichiers source et compilés
     "rootDir": "./src", 

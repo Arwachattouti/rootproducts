@@ -93,7 +93,7 @@ const categories = [
     <div className="flex items-center justify-start">
       <img
         src={logo}
-        alt="ROOT Products Logo"
+        alt="ROOT history Logo"
         className="h-16 sm:h-20 md:h-20 w-auto object-contain"
       />
     </div>

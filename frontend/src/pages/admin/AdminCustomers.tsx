@@ -24,7 +24,10 @@ const AdminCustomers: React.FC = () => {
   // --- FILTRAGE ---
   const filteredCustomers = useMemo(() => {
     return customers.filter((customer) => {
-      const searchStr = `${customer.firstName} ${customer.lastName} ${customer.email}`.toLowerCase();
+      const firstName = customer.firstName || '';
+      const lastName = customer.lastName || '';
+      const email = customer.email || '';
+      const searchStr = `${firstName} ${lastName} ${email}`.toLowerCase();
       const matchesSearch = searchStr.includes(searchTerm.toLowerCase());
       const matchesStatus =
         statusFilter === 'all' ||
@@ -34,9 +37,9 @@ const AdminCustomers: React.FC = () => {
   }, [customers, searchTerm, statusFilter]);
 
   // --- ACTIONS ---
-  const handleToggleStatus = async (user: User) => {
+  const handleToggleStatus = async (user: any) => {
     try {
-      const userId = user.id || user._id;
+      const userId = user._id || user.id;
       if (!userId) {
         toast.error("Impossible de trouver l'identifiant unique");
         return;
@@ -68,9 +71,9 @@ const AdminCustomers: React.FC = () => {
   // --- EXPORT CSV ---
   const exportCustomers = () => {
     const headers = ['ID', 'Nom Complet', 'Email', 'Ville', 'Statut', 'Date Inscription'];
-    const rows = filteredCustomers.map((c) => [
-      c.id,
-      `${c.firstName} ${c.lastName}`,
+    const rows = filteredCustomers.map((c: any) => [
+      c._id || c.id,
+      `${c.firstName || ''} ${c.lastName || ''}`,
       c.email,
       c.address?.city || 'N/A',
       c.isActive ? 'Actif' : 'Inactif',
@@ -156,8 +159,8 @@ const AdminCustomers: React.FC = () => {
               <p className="text-sm text-gray-500 font-medium">Aucun client trouvé</p>
             </div>
           ) : (
-            filteredCustomers.map((customer) => {
-              const userId = customer.id || customer._id;
+            filteredCustomers.map((customer: any) => {
+              const userId = customer._id || customer.id;
               return (
                 <div
                   key={userId}
@@ -274,8 +277,8 @@ const AdminCustomers: React.FC = () => {
                     </td>
                   </tr>
                 ) : (
-                  filteredCustomers.map((customer) => {
-                    const userId = customer.id || customer._id;
+                  filteredCustomers.map((customer: any) => {
+                    const userId = customer._id || customer.id;
                     return (
                       <tr key={userId} className="hover:bg-green-50/20 transition-all group">
                         <td className="px-6 xl:px-8 py-5">

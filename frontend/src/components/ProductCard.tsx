@@ -10,11 +10,30 @@ interface ProductCardProps {
 
 const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     const navigate = useNavigate();
-    const isInStock = product.countInStock > 0;
+    const hasVariations = product.variations && product.variations.length > 0;
+    
+    const minPrice = hasVariations 
+        ? Math.min(...product.variations!.map(v => v.price)) 
+        : (product.price || 0);
+    const maxPrice = hasVariations 
+        ? Math.max(...product.variations!.map(v => v.price)) 
+        : (product.price || 0);
+
+    const isInStock = hasVariations 
+        ? product.variations!.some(v => v.countInStock > 0)
+        : (product.countInStock || 0) > 0;
+
     const [updateCart, { isLoading: isAdding, isSuccess }] = useUpdateCartMutation();
-const discountPercentage = product.originalPrice && product.originalPrice > product.price
-  ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
-  : 0;
+
+    const discountPercentage = hasVariations
+        ? Math.max(...product.variations!.map(v => 
+            v.originalPrice && v.originalPrice > v.price 
+                ? Math.round(((v.originalPrice - v.price) / v.originalPrice) * 100) 
+                : 0
+          ))
+        : (product.originalPrice && product.originalPrice > (product.price || 0)
+            ? Math.round(((product.originalPrice - (product.price || 0)) / product.originalPrice) * 100)
+            : 0);
     const handleAddToCart = async (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
@@ -41,6 +60,7 @@ const discountPercentage = product.originalPrice && product.originalPrice > prod
                     src={product.images[0]}
                     alt={product.name}
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                    loading="lazy"
                 />
 {discountPercentage > 0 && (
     <div className="absolute top-2 right-2 bg-rose-500 text-white text-[10px] font-bold px-2 py-1 rounded-md shadow-md">
@@ -48,9 +68,9 @@ const discountPercentage = product.originalPrice && product.originalPrice > prod
     </div>
   )}
                 {/* Badge Promo */}
-                {product.originalPrice && product.originalPrice > product.price && (
+                {discountPercentage > 0 && (
                     <div className="absolute top-2 left-2 md:top-4 md:left-4 bg-[#4B2E05] text-white px-2 py-0.5 md:px-3 md:py-1 rounded-lg text-[8px] md:text-[10px] font-bold tracking-widest uppercase shadow-xl">
-                        -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
+                        -{discountPercentage}%
                     </div>
                 )}
 
@@ -90,13 +110,12 @@ const discountPercentage = product.originalPrice && product.originalPrice > prod
                 {/* 3. Prix & Action */}
                 <div className="mt-2 md:mt-4 flex items-center justify-between">
                     <div className="flex flex-col">
-                        {product.originalPrice && product.originalPrice > product.price && (
-                            <span className="text-xs md:text-lg line-through text-gray-400">
-                                {product.originalPrice.toFixed(3)}
-                            </span>
-                        )}
                         <span className="text-sm md:text-xl font-seasons text-[#4B2E05] font-bold">
-                            {product.price.toFixed(3)} <span className="text-[10px] md:text-lg">DT</span>
+                            {hasVariations && minPrice !== maxPrice 
+                                ? `${minPrice.toFixed(3)} - ${maxPrice.toFixed(3)}` 
+                                : minPrice.toFixed(3)
+                            } 
+                            <span className="text-[10px] md:text-lg ml-1">DT</span>
                         </span>
                     </div>
 
@@ -106,8 +125,9 @@ const discountPercentage = product.originalPrice && product.originalPrice > prod
                         className={`relative flex items-center justify-center h-9 w-9 md:h-12 md:w-12 rounded-lg md:rounded-xl transition-all duration-300 ${
                             isInStock
                                 ? 'bg-[#4B2E05] hover:bg-[#357A32] text-white shadow-md active:scale-95'
-                                : 'bg-gray-100 text-gray-300 cursor-not-allowed'
+                                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
                         }`}
+                        title={hasVariations ? "Voir les options" : "Ajouter au panier"}
                     >
                         {isAdding ? (
                             <Loader2 className="h-4 w-4 md:h-5 md:w-5 animate-spin" />
@@ -124,7 +144,12 @@ const discountPercentage = product.originalPrice && product.originalPrice > prod
                 {/* 4. Détails Techniques */}
                 <div className="mt-3 pt-3 border-t border-gray-100 hidden md:flex items-center justify-between text-sm">
                     <div className="tracking-tight text-gray-600">
-                        <span className="font-seasons">{product.weight}</span>
+                        <span className="font-seasons">
+                            {hasVariations 
+                                ? `${product.variations!.length} formats` 
+                                : (product.weight || "N/A")
+                            }
+                        </span>
                         <span className="mx-2 text-gray-300">•</span>
                         <span className="font-seasons">{product.origin}</span>
                     </div>

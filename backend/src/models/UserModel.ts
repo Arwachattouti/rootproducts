@@ -18,6 +18,8 @@ export interface IUser extends Document {
         postalCode: string;
         country: string;
     };
+    navigationHistory?: { path: string; timestamp: Date }[];
+    acquisitionSource?: string;
     matchPassword(enteredPassword: string): Promise<boolean>;
 }
 
@@ -37,7 +39,14 @@ const UserSchema: Schema = new Schema({
     role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
     isActive: { type: Boolean, default: true },
     lastLogin: { type: Date },
-    address: AddressSchema 
+    address: AddressSchema,
+    navigationHistory: [
+        {
+            path: { type: String },
+            timestamp: { type: Date, default: Date.now }
+        }
+    ],
+    acquisitionSource: { type: String, default: 'Direct' }
 }, {
     timestamps: true 
 });

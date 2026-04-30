@@ -1,18 +1,17 @@
 // frontend/src/state/apiService.ts
 
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import { Product, User, LoginCredentials, RegisterData, Order, BlogPost, AdminStats } from '../types';
+import { Product, User, LoginCredentials, RegisterData, Order, BlogPost, AdminStats, Settings, Coupon } from '../types';
 
 export const apiService = createApi({
     reducerPath: 'api',
      // Si on est en production sur Vercel, on autorise l'origine du site
     // Sinon en local, on garde localhost
     baseQuery: fetchBaseQuery({
-        baseUrl: 'http://localhost:5000/api/',
-       //    baseUrl: '/api/',
+        baseUrl: '/api/',
         credentials: 'include',
     }),
-    tagTypes: ['Product', 'User', 'Order', 'Cart', 'Blog'],
+    tagTypes: ['Product', 'User', 'Order', 'Cart', 'Blog', 'Settings', 'Coupon', 'Message'],
     endpoints: (builder) => ({
         login: builder.mutation<User, LoginCredentials>({
             query: (credentials) => ({
@@ -161,7 +160,7 @@ export const apiService = createApi({
             providesTags: ['Cart'],
         }),
 
-        updateCart: builder.mutation<any, { productId: string; quantity: number }>({
+        updateCart: builder.mutation<any, { productId: string; variationId?: string; quantity: number }>({
             query: (cartItem) => ({
                 url: 'cart',
                 method: 'POST',
@@ -237,6 +236,126 @@ export const apiService = createApi({
             query: ({ token, orderId }) => `payments/verify/${token}?orderId=${orderId}`,
             providesTags: ['Order'],
         }),
+
+        getMarketingStats: builder.query<any[], void>({
+            query: () => 'marketing',
+            providesTags: ['Order'], // Invalider via Order pour simplifier
+        }),
+
+        upsertMarketingData: builder.mutation<any, any>({
+            query: (data) => ({
+                url: 'marketing',
+                method: 'POST',
+                body: data,
+            }),
+            invalidatesTags: ['Order'],
+        }),
+
+        trackPage: builder.mutation<void, { path: string }>({
+            query: (data) => ({
+                url: 'users/track',
+                method: 'POST',
+                body: data,
+            }),
+        }),
+        trackVisit: builder.mutation<void, { visitorId: string; user?: string; path: string }>({
+            query: (data) => ({
+                url: 'users/track-visit',
+                method: 'POST',
+                body: data,
+            }),
+        }),
+
+        // --- ANALYTICS ---
+        getAnalyticsSummary: builder.query<any, number | void>({
+            query: (days = 30) => `analytics/summary?days=${days}`,
+            providesTags: ['Order', 'User', 'Product'], // Invalidate/update based on these changes
+        }),
+        getRealTimeVisitors: builder.query<any, void>({
+            query: () => 'analytics/realtime',
+            // Typically polling is used here without pure caching tags
+        }),
+        getTopPages: builder.query<any[], number | void>({
+            query: (days = 30) => `analytics/pages?days=${days}`,
+        }),
+        
+        // --- SETTINGS ---
+        getSettings: builder.query<Settings, void>({
+            query: () => 'settings',
+            providesTags: ['Settings'],
+        }),
+
+        updateSettings: builder.mutation<Settings, Partial<Settings>>({
+            query: (data) => ({
+                url: 'settings',
+                method: 'PUT',
+                body: data,
+            }),
+            invalidatesTags: ['Settings'],
+        }),
+
+        // --- COUPONS ---
+        getCoupons: builder.query<Coupon[], void>({
+            query: () => 'coupons',
+            providesTags: ['Coupon'],
+        }),
+        createCoupon: builder.mutation<Coupon, Partial<Coupon>>({
+            query: (data) => ({
+                url: 'coupons',
+                method: 'POST',
+                body: data,
+            }),
+            invalidatesTags: ['Coupon'],
+        }),
+        deleteCoupon: builder.mutation<{ message: string }, string>({
+            query: (id) => ({
+                url: `coupons/${id}`,
+                method: 'DELETE',
+            }),
+            invalidatesTags: ['Coupon'],
+        }),
+        validateCoupon: builder.mutation<{ valid: boolean; discountAmount: number; couponCode: string; message: string }, { code: string; orderValue: number }>({
+            query: (data) => ({
+                url: 'coupons/validate',
+                method: 'POST',
+                body: data,
+            }),
+        }),
+        createProductReview: builder.mutation<{ message: string }, { id: string; rating: number; comment: string }>({
+            query: ({ id, rating, comment }) => ({
+                url: `products/${id}/reviews`,
+                method: 'POST',
+                body: { rating, comment },
+            }),
+            invalidatesTags: ['Product'],
+        }),
+        getMessages: builder.query<Message[], void>({
+            query: () => 'messages',
+            providesTags: ['Message'],
+        }),
+        sendMessage: builder.mutation<Message, Partial<Message>>({
+            query: (data) => ({
+                url: 'messages',
+                method: 'POST',
+                body: data,
+            }),
+            invalidatesTags: ['Message'],
+        }),
+        updateMessageStatus: builder.mutation<Message, { id: string; status: string }>({
+            query: ({ id, status }) => ({
+                url: `messages/${id}`,
+                method: 'PUT',
+                body: { status },
+            }),
+            invalidatesTags: ['Message'],
+        }),
+        deleteMessage: builder.mutation<{ message: string }, string>({
+            query: (id) => ({
+                url: `messages/${id}`,
+                method: 'DELETE',
+            }),
+            invalidatesTags: ['Message'],
+        }),
     }),
 });
 
@@ -269,5 +388,23 @@ export const {
     useUpdateOrderStatusMutation,
     useGetAdminStatsQuery,
     useCreatePaymeeTokenMutation,
-    useVerifyPaymeePaymentQuery
+    useVerifyPaymeePaymentQuery,
+    useGetMarketingStatsQuery,
+    useUpsertMarketingDataMutation,
+    useTrackPageMutation,
+    useTrackVisitMutation,
+    useGetAnalyticsSummaryQuery,
+    useGetRealTimeVisitorsQuery,
+    useGetTopPagesQuery,
+    useGetSettingsQuery,
+    useUpdateSettingsMutation,
+    useGetCouponsQuery,
+    useCreateCouponMutation,
+    useDeleteCouponMutation,
+    useValidateCouponMutation,
+    useCreateProductReviewMutation,
+    useGetMessagesQuery,
+    useSendMessageMutation,
+    useUpdateMessageStatusMutation,
+    useDeleteMessageMutation,
 } = apiService;

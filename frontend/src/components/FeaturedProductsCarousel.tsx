@@ -2,6 +2,7 @@
 import React, { useRef, useEffect } from 'react';
 import { Loader2, AlertCircle } from 'lucide-react';
 import ProductCard from './ProductCard';
+import ProductCardSkeleton from './ProductCardSkeleton';
 import { Product } from '../types';  // ← Importer le VRAI type
 
 interface FeaturedProductsCarouselProps {
@@ -47,11 +48,10 @@ const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> = ({
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center py-10">
-        <Loader2 className="h-6 w-6 sm:h-8 sm:w-8 animate-spin text-green-600" />
-        <p className="ml-3 text-sm sm:text-lg text-gray-600">
-          Chargement des produits phares...
-        </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 w-full">
+        {[...Array(4)].map((_, i) => (
+          <ProductCardSkeleton key={i} />
+        ))}
       </div>
     );
   }

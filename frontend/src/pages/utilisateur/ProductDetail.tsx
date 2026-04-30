@@ -2,39 +2,105 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, Star, ShoppingCart, Heart, Truck,
+  ArrowLeft, Star, ShoppingCart, Truck,
   Shield, Award, Loader2, Minus, Plus, AlertCircle,
 } from 'lucide-react';
 import {
   useGetProductDetailsQuery,
   useUpdateCartMutation,
+  useCreateProductReviewMutation,
 } from '../../state/apiService';
+import { Helmet } from 'react-helmet-async';
+import { useSelector } from 'react-redux';
+import { selectUser } from '../../state/slices/userSlice';
+import toast from 'react-hot-toast';
 
 const ProductDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [selectedVariationIndex, setSelectedVariationIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
 
   const [updateCart, { isLoading: isAdding }] = useUpdateCartMutation();
+  const [createReview, { isLoading: isSubmittingReview }] = useCreateProductReviewMutation();
+  const { isAuthenticated } = useSelector(selectUser);
+
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState('');
+
   const {
     data: product,
     isLoading,
     isError,
+    refetch,
   } = useGetProductDetailsQuery(id || '', { skip: !id });
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAuthenticated) {
+      toast.error('Veuillez vous connecter pour laisser un avis');
+      return;
+    }
+    if (!rating || !comment.trim()) {
+      toast.error('Veuillez remplir tous les champs');
+      return;
+    }
+    try {
+      await createReview({ id: id!, rating, comment }).unwrap();
+      toast.success('Votre avis a été publié avec succès');
+      setRating(5);
+      setComment('');
+      refetch(); // Rafraîchir les données du produit pour voir le nouvel avis
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Erreur lors de la publication de l\'avis');
+    }
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [id]);
 
-  const isInStock = product ? product.countInStock > 0 : false;
+  const currentVariation = product?.variations && product.variations.length > 0
+    ? product.variations[selectedVariationIndex]
+    : null;
+
+  const isInStock = currentVariation ? currentVariation.countInStock > 0 : (product ? product.countInStock || 0 : 0) > 0;
+  const currentPrice = currentVariation ? currentVariation.price : (product?.price || 0);
+  const currentOriginalPrice = currentVariation ? currentVariation.originalPrice : product?.originalPrice;
+  const currentWeight = currentVariation ? currentVariation.weight : product?.weight;
+
+  const productDesc = product?.description || "Découvrez ce produit de terroir tunisien exceptionnel sur ROOT history.";
+  const productUrl = `https://rootproductsvente.vercel.app/product/${id}`;
+  const productImage = product?.images?.[0] || "";
+
+  // Structured Data (JSON-LD)
+  const jsonLd = {
+    "@context": "https://schema.org/",
+    "@type": "Product",
+    "name": product?.name,
+    "image": product?.images,
+    "description": productDesc,
+    "brand": {
+      "@type": "Brand",
+      "name": "ROOT history"
+    },
+    "offers": {
+      "@type": "Offer",
+      "url": productUrl,
+      "priceCurrency": "TND",
+      "price": currentPrice,
+      "availability": isInStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock"
+    }
+  };
 
   const handleAddToCart = async () => {
     if (product) {
       try {
         await updateCart({
           productId: product._id,
+          variationId: currentVariation?._id,
           quantity,
         }).unwrap();
         navigate('/panier');
@@ -105,7 +171,22 @@ const ProductDetail: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#FDFCF9] pb-24 sm:pb-12 md:pb-20">
+    <div className="min-h-screen bg-[#F5F2EA]">
+      {product && (
+        <Helmet>
+          <title>{`${product.name} | ROOT history`}</title>
+          <meta name="description" content={product.description?.substring(0, 160)} />
+          <meta property="og:title" content={`${product.name} | ROOT history`} />
+          <meta property="og:description" content={product.description?.substring(0, 160)} />
+          <meta property="og:image" content={product.images?.[0]} />
+          <meta property="og:type" content="product" />
+          <meta property="product:price:amount" content={product.price?.toString()} />
+          <meta property="product:price:currency" content="TND" />
+          <script type="application/ld+json">
+            {JSON.stringify(jsonLd)}
+          </script>
+        </Helmet>
+      )}
       <div
         className="
           max-w-7xl mx-auto
@@ -160,11 +241,12 @@ const ProductDetail: React.FC = () => {
                   transition-transform duration-700
                   sm:hover:scale-105
                 "
+                loading="lazy"
               />
 
               {/* Badge Promo */}
-              {product.originalPrice &&
-                product.originalPrice > product.price && (
+              {currentOriginalPrice &&
+                currentOriginalPrice > currentPrice && (
                   <div
                     className="
                       absolute top-3 left-3 sm:top-4 sm:left-4
@@ -176,8 +258,8 @@ const ProductDetail: React.FC = () => {
                     "
                   >
                     -{Math.round(
-                      ((product.originalPrice - product.price) /
-                        product.originalPrice) *
+                      ((currentOriginalPrice - currentPrice) /
+                        currentOriginalPrice) *
                         100
                     )}
                     %
@@ -216,6 +298,7 @@ const ProductDetail: React.FC = () => {
                       src={image}
                       alt=""
                       className="w-full h-full object-cover"
+                      loading="lazy"
                     />
                   </button>
                 ))}
@@ -297,23 +380,49 @@ const ProductDetail: React.FC = () => {
                   font-bold
                 "
               >
-                {product.price.toFixed(3)}
+                {currentPrice.toFixed(3)}
                 <span className="text-base sm:text-lg md:text-xl ml-1">
                   DT
                 </span>
               </span>
-              {product.originalPrice &&
-                product.originalPrice > product.price && (
+              {currentOriginalPrice &&
+                currentOriginalPrice > currentPrice && (
                   <span
                     className="
                       font-seasons text-gray-300 line-through
                       text-sm sm:text-base md:text-lg
                     "
                   >
-                    {product.originalPrice.toFixed(3)}
+                    {currentOriginalPrice.toFixed(3)}
                   </span>
                 )}
             </div>
+
+            {/* Sélecteur de Variations */}
+            {product.variations && product.variations.length > 1 && (
+              <div className="mb-6 sm:mb-8">
+                <span className="block font-seasons uppercase tracking-widest text-gray-400 text-[9px] sm:text-[10px] md:text-xs mb-3">
+                  Choisir le format
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {product.variations.map((v, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setSelectedVariationIndex(idx)}
+                      className={`
+                        px-4 py-2 rounded-xl font-seasons text-xs sm:text-sm border transition-all
+                        ${selectedVariationIndex === idx
+                          ? 'bg-[#4B2E05] text-white border-[#4B2E05] shadow-md'
+                          : 'bg-white text-gray-600 border-gray-100 hover:border-gray-300'
+                        }
+                      `}
+                    >
+                      {v.weight}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Description */}
             <p
@@ -354,7 +463,7 @@ const ProductDetail: React.FC = () => {
                     text-xs sm:text-sm md:text-base
                   "
                 >
-                  {product.weight}
+                  {currentWeight}
                 </span>
               </div>
               <div>
@@ -445,7 +554,7 @@ const ProductDetail: React.FC = () => {
                   <button
                     onClick={() =>
                       setQuantity(
-                        Math.min(product.countInStock, quantity + 1)
+                        Math.min(currentVariation ? currentVariation.countInStock : (product.countInStock || 0), quantity + 1)
                       )
                     }
                     className="
@@ -556,6 +665,89 @@ const ProductDetail: React.FC = () => {
       </div>
 
       {/* ═══════════════════════════════════════
+          SECTION AVIS CLIENTS
+      ═══════════════════════════════════════ */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 pb-16 sm:pb-24 pt-4 sm:pt-8 border-t border-[#4B2E05]/10 mt-8">
+        <h2 className="font-seasons text-2xl sm:text-3xl text-[#4B2E05] mb-6">Avis Clients</h2>
+        
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Formulaire d'ajout */}
+          <div className="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 h-fit">
+            <h3 className="font-seasons text-lg mb-4 text-[#4B2E05]">Laissez votre avis</h3>
+            {!isAuthenticated ? (
+              <div className="text-sm text-gray-500 bg-gray-50 p-4 rounded-xl text-center">
+                Veuillez vous <button onClick={() => navigate('/login')} className="text-[#357A32] font-bold underline">connecter</button> pour laisser un avis.
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitReview} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Note globale</label>
+                  <div className="flex gap-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setRating(star)}
+                        className="focus:outline-none"
+                      >
+                        <Star className={`w-6 h-6 ${rating >= star ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Votre commentaire</label>
+                  <textarea
+                    required
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    rows={4}
+                    className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-[#357A32] focus:border-transparent outline-none"
+                    placeholder="Qu'avez-vous pensé de ce produit ?"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={isSubmittingReview}
+                  className="w-full bg-[#4B2E05] text-white py-3 rounded-xl font-bold text-sm hover:bg-[#357A32] transition-colors flex justify-center items-center"
+                >
+                  {isSubmittingReview ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Publier mon avis'}
+                </button>
+              </form>
+            )}
+          </div>
+
+          {/* Liste des avis */}
+          <div className="lg:col-span-2 space-y-4">
+            {product.reviews && product.reviews.length > 0 ? (
+              product.reviews.map((review: any, idx: number) => (
+                <div key={idx} className="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-gray-100">
+                  <div className="flex justify-between items-start mb-3">
+                    <div>
+                      <span className="font-bold text-[#4B2E05] block">{review.name}</span>
+                      <span className="text-xs text-gray-400">
+                        {review.createdAt ? new Date(review.createdAt).toLocaleDateString('fr-FR') : 'Récemment'}
+                      </span>
+                    </div>
+                    <div className="flex text-yellow-400">
+                      {[...Array(5)].map((_, i) => (
+                        <Star key={i} className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${i < review.rating ? 'fill-current' : 'text-gray-200'}`} />
+                      ))}
+                    </div>
+                  </div>
+                  <p className="text-sm text-gray-600 leading-relaxed">{review.comment}</p>
+                </div>
+              ))
+            ) : (
+              <div className="text-center py-12 bg-white rounded-2xl border border-dashed border-gray-200">
+                <p className="text-gray-500 font-seasons">Aucun avis pour le moment. Soyez le premier !</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ═══════════════════════════════════════
           BARRE D'ACTION STICKY — MOBILE UNIQUEMENT
       ═══════════════════════════════════════ */}
       <div
@@ -590,7 +782,7 @@ const ProductDetail: React.FC = () => {
             <button
               onClick={() =>
                 setQuantity(
-                  Math.min(product.countInStock, quantity + 1)
+                  Math.min(currentVariation ? currentVariation.countInStock : (product.countInStock || 0), quantity + 1)
                 )
               }
               className="px-2 h-full text-[#4B2E05]"
@@ -621,7 +813,7 @@ const ProductDetail: React.FC = () => {
               <ShoppingCart className="h-3.5 w-3.5" />
             )}
             {isInStock
-              ? `Ajouter · ${(product.price * quantity).toFixed(3)} DT`
+              ? `Ajouter · ${(currentPrice * quantity).toFixed(3)} DT`
               : 'Épuisé'}
           </button>
 

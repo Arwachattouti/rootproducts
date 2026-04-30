@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
+import { AuthenticatedRequest } from '../middleware/AuthMiddleware';
 import ProductModel from '../models/ProductModel';
+import { validateProduct } from '../validations/ProductValidation';
 export const getProducts = async (req: Request, res: Response) => {
     try {
         const products = await ProductModel.find({});
@@ -50,10 +52,18 @@ export const updateExistingProducts =async (req: Request, res: Response) => {
 };
 export const createProduct = async (req: Request, res: Response) => {
     try {
+        const validation = validateProduct(req.body);
+        if (!validation.success) {
+            return res.status(400).json({ 
+                message: 'Données invalides', 
+                errors: validation.error.format() 
+            });
+        }
+
         const { 
             name, price, description, images, category, 
             countInStock, weight, ingredients, benefits, origin ,location
-        } = req.body;
+        } = validation.data;
 
         const product = new ProductModel({
             name,
@@ -82,29 +92,27 @@ export const updateProduct = async (req: Request, res: Response) => {
     const product = await ProductModel.findById(req.params.id);
 
     if (product) {
-      product.name = req.body.name || product.name;
-      product.price = req.body.price || product.price;
-      product.originalPrice = req.body.originalPrice !== undefined ? req.body.originalPrice : product.originalPrice;
-      product.description = req.body.description || product.description;
-      product.images = req.body.images || product.images;
-      product.category = req.body.category || product.category;
-      product.countInStock = req.body.countInStock ?? product.countInStock;
-      product.weight = req.body.weight || product.weight;
-      product.ingredients = req.body.ingredients || product.ingredients;
-      product.benefits = req.body.benefits || product.benefits;
-      product.origin = req.body.origin || product.origin;
+      // Validation sélective pour la mise à jour
+      const validation = validateProduct({ ...product.toObject(), ...req.body });
+      if (!validation.success) {
+          return res.status(400).json({ 
+              message: 'Données de mise à jour invalides', 
+              errors: validation.error.format() 
+          });
+      }
 
-      // 🛑 NOUVEAU BLOC DE CORRECTION POUR LA LOCATION 🛑
-      // On récupère la valeur depuis la requête, SINON depuis le produit existant, SINON on met la valeur par défaut.
-      const lat = req.body?.location?.latitude ?? product.location?.latitude ?? 34.5;
-      const lng = req.body?.location?.longitude ?? product.location?.longitude ?? 9.5;
-
-      // On écrase l'objet location pour être sûr qu'il est 100% valide pour Mongoose
-      product.location = {
-        latitude: lat,
-        longitude: lng
-      };
-      // --------------------------------------------------
+      const validatedData = validation.data;
+      product.name = validatedData.name;
+      product.price = validatedData.price;
+      product.description = validatedData.description;
+      product.images = validatedData.images;
+      product.category = validatedData.category;
+      product.countInStock = validatedData.countInStock;
+      product.weight = validatedData.weight || product.weight;
+      product.ingredients = validatedData.ingredients || product.ingredients;
+      product.benefits = validatedData.benefits || product.benefits;
+      product.origin = validatedData.origin || product.origin;
+      product.location = validatedData.location || product.location;
 
       const updatedProduct = await product.save();
       res.json(updatedProduct);
@@ -134,5 +142,50 @@ export const deleteProduct = async (req: Request, res: Response) => {
         }
     } catch (error) {
         res.status(500).json({ message: 'Erreur lors de la suppression' });
+    }
+};
+
+export const createProductReview = async (req: AuthenticatedRequest, res: Response) => {
+    try {
+        const { rating, comment } = req.body;
+        const productId = req.params.id;
+
+        if (!req.user) {
+            res.status(401).json({ message: 'Non authentifié' });
+            return;
+        }
+
+        const product = await ProductModel.findById(productId);
+
+        if (product) {
+            const alreadyReviewed = product.reviews.find(
+                (r) => r.user.toString() === req.user?._id.toString()
+            );
+
+            if (alreadyReviewed) {
+                res.status(400).json({ message: 'Vous avez déjà donné un avis sur ce produit' });
+                return;
+            }
+
+            const review = {
+                user: req.user._id,
+                name: `${req.user.firstName} ${req.user.lastName}`,
+                rating: Number(rating),
+                comment,
+            };
+
+            product.reviews.push(review as any);
+            product.reviewCount = product.reviews.length;
+            product.rating =
+                product.reviews.reduce((acc, item) => item.rating + acc, 0) / product.reviews.length;
+
+            await product.save();
+            res.status(201).json({ message: 'Avis ajouté avec succès' });
+        } else {
+            res.status(404).json({ message: 'Produit non trouvé' });
+        }
+    } catch (error) {
+        console.error('Erreur lors de l\'ajout de l\'avis:', error);
+        res.status(500).json({ message: 'Erreur Serveur Interne' });
     }
 };

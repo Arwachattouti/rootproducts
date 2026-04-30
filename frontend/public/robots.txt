@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rootproductsvente.vercel.app/sitemap.xml

@@ -2,6 +2,7 @@
 import mongoose, { Document, Schema } from 'mongoose';
 interface ICartItem {
     product: mongoose.Types.ObjectId | any; 
+    variationId?: mongoose.Types.ObjectId;
     quantity: number;
 }
 
@@ -23,6 +24,10 @@ const CartSchema: Schema = new Schema({
                 type: mongoose.Schema.Types.ObjectId, 
                 ref: 'Product', 
                 required: true 
+            },
+            variationId: {
+                type: mongoose.Schema.Types.ObjectId,
+                required: false
             },
             quantity: { 
                 type: Number, 
