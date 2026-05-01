@@ -20,6 +20,12 @@ import toast from 'react-hot-toast';
 import { useGetSettingsQuery, useUpdateSettingsMutation } from '../../state/apiService';
 import { Settings } from '../../types';
 
+declare global {
+  interface Window {
+    cloudinary: any;
+  }
+}
+
 const AdminSettings: React.FC = () => {
   const [activeTab, setActiveTab] = useState('general');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -68,6 +74,34 @@ const AdminSettings: React.FC = () => {
       setSettings(serverSettings);
     }
   }, [serverSettings]);
+
+  // Load Cloudinary widget script
+  useEffect(() => {
+    if (!window.cloudinary) {
+      const script = document.createElement('script');
+      script.src = 'https://widget.cloudinary.com/v2.0/global/all.js';
+      script.async = true;
+      document.body.appendChild(script);
+    }
+  }, []);
+
+  const openCloudinaryWidget = () => {
+    if (window.cloudinary) {
+      const widget = window.cloudinary.createUploadWidget(
+        { cloudName: 'dxk2lvcjy', uploadPreset: 'Root_products' },
+        (error: any, result: any) => {
+          if (!error && result?.event === 'success') {
+            const logoUrl = result.info.secure_url;
+            handleInputChange('logoUrl', logoUrl);
+            toast.success('Logo mis à jour avec succès !');
+          }
+        }
+      );
+      widget.open();
+    } else {
+      toast.error('Widget Cloudinary non chargé.');
+    }
+  };
 
   const tabs = [
     { id: 'general', name: 'Général', icon: SettingsIcon },
@@ -288,7 +322,10 @@ const AdminSettings: React.FC = () => {
                               R
                             </span>
                           </div>
-                          <button className="flex items-center px-3 sm:px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-sm sm:text-base transition-colors">
+                          <button
+                            onClick={openCloudinaryWidget}
+                            className="flex items-center px-3 sm:px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-sm sm:text-base transition-colors"
+                          >
                             <Upload className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
                             Changer
                           </button>
@@ -374,6 +411,25 @@ const AdminSettings: React.FC = () => {
                         }
                       />
                     </div>
+
+                    <div className="border-t border-gray-100"></div>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="text-xs sm:text-sm font-medium text-gray-900">
+                          Newsletter
+                        </h3>
+                        <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                          Permettre les inscriptions à la newsletter
+                        </p>
+                      </div>
+                      <ToggleSwitch
+                        checked={settings.newsletterEnabled}
+                        onChange={(val) =>
+                          handleInputChange('newsletterEnabled', val)
+                        }
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -388,7 +444,7 @@ const AdminSettings: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
                       <div>
                         <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
-                          Seuil livraison gratuite (€)
+                          Seuil livraison gratuite (DT)
                         </label>
                         <input
                           type="number"
@@ -404,7 +460,7 @@ const AdminSettings: React.FC = () => {
                       </div>
                       <div>
                         <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
-                          Livraison standard (€)
+                          Livraison standard (DT)
                         </label>
                         <input
                           type="number"
@@ -420,7 +476,7 @@ const AdminSettings: React.FC = () => {
                       </div>
                       <div className="sm:col-span-2 md:col-span-1">
                         <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
-                          Livraison express (€)
+                          Livraison express (DT)
                         </label>
                         <input
                           type="number"

@@ -83,15 +83,26 @@ export interface BlogPost {
   tags: string[];
 }
 export interface Order {
-  id: string;
-  user: string;
+  id?: string;
+  _id?: string;
+  user?: string | User;
   items: CartItem[];
   total: number;
-  status: 'pending' | 'confirmed' | 'shipped' | 'delivered';
+  status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+  paymentMethod?: 'cod' | 'card' | 'bank';
+  paymentStatus?: 'pending' | 'collected';
   createdAt: Date;
   updatedAt: Date;
   trackingNumber?: string;
   notes?: string;
+  shippingAddress?: {
+    street?: string;
+    city: string;
+    postalCode: string;
+    country: string;
+  };
+  couponCode?: string;
+  discountApplied?: number;
 }
 
 export interface User {

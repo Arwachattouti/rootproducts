@@ -209,11 +209,17 @@ export const apiService = createApi({
             providesTags: ['Order'],
         }),
 
-        updateOrderStatus: builder.mutation<Order, { id: string; status: string }>({
-            query: ({ id, status }) => ({
+        updateOrderStatus: builder.mutation<Order, {
+            id: string;
+            status?: string;
+            trackingNumber?: string;
+            paymentStatus?: string;
+            notes?: string;
+        }>({
+            query: ({ id, status, trackingNumber, paymentStatus, notes }) => ({
                 url: `orders/${id}/status`,
                 method: 'PUT',
-                body: { status },
+                body: { status, trackingNumber, paymentStatus, notes },
             }),
             invalidatesTags: (result, error, { id }) => ['Order', { type: 'Order', id }],
         }),

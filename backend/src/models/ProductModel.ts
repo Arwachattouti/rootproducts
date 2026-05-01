@@ -163,6 +163,12 @@ const ProductSchema: Schema = new Schema(
   }
 );
 
+// Indexes for performance optimization
+ProductSchema.index({ name: 'text', description: 'text' }); // Full-text search
+ProductSchema.index({ category: 1 }); // Filter by category
+ProductSchema.index({ countInStock: 1 }); // Low stock alerts
+ProductSchema.index({ createdAt: -1 }); // Sort by newest
+
 const ProductModel = mongoose.model<IProduct>('Product', ProductSchema);
 
 export default ProductModel;

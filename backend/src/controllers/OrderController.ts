@@ -365,20 +365,23 @@ export const getAdminStats = async (req: any, res: Response) => {
 };
 export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response) => {
     try {
-        const { status } = req.body; // 'confirmed' | 'shipped' | 'delivered' | 'cancelled'
+        const { status, trackingNumber, paymentStatus, notes } = req.body;
         const order = await OrderModel.findById(req.params.id).populate('user');
 
         if (order) {
             const oldStatus = order.status;
 
             // Si la commande passe à "cancelled" et n'y était pas déjà, on restaure le stock
-            if (status === 'cancelled' && order.status !== 'cancelled') {
+            if (status && status === 'cancelled' && order.status !== 'cancelled') {
                 for (const item of order.items) {
                     const product = await ProductModel.findById(item.product);
                     if (product) {
                         let variationFound = false;
                         if (product.variations && product.variations.length > 0) {
-                            const variationIndex = product.variations.findIndex(v => v.price === item.price);
+                            // FIX: Use variationId instead of price for matching
+                            const variationIndex = product.variations.findIndex(
+                                v => v._id?.toString() === (item as any).variationId?.toString()
+                            );
                             if (variationIndex !== -1) {
                                 product.variations[variationIndex].countInStock += item.quantity;
                                 variationFound = true;
@@ -392,7 +395,12 @@ export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response
                 }
             }
 
-            order.status = status;
+            // Update fields if provided
+            if (status) order.status = status;
+            if (trackingNumber !== undefined) order.trackingNumber = trackingNumber;
+            if (paymentStatus !== undefined) order.paymentStatus = paymentStatus;
+            if (notes !== undefined) order.notes = notes;
+
             const updatedOrder = await order.save();
 
             // Send status update email (non-blocking)
@@ -425,7 +433,10 @@ export const deleteOrder = async (req: AuthenticatedRequest, res: Response) => {
                     if (product) {
                         let variationFound = false;
                         if (product.variations && product.variations.length > 0) {
-                            const variationIndex = product.variations.findIndex(v => v.price === item.price);
+                            // FIX: Use variationId instead of price for matching
+                            const variationIndex = product.variations.findIndex(
+                                v => v._id?.toString() === (item as any).variationId?.toString()
+                            );
                             if (variationIndex !== -1) {
                                 product.variations[variationIndex].countInStock += item.quantity;
                                 variationFound = true;

@@ -28,13 +28,17 @@ interface Order {
     firstName?: string;
     lastName?: string;
     email?: string;
+    phone?: string;
   };
   shippingAddress: {
-    street: string; // <-- Modifié : street au lieu de address
+    street: string;
     city: string;
     postalCode: string;
     country: string;
   };
+  trackingNumber?: string;
+  paymentStatus?: 'pending' | 'collected';
+  notes?: string;
 }
 
 const AdminOrders: React.FC = () => {
@@ -42,6 +46,9 @@ const AdminOrders: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const [trackingNumber, setTrackingNumber] = useState('');
+  const [paymentStatus, setPaymentStatus] = useState<'pending' | 'collected'>('pending');
+  const [notes, setNotes] = useState('');
 
   const { isAuthenticated, user } = useSelector(selectUser);
   const isAdmin = isAuthenticated && user?.role === 'admin';
@@ -93,14 +100,34 @@ const AdminOrders: React.FC = () => {
     return labels[status] || status;
   };
 
-  const handleStatusUpdate = async (orderId: string, newStatus: string) => {
+  const handleStatusUpdate = async (orderId: string, newStatus?: string) => {
     try {
-      await updateStatus({ id: orderId, status: newStatus }).unwrap();
-      // On met aussi à jour l'ordre sélectionné dans le modal pour voir le changement en direct
-      setSelectedOrder(prev => prev ? { ...prev, status: newStatus } : null);
+      const payload: any = { id: orderId };
+      if (newStatus) payload.status = newStatus;
+      if (trackingNumber) payload.trackingNumber = trackingNumber;
+      if (paymentStatus) payload.paymentStatus = paymentStatus;
+      if (notes) payload.notes = notes;
+
+      await updateStatus(payload).unwrap();
+      // Update selected order with new values
+      setSelectedOrder(prev => prev ? {
+        ...prev,
+        status: newStatus || prev.status,
+        trackingNumber: trackingNumber || prev.trackingNumber,
+        paymentStatus: paymentStatus || prev.paymentStatus,
+        notes: notes || prev.notes
+      } : null);
     } catch (err) {
-      alert('Erreur lors de la mise à jour du statut');
+      alert('Erreur lors de la mise à jour de la commande');
     }
+  };
+
+  const openOrderModal = (order: Order) => {
+    setSelectedOrder(order);
+    setTrackingNumber(order.trackingNumber || '');
+    setPaymentStatus(order.paymentStatus || 'pending');
+    setNotes(order.notes || '');
+    setShowModal(true);
   };
 
   const exportOrders = () => {
@@ -246,10 +273,7 @@ const AdminOrders: React.FC = () => {
                       {order.total?.toFixed(2)} DT
                     </p>
                     <button
-                      onClick={() => {
-                        setSelectedOrder(order);
-                        setShowModal(true);
-                      }}
+                      onClick={() => openOrderModal(order)}
                       className="p-2.5 bg-gray-100 rounded-xl hover:bg-black hover:text-white transition-all"
                     >
                       <Eye size={16} />
@@ -326,10 +350,7 @@ const AdminOrders: React.FC = () => {
                       </td>
                       <td className="px-6 xl:px-8 py-5 lg:py-6 text-right">
                         <button
-                          onClick={() => {
-                            setSelectedOrder(order);
-                            setShowModal(true);
-                          }}
+                          onClick={() => openOrderModal(order)}
                           className="p-2.5 lg:p-3 bg-gray-100 rounded-xl hover:bg-black hover:text-white transition-all transform hover:scale-110"
                         >
                           <Eye size={18} />
@@ -443,7 +464,87 @@ const AdminOrders: React.FC = () => {
                 </div>
               </div>
 
-              {/* Mise à jour statut */}
+              {/* Customer phone */}
+              {selectedOrder.user?.phone && (
+                <div className="mb-5 sm:mb-6 lg:mb-8 p-4 sm:p-5 lg:p-6 bg-blue-50 rounded-xl sm:rounded-2xl border border-blue-100">
+                  <p className="text-[10px] font-black uppercase text-blue-600 tracking-widest mb-2">
+                    Téléphone du client
+                  </p>
+                  <p className="text-sm font-bold text-blue-900">{selectedOrder.user.phone}</p>
+                </div>
+              )}
+
+              {/* Tracking number input */}
+              <div className="mb-5 sm:mb-6 lg:mb-8">
+                <p className="text-[10px] font-black uppercase text-gray-400 tracking-widest mb-2 sm:mb-4">
+                  Numéro de suivi
+                </p>
+                <input
+                  type="text"
+                  value={trackingNumber}
+                  onChange={(e) => setTrackingNumber(e.target.value)}
+                  placeholder="Ex: FDX123456789"
+                  className="w-full px-4 sm:px-5 py-3 sm:py-4 border border-gray-200 rounded-xl sm:rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#357A32]"
+                />
+              </div>
+
+              {/* Payment status toggle */}
+              <div className="mb-5 sm:mb-6 lg:mb-8 p-4 sm:p-5 lg:p-6 bg-green-50 rounded-xl sm:rounded-2xl border border-green-100">
+                <p className="text-[10px] font-black uppercase text-green-600 tracking-widest mb-3">
+                  Paiement à la livraison (COD)
+                </p>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setPaymentStatus('pending')}
+                    className={`flex-1 py-2.5 sm:py-3 rounded-lg font-bold uppercase text-[10px] sm:text-[11px] transition-all ${
+                      paymentStatus === 'pending'
+                        ? 'bg-yellow-500 text-white'
+                        : 'bg-white border border-gray-300 text-gray-600'
+                    }`}
+                  >
+                    En attente
+                  </button>
+                  <button
+                    onClick={() => setPaymentStatus('collected')}
+                    className={`flex-1 py-2.5 sm:py-3 rounded-lg font-bold uppercase text-[10px] sm:text-[11px] transition-all ${
+                      paymentStatus === 'collected'
+                        ? 'bg-green-500 text-white'
+                        : 'bg-white border border-gray-300 text-gray-600'
+                    }`}
+                  >
+                    Reçu
+                  </button>
+                </div>
+              </div>
+
+              {/* Notes textarea */}
+              <div className="mb-5 sm:mb-6 lg:mb-8">
+                <p className="text-[10px] font-black uppercase text-gray-400 tracking-widest mb-2 sm:mb-4">
+                  Notes internes
+                </p>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Ajoutez des notes pour votre équipe..."
+                  className="w-full px-4 sm:px-5 py-3 sm:py-4 border border-gray-200 rounded-xl sm:rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#357A32] resize-none"
+                  rows={3}
+                />
+              </div>
+
+              {/* Save all changes button */}
+              <div className="mb-5 sm:mb-6 lg:mb-8">
+                <button
+                  onClick={() =>
+                    handleStatusUpdate(selectedOrder._id || selectedOrder.id || '')
+                  }
+                  disabled={isUpdating}
+                  className="w-full py-3 sm:py-4 bg-[#357A32] text-white rounded-xl sm:rounded-2xl font-bold uppercase text-sm transition-all hover:bg-[#2d6829] disabled:opacity-50"
+                >
+                  {isUpdating ? '⏳ Enregistrement...' : '✓ Enregistrer les modifications'}
+                </button>
+              </div>
+
+              {/* Status update buttons */}
               <div>
                 <p className="text-[10px] font-black uppercase text-gray-400 tracking-widest mb-2 sm:mb-4">
                   Mettre à jour le statut

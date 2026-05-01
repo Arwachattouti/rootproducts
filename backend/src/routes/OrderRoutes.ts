@@ -12,15 +12,22 @@ import { protect, admin } from '../middleware/AuthMiddleware';
 
 const router = express.Router();
 
-// ===== ROUTES UTILISATEUR (Authentifiées) =====
-router.route('/').post(protect, createOrder);
+// ===== ROUTES SPÉCIFIQUES (avant les wildcards) =====
 router.route('/myorders').get(protect, getUserOrders);
-router.route('/:id').get(protect, getOrderById);
-
-// ===== ROUTES ADMIN (Authentifiées + Admin Check) =====
-router.route('/').get(protect, admin, getAllOrders);
 router.route('/stats').get(protect, admin, getAdminStats);
-router.route('/:id/status').put(protect, admin, updateOrderStatus);
-router.route('/:id').delete(protect, admin, deleteOrder);
+
+// ===== ROUTES COLLECTION (/) =====
+router.route('/')
+    .post(protect, createOrder)
+    .get(protect, admin, getAllOrders);
+
+// ===== ROUTES ITEM (/:id) - APRÈS les routes spécifiques =====
+router.route('/:id')
+    .get(protect, getOrderById)
+    .delete(protect, admin, deleteOrder);
+
+// ===== ROUTES ITEM SPÉCIFIQUES =====
+router.route('/:id/status')
+    .put(protect, admin, updateOrderStatus);
 
 export default router;
