@@ -1,191 +1,222 @@
 import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/AuthMiddleware';
-import ProductModel from '../models/ProductModel';
+import { productService } from '../services/ProductService';
 import { validateProduct } from '../validations/ProductValidation';
-export const getProducts = async (req: Request, res: Response) => {
-    try {
-        const products = await ProductModel.find({});
-        res.status(200).json(products);
+import { validateCreateReview } from '../validations/OrderValidation';
+import { getPaginationParams, formatPaginatedResponse } from '../utils/PaginationHelper';
+import { errors } from '../middleware/AsyncHandler';
+import { logger } from '../utils/logger';
 
-    } catch (error) {
-        console.error('Erreur lors de la récupération des produits:', error);
-        res.status(500).json({ message: 'Erreur Serveur Interne' });
-    }
+/**
+ * GET /api/v1/products - Récupérer tous les produits avec pagination
+ */
+export const getProducts = async (req: Request, res: Response): Promise<void> => {
+  const { page, limit } = getPaginationParams(req);
+
+  // Extraire les filtres
+  const filters = {
+    category: req.query.category as string,
+    minPrice: req.query.minPrice ? parseFloat(req.query.minPrice as string) : undefined,
+    maxPrice: req.query.maxPrice ? parseFloat(req.query.maxPrice as string) : undefined,
+    inStock: req.query.inStock === 'true',
+    search: req.query.search as string,
+    sortBy: (req.query.sortBy as any) || 'newest',
+  };
+
+  const { products, total, pages } = await productService.getProducts(
+    page,
+    limit,
+    filters
+  );
+
+  res.status(200).json(
+    formatPaginatedResponse(products, total, page, limit)
+  );
 };
-export const getProductById = async (req: Request, res: Response) => {
-   
-    const productId = req.params.id;
-    const product = await ProductModel.findById(productId);
-    if (product) {
-        res.json(product); 
-    } else {
-        res.status(404);
-        throw new Error('Produit non trouvé');
-    }
-};
-export const updateExistingProducts =async (req: Request, res: Response) => {
-    const defaultUpdateFields = {
-        countInStock: 10, 
-        rating: 4.5,
-        reviewCount: 50,
-        weight: '500g',
-        origin: 'Tunisie',
-        benefits: ['Riche en vitamines', '100% Naturel', 'Sans conservateurs'],
-        ingredients: ['Ingrédients non spécifiés (À mettre à jour)'],
-    };
-    const result = await ProductModel.updateMany(
-        { $or: [{ rating: { $exists: false } }, { countInStock: 0 }] },
-        { 
-            $set: { ...defaultUpdateFields } 
-        },
-        { runValidators: false } 
-    );
 
-    if (result.modifiedCount > 0) {
-        res.status(200).json({ 
-            message: `${result.modifiedCount} produits mis à jour avec le stock et les champs manquants.`,
-            details: result
-        });
-    } else {
-        res.status(200).json({ message: "Aucun produit trouvé à mettre à jour (ou stock déjà > 0)." });
-    }
-};
-export const createProduct = async (req: Request, res: Response) => {
-    try {
-        const validation = validateProduct(req.body);
-        if (!validation.success) {
-            return res.status(400).json({ 
-                message: 'Données invalides', 
-                errors: validation.error.format() 
-            });
-        }
+/**
+ * GET /api/v1/products/:id - Récupérer un produit par ID
+ */
+export const getProductById = async (req: Request, res: Response): Promise<void> => {
+  const { id } = req.params;
+  const product = await productService.getProductById(id);
 
-        const { 
-            name, price, description, images, category, 
-            countInStock, weight, ingredients, benefits, origin ,location
-        } = validation.data;
-
-        const product = new ProductModel({
-            name,
-            price,
-            description,
-            images,
-            category,
-            countInStock: countInStock || 0,
-            weight: weight || 'N/A',
-            ingredients: ingredients || [],
-            benefits: benefits || [],
-            origin: origin || 'Tunisie',
-            location: location || { latitude: 34.5, longitude: 9.5 },
-            rating: 0,
-            reviewCount: 0
-        });
-
-        const createdProduct = await product.save();
-        res.status(201).json(createdProduct);
-    } catch (error) {
-        res.status(400).json({ message: 'Données de produit invalides' });
-    }
-};
-export const updateProduct = async (req: Request, res: Response) => {
-  try {
-    const product = await ProductModel.findById(req.params.id);
-
-    if (product) {
-      // Validation sélective pour la mise à jour
-      const validation = validateProduct({ ...product.toObject(), ...req.body });
-      if (!validation.success) {
-          return res.status(400).json({ 
-              message: 'Données de mise à jour invalides', 
-              errors: validation.error.format() 
-          });
-      }
-
-      const validatedData = validation.data;
-      product.name = validatedData.name;
-      product.price = validatedData.price;
-      product.description = validatedData.description;
-      product.images = validatedData.images;
-      product.category = validatedData.category;
-      product.countInStock = validatedData.countInStock;
-      product.weight = validatedData.weight || product.weight;
-      product.ingredients = validatedData.ingredients || product.ingredients;
-      product.benefits = validatedData.benefits || product.benefits;
-      product.origin = validatedData.origin || product.origin;
-      product.location = validatedData.location || product.location;
-
-      const updatedProduct = await product.save();
-      res.json(updatedProduct);
-    } else {
-      res.status(404).json({ message: 'Produit non trouvé' });
-    }
-  } catch (error) {
-  console.error('Erreur maj produit:', error);
-
-  res.status(400).json({ 
-    message: error instanceof Error 
-      ? error.message 
-      : 'Erreur lors de la mise à jour',
-    details: error
+  res.status(200).json({
+    success: true,
+    data: product,
   });
-}
-};
-export const deleteProduct = async (req: Request, res: Response) => {
-    try {
-        const product = await ProductModel.findById(req.params.id);
-
-        if (product) {
-            await product.deleteOne();
-            res.json({ message: 'Produit supprimé avec succès' });
-        } else {
-            res.status(404).json({ message: 'Produit non trouvé' });
-        }
-    } catch (error) {
-        res.status(500).json({ message: 'Erreur lors de la suppression' });
-    }
 };
 
-export const createProductReview = async (req: AuthenticatedRequest, res: Response) => {
-    try {
-        const { rating, comment } = req.body;
-        const productId = req.params.id;
+/**
+ * POST /api/v1/products - Créer un produit (admin)
+ */
+export const createProduct = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  // Valider les données
+  const validation = validateProduct(req.body);
+  if (!validation.success) {
+    const errors_list = validation.error.errors.map(err => ({
+      field: err.path.join('.'),
+      message: err.message,
+    }));
+    res.status(400).json({
+      success: false,
+      message: 'Données de produit invalides',
+      errors: errors_list,
+    });
+    return;
+  }
 
-        if (!req.user) {
-            res.status(401).json({ message: 'Non authentifié' });
-            return;
-        }
+  const product = await productService.createProduct(validation.data);
 
-        const product = await ProductModel.findById(productId);
-
-        if (product) {
-            const alreadyReviewed = product.reviews.find(
-                (r) => r.user.toString() === req.user?._id.toString()
-            );
-
-            if (alreadyReviewed) {
-                res.status(400).json({ message: 'Vous avez déjà donné un avis sur ce produit' });
-                return;
-            }
-
-            const review = {
-                user: req.user._id,
-                name: `${req.user.firstName} ${req.user.lastName}`,
-                rating: Number(rating),
-                comment,
-            };
-
-            product.reviews.push(review as any);
-            product.reviewCount = product.reviews.length;
-            product.rating =
-                product.reviews.reduce((acc, item) => item.rating + acc, 0) / product.reviews.length;
-
-            await product.save();
-            res.status(201).json({ message: 'Avis ajouté avec succès' });
-        } else {
-            res.status(404).json({ message: 'Produit non trouvé' });
-        }
-    } catch (error) {
-        console.error('Erreur lors de l\'ajout de l\'avis:', error);
-        res.status(500).json({ message: 'Erreur Serveur Interne' });
-    }
+  res.status(201).json({
+    success: true,
+    message: 'Produit créé avec succès',
+    data: product,
+  });
 };
+
+/**
+ * PUT /api/v1/products/:id - Mettre à jour un produit (admin)
+ */
+export const updateProduct = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const { id } = req.params;
+
+  // Valider les données (même schéma que création)
+  const validation = validateProduct(req.body);
+  if (!validation.success) {
+    res.status(400).json({
+      success: false,
+      message: 'Données invalides',
+      errors: validation.error.errors,
+    });
+    return;
+  }
+
+  const product = await productService.updateProduct(id, validation.data);
+
+  res.status(200).json({
+    success: true,
+    message: 'Produit mis à jour',
+    data: product,
+  });
+};
+
+/**
+ * DELETE /api/v1/products/:id - Supprimer un produit (admin)
+ */
+export const deleteProduct = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const { id } = req.params;
+  const product = await productService.deleteProduct(id);
+
+  res.status(200).json({
+    success: true,
+    message: 'Produit supprimé',
+    data: product,
+  });
+};
+
+/**
+ * POST /api/v1/products/:id/reviews - Ajouter un avis (utilisateur connecté)
+ */
+export const createProductReview = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    throw errors.unauthorized();
+  }
+
+  const { id } = req.params;
+
+  // Valider les données
+  const validation = validateCreateReview(req.body);
+  if (!validation.success) {
+    res.status(400).json({
+      success: false,
+      message: 'Données d\'avis invalides',
+      errors: validation.error.errors,
+    });
+    return;
+  }
+
+  const { rating, comment } = validation.data;
+
+  const product = await productService.addProductReview(
+    id,
+    req.user._id.toString(),
+    rating,
+    comment
+  );
+
+  res.status(201).json({
+    success: true,
+    message: 'Avis ajouté avec succès',
+    data: product,
+  });
+};
+
+/**
+ * PUT /api/v1/products/seed - Mettre à jour les produits manquants (admin, SEED ONLY)
+ * À utiliser pour initialiser les données
+ */
+export const updateExistingProducts = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  logger.warn('Seeding products with default data');
+
+  const defaultUpdateFields = {
+    countInStock: 10,
+    rating: 4.5,
+    reviewCount: 50,
+    weight: '500g',
+    origin: 'Tunisie',
+    benefits: ['Riche en vitamines', '100% Naturel', 'Sans conservateurs'],
+    ingredients: ['Ingrédients non spécifiés (À mettre à jour)'],
+  };
+
+  const result = await ProductModel.updateMany(
+    { $or: [{ rating: { $exists: false } }, { countInStock: 0 }] },
+    { $set: { ...defaultUpdateFields } },
+    { runValidators: false }
+  );
+
+  res.status(200).json({
+    success: true,
+    message: `${result.modifiedCount} produits mis à jour`,
+    modifiedCount: result.modifiedCount,
+  });
+};
+
+/**
+ * GET /api/v1/products/popular - Récupérer les produits populaires
+ */
+export const getPopularProducts = async (req: Request, res: Response): Promise<void> => {
+  const limit = Math.min(parseInt(req.query.limit as string) || 10, 50);
+  const products = await productService.getPopularProducts(limit);
+
+  res.status(200).json({
+    success: true,
+    data: products,
+  });
+};
+
+/**
+ * GET /api/v1/products/low-stock - Récupérer les produits en rupture de stock (admin)
+ */
+export const getLowStockProducts = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  const threshold = parseInt(req.query.threshold as string) || 10;
+  const products = await productService.getLowStockProducts(threshold);
+
+  res.status(200).json({
+    success: true,
+    data: products,
+    count: products.length,
+  });
+};
+
+// Import ProductModel pour seed
+import ProductModel from '../models/ProductModel';

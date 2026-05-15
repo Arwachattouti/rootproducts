@@ -17,6 +17,8 @@ import analyticsRoutes from './routes/AnalyticsRoutes';
 import settingsRoutes from './routes/SettingsRoutes';
 import couponRoutes from './routes/CouponRoutes';
 import messageRoutes from './routes/MessageRoutes';
+import inventoryRoutes from './routes/InventoryRoutes';
+import returnRoutes from './routes/ReturnRoutes';
 import { errorHandler, notFound } from './middleware/ErrorMiddleware';
 import { logger, setupLogging } from './utils/logger';
 
@@ -38,15 +40,37 @@ app.use(cors(corsOptions));
 
 // 2. Sécurité et Limiteurs
 app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            styleSrc: ["'self'", "'unsafe-inline'", "fonts.googleapis.com"],
+            scriptSrc: ["'self'"],
+            imgSrc: ["'self'", "data:", "https:"],
+            connectSrc: ["'self'", "api.stripe.com"],
+            fontSrc: ["'self'", "fonts.gstatic.com"],
+        },
+    },
+    hsts: {
+        maxAge: 31536000, // 1 an
+        includeSubDomains: true,
+        preload: true,
+    },
+    frameguard: { action: 'deny' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 
-const limiter = rateLimit({
+// Rate limiting global (moins strict que les limiteurs spécifiques)
+const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: process.env.NODE_ENV === 'production' ? 100 : 1000, // Plus souple en dev
-    message: 'Trop de requêtes depuis cette IP, veuillez réessayer après 15 minutes.'
+    max: process.env.NODE_ENV === 'production' ? 100 : 1000,
+    message: 'Trop de requêtes depuis cette IP, veuillez réessayer après 15 minutes.',
+    standardHeaders: true,
+    legacyHeaders: false,
 });
-app.use(limiter);
+app.use('/api', apiLimiter);
+
+// Prévention de pollution de paramètres
 app.use(hpp());
 
 // 3. Parsing Body (avant les routes)
@@ -56,8 +80,18 @@ app.use(cookieParser());
 
 const connectDB = async () => {
     try {
-        await mongoose.connect(process.env.MONGO_URI as string);
+        await mongoose.connect(process.env.MONGO_URI as string, {
+            maxPoolSize: 10,
+            minPoolSize: 5,
+            maxIdleTimeMS: 45000,
+            serverSelectionTimeoutMS: 5000,
+            socketTimeoutMS: 45000,
+        });
         logger.info('✅ MongoDB connecté avec succès');
+
+        // Créer les indexes pour la performance
+        const { createDatabaseIndexes } = await import('./config/DatabaseIndexes.js');
+        await createDatabaseIndexes();
     } catch (error) {
         logger.error('❌ Erreur de connexion à MongoDB', { error });
         process.exit(1);
@@ -78,6 +112,8 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/api/messages', messageRoutes);
+app.use('/api/inventory', inventoryRoutes);
+app.use('/api/returns', returnRoutes);
 app.use('/uploads', express.static('uploads'));
 app.get('/', (req: Request, res: Response) => {
     res.send('API est en cours d\'exécution...');

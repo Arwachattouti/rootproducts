@@ -1,9 +1,9 @@
 {
   "compilerOptions": {
     // 1. Définir le type de module pour Node.js (CommonJS est le standard)
-    "module": "commonjs",
+    "module": "Node16",
     "target": "ES2020",
-    "moduleResolution": "node",
+    "moduleResolution": "node16",
 
     // 2. Permet d'importer les modules CommonJS avec la syntaxe ES6 (import/export)
     "esModuleInterop": true,

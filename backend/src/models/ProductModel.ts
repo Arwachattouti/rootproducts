@@ -44,6 +44,7 @@ export interface IProduct extends Document {
   ingredients: string[];
   brand?: string;
   user: mongoose.Schema.Types.ObjectId;
+  alertThreshold?: number;
 }
 
 const ProductSchema: Schema = new Schema(
@@ -143,6 +144,11 @@ const ProductSchema: Schema = new Schema(
     brand: {
       type: String,
       required: false
+    },
+    alertThreshold: {
+      type: Number,
+      default: 10,
+      min: 0
     },
     reviews: [
       {

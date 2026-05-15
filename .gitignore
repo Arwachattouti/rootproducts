@@ -1,0 +1,64 @@
+# Environment variables - NEVER COMMIT
+.env
+.env.local
+.env.*.local
+.env.production.local
+
+# Dependencies
+node_modules/
+npm-debug.log
+yarn-error.log
+pnpm-debug.log
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Testing
+coverage/
+.nyc_output/
+
+# Logs
+logs/
+*.log
+
+# OS
+Thumbs.db
+
+# Temporary files
+temp/
+tmp/
+*.tmp
+
+# Database
+*.db
+*.sqlite
+
+# Uploads
+uploads/
+public/uploads/
+
+# Credentials & Secrets
+*.key
+*.pem
+*.p12
+secrets/
+
+# Backend specific
+backend/.env
+backend/logs/
+backend/uploads/
+
+# Frontend specific
+frontend/.env.local
+frontend/.env.*.local

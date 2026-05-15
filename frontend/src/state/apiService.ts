@@ -1,7 +1,7 @@
 // frontend/src/state/apiService.ts
 
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import { Product, User, LoginCredentials, RegisterData, Order, BlogPost, AdminStats, Settings, Coupon } from '../types';
+import { Product, User, LoginCredentials, RegisterData, Order, BlogPost, AdminStats, Settings, Coupon, Message } from '../types';
 
 export const apiService = createApi({
     reducerPath: 'api',
@@ -222,6 +222,16 @@ export const apiService = createApi({
                 body: { status, trackingNumber, paymentStatus, notes },
             }),
             invalidatesTags: (result, error, { id }) => ['Order', { type: 'Order', id }],
+        }),
+
+        downloadOrderInvoice: builder.query<Blob, string>({
+            query: (id) => ({
+                url: `orders/${id}/invoice`,
+                responseHandler: async (response) => {
+                    if (!response.ok) throw new Error('Failed to download invoice');
+                    return response.blob();
+                },
+            }),
         }),
 
         getAdminStats: builder.query<AdminStats, string>({

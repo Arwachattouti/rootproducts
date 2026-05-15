@@ -1,9 +1,10 @@
 import { Request, Response } from 'express';
-import UserModel from '../models/UserModel'; 
+import UserModel from '../models/UserModel';
 import generateToken from '../utils/generateToken';
-import { AuthenticatedRequest } from '../middleware/AuthMiddleware'; // Import de l'interface
+import { AuthenticatedRequest } from '../middleware/AuthMiddleware';
 import VisitModel from '../models/VisitModel';
-
+import { validateRegister, validateLogin, validateUpdateProfile } from '../validations/UserValidation';
+import { logger } from '../utils/logger';
 
 const sanitizeUser = (user: any) => {
     const userObj = user.toObject ? user.toObject() : user;
@@ -11,17 +12,41 @@ const sanitizeUser = (user: any) => {
     return safeUser;
 };
 
+/**
+ * REGISTER USER - Avec validation complète
+ */
 export const registerUser = async (req: Request, res: Response): Promise<void> => {
-    const { firstName, lastName, email, password } = req.body;
-
-    const userExists = await UserModel.findOne({ email });
-
-    if (userExists) {
-        res.status(400).json({ message: 'Un utilisateur avec cet email existe déjà.' });
-        return;
-    }
-
     try {
+        // Validation Zod
+        const validation = validateRegister(req.body);
+        if (!validation.success) {
+            const errors = validation.error.errors.map(err => ({
+                field: err.path.join('.'),
+                message: err.message,
+            }));
+            res.status(400).json({
+                success: false,
+                message: 'Données d\'enregistrement invalides',
+                errors
+            });
+            return;
+        }
+
+        const { firstName, lastName, email, password } = validation.data;
+
+        // Vérifier si l'utilisateur existe déjà
+        const userExists = await UserModel.findOne({ email });
+        if (userExists) {
+            logger.warn('Registration attempt with existing email', { email });
+            res.status(409).json({
+                success: false,
+                message: 'Un utilisateur avec cet email existe déjà.',
+                code: 'USER_ALREADY_EXISTS'
+            });
+            return;
+        }
+
+        // Créer l'utilisateur (password sera hashé par le middleware pre-save)
         const user = await UserModel.create({
             firstName,
             lastName,
@@ -29,23 +54,105 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
             password,
         });
 
+        // Générer JWT token
         generateToken(res, user._id.toString());
-        res.status(201).json(sanitizeUser(user));
-    } catch (error) {
-        console.error("Erreur d'inscription:", error);
-        res.status(500).json({ message: 'Erreur serveur lors de l\'enregistrement.' });
+
+        logger.info('User registered successfully', { userId: user._id, email });
+        res.status(201).json({
+            success: true,
+            message: 'Enregistrement réussi',
+            user: sanitizeUser(user)
+        });
+    } catch (error: any) {
+        logger.error('Registration error', {
+            error: error.message,
+            code: error.code
+        });
+
+        if (error.code === 11000) {
+            res.status(409).json({
+                success: false,
+                message: 'Cet email est déjà utilisé',
+                code: 'DUPLICATE_EMAIL'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Erreur lors de l\'enregistrement',
+                code: 'REGISTRATION_ERROR'
+            });
+        }
     }
 };
+
+/**
+ * LOGIN USER - Avec validation et sécurité
+ */
 export const loginUser = async (req: Request, res: Response): Promise<void> => {
-    const { email, password } = req.body;
+    try {
+        // Validation Zod
+        const validation = validateLogin(req.body);
+        if (!validation.success) {
+            const errors = validation.error.errors.map(err => ({
+                field: err.path.join('.'),
+                message: err.message,
+            }));
+            res.status(400).json({
+                success: false,
+                message: 'Email ou mot de passe invalide',
+                errors
+            });
+            return;
+        }
 
-    const user = await UserModel.findOne({ email });
+        const { email, password } = validation.data;
 
-    if (user && (await user.matchPassword(password))) {
+        // Chercher l'utilisateur
+        const user = await UserModel.findOne({ email });
+
+        if (!user) {
+            logger.warn('Login attempt with non-existent email', { email });
+            // Message générique pour sécurité (timing attack prevention)
+            res.status(401).json({
+                success: false,
+                message: 'Email ou mot de passe invalide',
+                code: 'INVALID_CREDENTIALS'
+            });
+            return;
+        }
+
+        // Vérifier le mot de passe
+        const isPasswordValid = await user.matchPassword(password);
+        if (!isPasswordValid) {
+            logger.warn('Login attempt with invalid password', { email, userId: user._id });
+            res.status(401).json({
+                success: false,
+                message: 'Email ou mot de passe invalide',
+                code: 'INVALID_CREDENTIALS'
+            });
+            return;
+        }
+
+        // Mettre à jour lastLogin
+        user.lastLogin = new Date();
+        await user.save();
+
+        // Générer JWT token
         generateToken(res, user._id.toString());
-        res.status(200).json(sanitizeUser(user));
-    } else {
-        res.status(401).json({ message: 'Email ou mot de passe invalide.' });
+
+        logger.info('User logged in successfully', { userId: user._id, email });
+        res.status(200).json({
+            success: true,
+            message: 'Connexion réussie',
+            user: sanitizeUser(user)
+        });
+    } catch (error: any) {
+        logger.error('Login error', { error: error.message });
+        res.status(500).json({
+            success: false,
+            message: 'Erreur lors de la connexion',
+            code: 'LOGIN_ERROR'
+        });
     }
 };
 export const logoutUser = (req: Request, res: Response) => {

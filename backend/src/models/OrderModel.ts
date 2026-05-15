@@ -46,6 +46,14 @@ export interface IOrder extends Document {
     couponCode?: string;
     discountApplied?: number;
     idempotencyKey?: string;
+    invoiceNumber?: string;
+    invoiceGeneratedAt?: Date;
+    smsNotificationsSent?: {
+        confirmed?: boolean;
+        shipped?: boolean;
+        delivered?: boolean;
+    };
+    customerPhone?: string;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -94,7 +102,15 @@ const OrderSchema: Schema = new Schema({
         type: String,
         unique: true,
         sparse: true
-    }
+    },
+    invoiceNumber: { type: String },
+    invoiceGeneratedAt: { type: Date },
+    smsNotificationsSent: {
+        confirmed: { type: Boolean, default: false },
+        shipped: { type: Boolean, default: false },
+        delivered: { type: Boolean, default: false }
+    },
+    customerPhone: { type: String }
 }, {
     timestamps: true
 });

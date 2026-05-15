@@ -1,30 +1,38 @@
 import express from 'express';
-import { 
-    getProducts, 
-    getProductById, 
-    createProduct, 
-    updateProduct, 
+import {
+    getProducts,
+    getProductById,
+    createProduct,
+    updateProduct,
     deleteProduct,
     updateExistingProducts,
-    createProductReview
+    createProductReview,
+    getPopularProducts,
+    getLowStockProducts,
 } from '../controllers/ProductController';
-import { protect} from '../middleware/AuthMiddleware';
+import { protect, admin } from '../middleware/AuthMiddleware';
+import { asyncHandler } from '../middleware/AsyncHandler';
+import { searchLimiter } from '../middleware/RateLimitMiddleware';
 
 const router = express.Router();
 
-router.route('/')
-    .get(getProducts)
-    .post(protect, createProduct);
+// Route de recherche (avec rate limiting)
+router.get('/popular', searchLimiter, asyncHandler(getPopularProducts));
+router.get('/low-stock', protect, admin, asyncHandler(getLowStockProducts));
 
-router.route('/seed')
-    .put(protect,  updateExistingProducts);
+// Routes CRUD principales
+router.get('/', searchLimiter, asyncHandler(getProducts));
+router.post('/', protect, admin, asyncHandler(createProduct));
 
-router.route('/:id')
-    .get(getProductById)
-    .put(protect, updateProduct)
-    .delete(protect, deleteProduct);
+// Route de seed (données initiales)
+router.put('/seed', protect, admin, asyncHandler(updateExistingProducts));
 
-router.route('/:id/reviews')
-    .post(protect, createProductReview);
+// Routes spécifiques par ID
+router.get('/:id', asyncHandler(getProductById));
+router.put('/:id', protect, admin, asyncHandler(updateProduct));
+router.delete('/:id', protect, admin, asyncHandler(deleteProduct));
+
+// Avis et reviews
+router.post('/:id/reviews', protect, asyncHandler(createProductReview));
 
 export default router;

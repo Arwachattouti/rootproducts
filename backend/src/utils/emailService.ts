@@ -227,3 +227,71 @@ export const sendOrderStatusEmail = async (order: any, user: any, newStatus: str
     html,
   });
 };
+
+export const sendLowStockAlertEmail = async (product: any, alert: any) => {
+  const adminEmail = process.env.ADMIN_EMAIL || 'admin@rootproducts.com';
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; color: #333; line-height: 1.6; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+          .header { background: #ff6b6b; color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center; }
+          .alert-badge { display: inline-block; background: ${alert.severity === 'high' ? '#ff6b6b' : '#ffa500'}; color: white; padding: 10px 20px; border-radius: 20px; margin: 15px 0; font-size: 16px; font-weight: bold; }
+          .content { padding: 20px; }
+          .product-info { background: #f9f9f9; padding: 15px; border-radius: 4px; margin: 15px 0; }
+          .footer { text-align: center; color: #999; font-size: 12px; margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd; }
+          .action-button { background: #667eea; color: white; padding: 12px 24px; border-radius: 4px; text-decoration: none; display: inline-block; margin: 15px 0; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>⚠️ Alerte Stock Bas</h1>
+          </div>
+          <div class="content">
+            <p>Bonjour,</p>
+            <p>Un produit est en stock faible et nécessite votre attention.</p>
+
+            <div style="text-align: center;">
+              <div class="alert-badge">${alert.severity.toUpperCase()} - ${alert.alertType === 'out_of_stock' ? 'RUPTURE DE STOCK' : 'STOCK BAS'}</div>
+            </div>
+
+            <div class="product-info">
+              <p><strong>Produit:</strong> ${product.name}</p>
+              <p><strong>SKU:</strong> ${product.sku || 'N/A'}</p>
+              <p><strong>Catégorie:</strong> ${product.category}</p>
+              <p><strong>Stock actuel:</strong> ${alert.currentStock} unités</p>
+              <p><strong>Seuil d'alerte:</strong> ${alert.alertThreshold} unités</p>
+              <p><strong>Date:</strong> ${new Date().toLocaleDateString('fr-FR')}</p>
+            </div>
+
+            <p style="color: #666;">
+              ${alert.alertType === 'out_of_stock'
+                ? 'Ce produit est en rupture de stock et nécessite un réapprovisionnement urgent.'
+                : 'Ce produit est proche de la rupture de stock. Veuillez planifier un réapprovisionnement.'}
+            </p>
+
+            <p><a href="${process.env.ADMIN_URL || 'https://rootproducts.tn/admin'}/inventory" class="action-button">Gérer l'inventaire</a></p>
+
+            <p style="color: #999; font-size: 13px; margin-top: 30px;">
+              Cette alerte a été générée automatiquement par le système d'inventaire Root Products.
+            </p>
+          </div>
+          <div class="footer">
+            <p>© 2026 Root Products. Tous droits réservés.</p>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+
+  await sendEmail({
+    to: adminEmail,
+    subject: `🔴 Alerte Stock - ${product.name} (${alert.currentStock} unités)`,
+    html,
+  });
+};

@@ -6,28 +6,47 @@ import {
     getAllOrders,
     updateOrderStatus,
     deleteOrder,
-    getAdminStats
+    getAdminStats,
+    getOrderInvoice,
 } from '../controllers/OrderController';
 import { protect, admin } from '../middleware/AuthMiddleware';
+import { asyncHandler } from '../middleware/AsyncHandler';
+import { rateLimiters } from '../middleware/RateLimitMiddleware';
 
 const router = express.Router();
 
-// ===== ROUTES SPÉCIFIQUES (avant les wildcards) =====
-router.route('/myorders').get(protect, getUserOrders);
-router.route('/stats').get(protect, admin, getAdminStats);
+/**
+ * Routes de récupération des commandes
+ */
 
-// ===== ROUTES COLLECTION (/) =====
-router.route('/')
-    .post(protect, createOrder)
-    .get(protect, admin, getAllOrders);
+// Récupérer ses propres commandes
+router.get('/myorders', protect, asyncHandler(getUserOrders));
 
-// ===== ROUTES ITEM (/:id) - APRÈS les routes spécifiques =====
-router.route('/:id')
-    .get(protect, getOrderById)
-    .delete(protect, admin, deleteOrder);
+// Récupérer les stats (admin)
+router.get('/stats', protect, admin, asyncHandler(getAdminStats));
 
-// ===== ROUTES ITEM SPÉCIFIQUES =====
-router.route('/:id/status')
-    .put(protect, admin, updateOrderStatus);
+/**
+ * Routes CRUD principales
+ */
+
+// Créer une commande / Récupérer toutes les commandes (admin)
+router.post('/', protect, rateLimiters.api, asyncHandler(createOrder));
+router.get('/', protect, admin, asyncHandler(getAllOrders));
+
+/**
+ * Routes spécifiques par ID
+ */
+
+// Récupérer une commande par ID
+router.get('/:id', protect, asyncHandler(getOrderById));
+
+// Mettre à jour le statut (admin)
+router.put('/:id/status', protect, admin, asyncHandler(updateOrderStatus));
+
+// Récupérer la facture
+router.get('/:id/invoice', protect, asyncHandler(getOrderInvoice));
+
+// Supprimer une commande (admin, opération sensible)
+router.delete('/:id', protect, admin, rateLimiters.sensitiveOperation, asyncHandler(deleteOrder));
 
 export default router;
