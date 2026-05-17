@@ -19,7 +19,9 @@ import couponRoutes from './routes/CouponRoutes';
 import messageRoutes from './routes/MessageRoutes';
 import inventoryRoutes from './routes/InventoryRoutes';
 import returnRoutes from './routes/ReturnRoutes';
+import seoRoutes from './routes/SeoRoutes';
 import { errorHandler, notFound } from './middleware/ErrorMiddleware';
+import { cacheHeaders, cacheSecurityHeaders } from './middleware/CacheHeadersMiddleware';
 import { logger, setupLogging } from './utils/logger';
 
 dotenv.config();
@@ -73,8 +75,12 @@ app.use('/api', apiLimiter);
 // Prévention de pollution de paramètres
 app.use(hpp());
 
-// 3. Parsing Body (avant les routes)
-app.use(express.json()); 
+// 3. Cache and Security Headers
+app.use(cacheHeaders);
+app.use(cacheSecurityHeaders);
+
+// 4. Parsing Body (avant les routes)
+app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
@@ -114,8 +120,21 @@ app.use('/api/coupons', couponRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/returns', returnRoutes);
+app.use('/api/seo', seoRoutes);
 app.use('/uploads', express.static('uploads'));
-app.get('/', (req: Request, res: Response) => {
+
+// SEO endpoints (root level for search engines)
+app.get('/sitemap.xml', async (req: Request, res: Response) => {
+    const { generateSitemap } = await import('./controllers/SeoController.js');
+    return generateSitemap(req, res);
+});
+
+app.get('/robots.txt', async (req: Request, res: Response) => {
+    const { generateRobotsTxt } = await import('./controllers/SeoController.js');
+    return generateRobotsTxt(req, res);
+});
+
+app.get('/', (_req: Request, res: Response) => {
     res.send('API est en cours d\'exécution...');
 });
 
