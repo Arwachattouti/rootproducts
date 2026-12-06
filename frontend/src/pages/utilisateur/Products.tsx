@@ -15,6 +15,10 @@ const Products: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>(
     searchParams.get('category') || ''
   );
+  // C-04 : la recherche du Header arrive via ?search= — on la branche enfin.
+  const [searchTerm, setSearchTerm] = useState<string>(
+    searchParams.get('search') || ''
+  );
   const [sortBy, setSortBy] = useState<string>('default');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [onlyInStock, setOnlyInStock] = useState<boolean>(false);
@@ -100,6 +104,16 @@ const Products: React.FC = () => {
   const processedProducts = useMemo(() => {
     let result = [...products];
 
+    // C-04 : filtrage par terme de recherche (nom, description, catégorie, marque)
+    const term = searchTerm.trim().toLowerCase();
+    if (term) {
+      result = result.filter((p) =>
+        [p.name, p.description, p.category, p.brand]
+          .filter(Boolean)
+          .some((field) => String(field).toLowerCase().includes(term))
+      );
+    }
+
     if (selectedCategory) {
       const categoryConfig = categories.find(
         (c) =>
@@ -168,11 +182,23 @@ const Products: React.FC = () => {
 
   const handleResetFilters = () => {
     setSelectedCategory('');
+    setSearchTerm('');
     setOnlyInStock(false);
     setPriceRange(maxPriceLimit);
      setOnlyDiscounted(false);
     setSortBy('default');
     setSearchParams({});
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    const params = new URLSearchParams(searchParams);
+    if (value.trim()) {
+      params.set('search', value.trim());
+    } else {
+      params.delete('search');
+    }
+    setSearchParams(params);
   };
 
   // ── État de chargement ──
@@ -452,6 +478,7 @@ const Products: React.FC = () => {
               >
                 {[
                   selectedCategory ? 1 : 0,
+                  searchTerm.trim() ? 1 : 0,
                   onlyInStock ? 1 : 0,
                   priceRange < maxPriceLimit ? 1 : 0,
                 ].reduce((a, b) => a + b, 0)}
