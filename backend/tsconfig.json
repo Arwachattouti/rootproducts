@@ -5,7 +5,7 @@
     "target": "ES2020",
     "module": "CommonJS",
     "moduleResolution": "Node",
-    "ignoreDeprecations": "6.0",
+    "ignoreDeprecations": "5.0",
     // 2. Permet d'importer les modules CommonJS avec la syntaxe ES6 (import/export)
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
@@ -27,6 +27,8 @@
     "src/**/*.ts" // Assurez-vous que tous les fichiers .ts sont inclus
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "src/__tests__",
+    "src/tests"
   ]
 }

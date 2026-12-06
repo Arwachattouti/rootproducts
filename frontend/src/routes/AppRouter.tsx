@@ -28,12 +28,11 @@ import Carte from '../pages/utilisateur/Carte';
 import Blog from '../pages/utilisateur/Blog';
 import BlogDetail from '../pages/utilisateur/BlogDetail'; 
 import Account from '../pages/utilisateur/Account';
-import Legal from '../pages/utilisateur/Legal';
-import Privacy from '../pages/utilisateur/Privacy';
-import Terms from '../pages/utilisateur/Terms';
+// F-04 (audit Phase 1) : Legal, Privacy, Terms, FAQ et DeliveryReturns sont
+// déroutées tant que les informations d'entreprise sont « [À COMPLÉTER] »
+// (décision propriétaire). Composants conservés dans le dépôt pour
+// réactivation ultérieure. Seule /privacy/preferences reste active.
 import PrivacyPreferences from '../pages/utilisateur/PrivacyPreferences';
-import FAQ from '../pages/utilisateur/FAQ';
-import DeliveryReturns from '../pages/utilisateur/DeliveryReturns';
 import SiteMapPage from '../pages/utilisateur/SiteMapPage';
 import NotFound from '../pages/utilisateur/NotFound';
 import RouteMetadata from '../components/RouteMetadata';
