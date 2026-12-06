@@ -15,6 +15,12 @@ export const getBlogById = async (req: Request, res: Response) => {
   try {
     const blog = await selectOne('blog_posts', { id });
 
+    // F-03 (audit Phase 1) : un brouillon n'est visible que par un admin connecté.
+    const requesterRole = (req as any).user?.role;
+    if (blog && (!blog.isPublished && requesterRole !== 'admin')) {
+      return res.status(404).json({ message: "Article non trouvé" });
+    }
+
     if (blog) {
       res.json(blog);
     } else {
