@@ -49,6 +49,9 @@ const AdminBlog = lazy(() => import('../pages/admin/AdminBlog'));
 const AdminAnalytics = lazy(() => import('../pages/admin/AdminAnalytics'));
 const AdminCoupons = lazy(() => import('../pages/admin/AdminCoupons'));
 const AdminCRM = lazy(() => import('../pages/admin/AdminCRM'));
+// C-07 : pages inventaire et retours (existaient mais jamais routées)
+const AdminInventory = lazy(() => import('../pages/admin/AdminInventory'));
+const AdminReturns = lazy(() => import('../pages/admin/AdminReturns'));
 
 const AppRoutes = () => {
   usePageTracker(); // Active le suivi global ici, à l'intérieur du Router

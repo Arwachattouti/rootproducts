@@ -18,7 +18,14 @@ import {
   useCreateOrderMutation,
   useClearCartMutation,
   useValidateCouponMutation,
+  useGetShippingSettingsQuery,
 } from '../../state/apiService';
+import {
+  getLineUnitPrice,
+  computeShippingCost,
+  FALLBACK_STANDARD_SHIPPING_COST,
+  FALLBACK_FREE_SHIPPING_THRESHOLD,
+} from '../../utils/pricing';
 import toast from 'react-hot-toast';
 
 const Checkout: React.FC = () => {

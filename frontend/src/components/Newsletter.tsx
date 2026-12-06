@@ -57,6 +57,17 @@ const Newsletter: React.FC = () => {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Honeypot anti-bot (invisible pour les humains) */}
+                <input
+                  type="text"
+                  name="website"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="hidden"
+                  aria-hidden="true"
+                />
                 <div className="relative group">
                   <input
                     type="email"
@@ -64,6 +75,7 @@ const Newsletter: React.FC = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Votre adresse email"
+                    aria-label="Votre adresse email"
                     className="w-full bg-white border-2 border-transparent focus:border-[#357A32] rounded-2xl py-5 px-6 outline-none shadow-lg transition-all text-lg font-seasons placeholder:text-gray-300"
                   />
                   <button
@@ -78,6 +90,11 @@ const Newsletter: React.FC = () => {
                     )}
                   </button>
                 </div>
+                {status === 'error' && (
+                  <p className="flex items-center gap-2 text-sm text-red-600 font-seasons" role="alert">
+                    <AlertCircle className="h-4 w-4 shrink-0" /> {message}
+                  </p>
+                )}
                 <p className="text-[10px] text-gray-400 text-center font-seasons uppercase tracking-wider">
                   Nous respectons votre vie privée. Désinscription possible à tout moment.
                 </p>

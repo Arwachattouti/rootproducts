@@ -162,7 +162,7 @@ const Contact: React.FC = () => {
                 <ContactInfoItem
                   icon={<Clock />}
                   title="Disponibilité"
-                  content="Disponibilités : [À COMPLÉTER]"
+                  content="Réponse sous 24 h ouvrées"
                 />
               </div>
             </div>

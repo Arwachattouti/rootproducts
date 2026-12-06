@@ -3,7 +3,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Grid, List, Loader2, AlertCircle,
-  SlidersHorizontal, Check, X, Filter, Tag 
+  SlidersHorizontal, Check, X, Filter, Tag, Search
 } from 'lucide-react';
 import ProductCard from '../../components/ProductCard';
 import { useGetProductsQuery } from '../../state/apiService';
@@ -108,7 +108,7 @@ const Products: React.FC = () => {
     const term = searchTerm.trim().toLowerCase();
     if (term) {
       result = result.filter((p) =>
-        [p.name, p.description, p.category, p.brand]
+        [p.name, p.description, p.category, (p as any).brand]
           .filter(Boolean)
           .some((field) => String(field).toLowerCase().includes(term))
       );
@@ -485,6 +485,21 @@ const Products: React.FC = () => {
               </span>
             )}
           </button>
+
+          <div className="h-5 w-px bg-gray-200" />
+
+          {/* C-04 : champ de recherche visible (synchronisé avec ?search=) */}
+          <div className="relative flex-1 min-w-[120px] max-w-[240px]">
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#357A32]" />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder="Rechercher un produit…"
+              aria-label="Rechercher un produit"
+              className="w-full bg-transparent outline-none text-[10px] sm:text-sm font-bold text-[#4B2E05] pl-7 pr-2 py-1 placeholder:text-[#4B2E05]/50"
+            />
+          </div>
 
           <div className="h-5 w-px bg-gray-200" />
 

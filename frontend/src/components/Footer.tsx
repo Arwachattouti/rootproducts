@@ -170,7 +170,7 @@ const Footer: React.FC = () => {
               ].filter((social) => Boolean(social.url) && isCompanyValueComplete(social.url as string)).map((social, idx) => (
                 <a
                   key={idx}
-                  href={social.url}
+                  href={social.url as string}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`
