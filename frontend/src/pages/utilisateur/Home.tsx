@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import FeaturedProductsCarousel from '../../components/FeaturedProductsCarousel';
 import HeritageStory from '../../components/HeritageStory';
-import BrandMarquee from '../../components/BrandMarquee';
+import ProducersTeaser from '../../components/ProducersTeaser';
 import Newsletter from '../../components/Newsletter';
 import { useGetProductsQuery } from '../../state/apiService';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
@@ -214,7 +214,7 @@ const Home: React.FC = () => {
       {/* ═══════════════════════════════════════
           1.5 BRAND MARQUEE
       ═══════════════════════════════════════ */}
-      <BrandMarquee />
+      <ProducersTeaser />
 
       {/* ═══════════════════════════════════════
           2. NOS PRODUITS (Saison)

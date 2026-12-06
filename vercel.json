@@ -53,6 +53,18 @@
       "destination": "frontend/index.html"
     },
     {
+      "source": "/producteurs",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/producteurs/:slug",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/atelier-producteurs",
+      "destination": "frontend/index.html"
+    },
+    {
       "source": "/panier",
       "destination": "frontend/index.html"
     },

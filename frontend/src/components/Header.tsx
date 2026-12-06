@@ -125,6 +125,7 @@ const goToProductsCategory = (value: string | string[]) => {
     </div>
   );
   const navLinksAfter: NavLink[] = [
+    { name: 'Nos producteurs', path: '/producteurs' },
     { name: 'Blog/Conseils', path: '/blog' },
      { name: 'Carte', path: '/carte' },
     { name: 'Contact', path: '/contact' },

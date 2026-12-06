@@ -9,6 +9,7 @@ const publicTitles: Record<string, string> = {
   '/contact': 'Contact',
   '/blog': 'Journal et conseils',
   '/carte': 'Carte des producteurs',
+  '/producteurs': 'Nos producteurs',
   '/plan-du-site': 'Plan du site',
 };
 

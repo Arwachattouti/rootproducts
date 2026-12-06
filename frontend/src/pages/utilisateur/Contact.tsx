@@ -13,6 +13,7 @@ import {
   ExternalLink,
   MessageSquare
 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { useSendMessageMutation } from '../../state/apiService';
 import { company, isCompanyValueComplete } from '../../config/company';
 
@@ -20,10 +21,12 @@ const Contact: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    subject: '',
+    // Lien « Proposer un partenariat » : /contact?subject=partenariat
+    subject: searchParams.get('subject') === 'partenariat' ? 'partenariat' : '',
     message: '',
     consent: false,
     website: '',
