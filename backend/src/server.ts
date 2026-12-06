@@ -20,6 +20,7 @@ import inventoryRoutes from './routes/InventoryRoutes';
 import returnRoutes from './routes/ReturnRoutes';
 import seoRoutes from './routes/SeoRoutes';
 import paymentRoutes from './routes/paymentRoutes';
+import newsletterRoutes from './routes/NewsletterRoutes';
 import { errorHandler, notFound } from './middleware/ErrorMiddleware';
 import { cacheHeaders, cacheSecurityHeaders } from './middleware/CacheHeadersMiddleware';
 import { logger, setupLogging } from './utils/logger';
