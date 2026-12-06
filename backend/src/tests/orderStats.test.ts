@@ -132,7 +132,7 @@ describe('KPI Logic - Admin Dashboard', () => {
     });
 
     it('should return 0 for AOV and conversion if no data exists', async () => {
-        const req = { query: { range: '30d' } };
+        const req = { query: { range: '30d' } } as any;
         const res: any = { status: jest.fn().mockReturnThis(), json: jest.fn() };
 
         await getAdminStats(req, res);

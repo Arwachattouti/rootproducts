@@ -59,6 +59,10 @@ export const csrfProtection = (req: Request, res: Response, next: NextFunction) 
     return next();
   }
 
+  // Les requêtes publiques sans session ne sont pas exposées au CSRF par cookie.
+  // Les routes authentifiées utilisent le cookie JWT et sont vérifiées ci-dessous.
+  if (!req.cookies?.jwt) return next();
+
   // Récupérer le token du cookie
   const cookieToken = req.cookies[CSRF_COOKIE_NAME];
 

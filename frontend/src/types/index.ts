@@ -76,6 +76,7 @@ export interface BlogPost {
   category: 'Nutrition' | 'Culture' | 'Jardinage' | 'Cuisine' | 'Technique';
   author: string;
   date: string;
+  updatedAt?: string;
   readTime: string;
   image: string;
   excerpt: string;

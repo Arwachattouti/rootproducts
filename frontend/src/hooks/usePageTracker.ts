@@ -4,14 +4,18 @@ import { useTrackPageMutation, useTrackVisitMutation } from '../state/apiService
 import { useSelector } from 'react-redux';
 import { selectUser } from '../state/slices/userSlice';
 import { v4 as uuidv4 } from 'uuid';
+import { useConsent } from '../context/consentContext';
+import { runIfAnalyticsAllowed } from '../utils/trackingConsent';
 
 export const usePageTracker = () => {
   const location = useLocation();
   const [trackPage] = useTrackPageMutation();
   const [trackVisit] = useTrackVisitMutation();
   const authState = useSelector(selectUser);
+  const { consent } = useConsent();
 
   useEffect(() => {
+    runIfAnalyticsAllowed(consent, () => {
     // 1. Gérer le visitorId pour le tracking anonyme
     let visitorId = localStorage.getItem('visitorId');
     if (!visitorId) {
@@ -43,7 +47,12 @@ export const usePageTracker = () => {
     if (authState.isAuthenticated) {
       trackPage({ path })
         .unwrap()
-        .catch(err => console.error('[Tracker] Failed to track page:', err));
+        .catch(err => {
+          if (err?.status !== 401) {
+            console.error('[Tracker] Failed to track page:', err);
+          }
+        });
     }
-  }, [location.pathname, location.search, authState.isAuthenticated, authState.user?._id, trackPage, trackVisit]);
+    });
+  }, [location.pathname, location.search, authState.isAuthenticated, authState.user?._id, trackPage, trackVisit, consent]);
 };

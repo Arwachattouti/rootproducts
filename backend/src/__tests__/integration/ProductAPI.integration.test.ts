@@ -255,7 +255,7 @@ describe('Product API Integration Tests', () => {
         }),
       };
 
-      (ProductModel as jest.Mock).mockImplementation(() => newProduct);
+      (ProductModel.prototype.constructor as jest.Mock).mockImplementation(() => newProduct);
 
       const response = await request(app)
         .post('/api/products')

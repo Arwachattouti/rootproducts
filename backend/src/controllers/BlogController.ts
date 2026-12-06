@@ -1,17 +1,19 @@
 import { Request, Response } from 'express';
-import Blog from '../models/BlogModel';
+import { deleteRows, insertRow, selectOne, selectRows, updateRows } from '../db/supabaseRest';
+import { getRouteParam } from '../utils/RouteParams';
 
 export const getBlogs = async (req: Request, res: Response) => {
   try {
-    const blogs = await Blog.find().sort({ date: -1 });
+    const blogs = await selectRows('blog_posts', { filters: { isPublished: true }, order: 'published_at.desc', limit: 1000 });
     res.json(blogs);
   } catch (error) {
     res.status(500).json({ message: "Erreur lors de la récupération des articles" });
   }
 };
 export const getBlogById = async (req: Request, res: Response) => {
+  const id = getRouteParam(req, 'id');
   try {
-    const blog = await Blog.findById(req.params.id);
+    const blog = await selectOne('blog_posts', { id });
 
     if (blog) {
       res.json(blog);
@@ -25,30 +27,32 @@ export const getBlogById = async (req: Request, res: Response) => {
 };
 export const createBlog = async (req: Request, res: Response) => {
   try {
-    const newBlog = new Blog(req.body);
-    const savedBlog = await newBlog.save();
+    const savedBlog = await insertRow('blog_posts', {
+      title: req.body.title,
+      category: req.body.category,
+      author: req.body.author,
+      publishedAt: req.body.date || new Date(),
+      readTime: req.body.readTime,
+      image: req.body.image,
+      excerpt: req.body.excerpt,
+      content: req.body.content || '',
+      tags: req.body.tags || [],
+      isPublished: req.body.isPublished ?? true,
+    });
     res.status(201).json(savedBlog);
   } catch (error) {
     res.status(400).json({ message: "Données invalides" });
   }
 };
 export const updateBlog = async (req: Request, res: Response) => {
+  const id = getRouteParam(req, 'id');
   try {
     const { title, category, author, readTime, image, excerpt, content, tags } = req.body;
 
-    const blog = await Blog.findById(req.params.id);
-
-    if (blog) {
-      blog.title = title || blog.title;
-      blog.category = category || blog.category;
-      blog.author = author || blog.author;
-      blog.readTime = readTime || blog.readTime;
-      blog.image = image || blog.image;
-      blog.excerpt = excerpt || blog.excerpt;
-      blog.content = content || blog.content;
-      blog.tags = tags || blog.tags;
-
-      const updatedBlog = await blog.save();
+    const updatedBlog = (await updateRows('blog_posts', { id }, {
+      title, category, author, readTime, image, excerpt, content, tags,
+    }))[0];
+    if (updatedBlog) {
       res.json(updatedBlog);
     } else {
       res.status(404).json({ message: "Article non trouvé" });
@@ -58,8 +62,10 @@ export const updateBlog = async (req: Request, res: Response) => {
   }
 };
 export const deleteBlog = async (req: Request, res: Response) => {
+  const id = getRouteParam(req, 'id');
   try {
-    await Blog.findByIdAndDelete(req.params.id);
+    const deleted = await deleteRows('blog_posts', { id });
+    if (!deleted) return res.status(404).json({ message: 'Article non trouvé' });
     res.json({ message: "Article supprimé avec succès" });
   } catch (error) {
     res.status(404).json({ message: "Article non trouvé" });

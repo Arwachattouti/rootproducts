@@ -1,4 +1,4 @@
-import ProductModel, { IProduct } from '../models/ProductModel';
+import { deleteRows, insertRow, selectOne, selectRows, updateRows } from '../db/supabaseRest';
 import { logger } from '../utils/logger';
 import { errors } from '../middleware/AsyncHandler';
 
@@ -20,60 +20,24 @@ export class ProductService {
       search?: string;
       sortBy?: 'name' | 'price' | 'rating' | 'newest';
     }
-  ): Promise<{ products: IProduct[]; total: number; pages: number }> {
+  ): Promise<{ products: any[]; total: number; pages: number }> {
+    const all = await selectRows('products', {
+      filters: {
+        ...(filters?.category ? { category: filters.category } : {}),
+        ...(filters?.inStock ? { countInStock: { operator: 'gt', value: 0 } } : {}),
+      },
+      order: filters?.sortBy === 'price' ? 'price.asc' : filters?.sortBy === 'rating' ? 'rating.desc' : 'created_at.desc',
+      limit: 1000,
+    });
+    const needle = filters?.search?.trim().toLocaleLowerCase();
+    const filtered = all.filter(product =>
+      (filters?.minPrice === undefined || Number(product.price) >= filters.minPrice) &&
+      (filters?.maxPrice === undefined || Number(product.price) <= filters.maxPrice) &&
+      (!needle || `${product.name} ${product.description} ${product.category}`.toLocaleLowerCase().includes(needle))
+    );
     const skip = (page - 1) * limit;
-    const query: any = {};
-
-    // Filtres
-    if (filters?.category) {
-      query.category = filters.category;
-    }
-
-    if (filters?.minPrice !== undefined || filters?.maxPrice !== undefined) {
-      query.price = {};
-      if (filters?.minPrice !== undefined) {
-        query.price.$gte = filters.minPrice;
-      }
-      if (filters?.maxPrice !== undefined) {
-        query.price.$lte = filters.maxPrice;
-      }
-    }
-
-    if (filters?.inStock) {
-      query.countInStock = { $gt: 0 };
-    }
-
-    // Recherche full-text
-    let sortQuery = {};
-    if (filters?.search) {
-      query.$text = { $search: filters.search };
-      // Si recherche full-text, trier par score de pertinence
-      sortQuery = { score: { $meta: 'textScore' } };
-    } else {
-      // Trier par colonne
-      switch (filters?.sortBy) {
-        case 'price':
-          sortQuery = { price: 1 };
-          break;
-        case 'rating':
-          sortQuery = { rating: -1 };
-          break;
-        case 'newest':
-          sortQuery = { createdAt: -1 };
-          break;
-        default:
-          sortQuery = { createdAt: -1 };
-      }
-    }
-
-    const [products, total] = await Promise.all([
-      ProductModel.find(query)
-        .sort(sortQuery)
-        .skip(skip)
-        .limit(limit)
-        .lean(), // .lean() pour les performances (pas de documents Mongoose)
-      ProductModel.countDocuments(query),
-    ]);
+    const products = filtered.slice(skip, skip + limit);
+    const total = filtered.length;
 
     return {
       products,
@@ -85,8 +49,8 @@ export class ProductService {
   /**
    * Récupérer un produit par ID
    */
-  async getProductById(id: string): Promise<IProduct> {
-    const product = await ProductModel.findById(id);
+  async getProductById(id: string): Promise<any> {
+    const product = await selectOne('products', { id });
 
     if (!product) {
       throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
@@ -98,8 +62,8 @@ export class ProductService {
   /**
    * Récupérer un produit par slug (SEO)
    */
-  async getProductBySlug(slug: string): Promise<IProduct> {
-    const product = await ProductModel.findOne({ slug });
+  async getProductBySlug(slug: string): Promise<any> {
+    const product = await selectOne('products', { slug });
 
     if (!product) {
       throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
@@ -111,9 +75,9 @@ export class ProductService {
   /**
    * Créer un produit
    */
-  async createProduct(data: any): Promise<IProduct> {
-    const product = new ProductModel(data);
-    await product.save();
+  async createProduct(data: any): Promise<any> {
+    const slug = data.slug || String(data.name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const product = await insertRow('products', { ...data, slug });
 
     logger.info('Product created', { productId: product._id, name: product.name });
     return product;
@@ -122,8 +86,8 @@ export class ProductService {
   /**
    * Mettre à jour un produit
    */
-  async updateProduct(id: string, data: any): Promise<IProduct> {
-    const product = await ProductModel.findByIdAndUpdate(id, data, { new: true });
+  async updateProduct(id: string, data: any): Promise<any> {
+    const product = (await updateRows('products', { id }, data))[0];
 
     if (!product) {
       throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
@@ -136,12 +100,14 @@ export class ProductService {
   /**
    * Supprimer un produit
    */
-  async deleteProduct(id: string): Promise<IProduct> {
-    const product = await ProductModel.findByIdAndDelete(id);
+  async deleteProduct(id: string): Promise<any> {
+    const product = await selectOne('products', { id });
 
     if (!product) {
       throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
     }
+
+    await deleteRows('products', { id });
 
     logger.info('Product deleted', { productId: id });
     return product;
@@ -155,51 +121,72 @@ export class ProductService {
     userId: string,
     rating: number,
     comment: string
-  ): Promise<IProduct> {
-    const product = await ProductModel.findById(productId);
+  ): Promise<any> {
+    const product = await selectOne('products', { id: productId });
 
     if (!product) {
       throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
     }
 
     // Ajouter l'avis
-    product.reviews.push({
+    const reviews = [...(product.reviews || []), {
       user: userId as any,
       name: '', // À récupérer du user si nécessaire
       rating,
       comment,
       createdAt: new Date(),
       updatedAt: new Date(),
-    } as any);
+    }];
 
     // Recalculer la note moyenne
-    const totalRating = product.reviews.reduce((sum, r) => sum + r.rating, 0);
-    product.rating = Math.round((totalRating / product.reviews.length) * 10) / 10;
-    product.reviewCount = product.reviews.length;
-
-    await product.save();
+    const totalRating = reviews.reduce((sum: number, r: any) => sum + Number(r.rating), 0);
+    const updated = (await updateRows('products', { id: productId }, {
+      reviews,
+      rating: Math.round((totalRating / reviews.length) * 10) / 10,
+      reviewCount: reviews.length,
+    }))[0];
 
     logger.info('Review added', { productId, userId, rating });
-    return product;
+    return updated;
   }
 
   /**
    * Obtenir les produits populaires
    */
-  async getPopularProducts(limit: number = 10): Promise<IProduct[]> {
-    return ProductModel.find()
-      .sort({ rating: -1, reviewCount: -1 })
-      .limit(limit)
-      .lean();
+  async getPopularProducts(limit: number = 10): Promise<any[]> {
+    return selectRows('products', { order: 'rating.desc,review_count.desc', limit });
   }
 
   /**
    * Obtenir les produits en rupture de stock
    */
-  async getLowStockProducts(threshold: number = 10): Promise<IProduct[]> {
-    return ProductModel.find({
-      countInStock: { $gt: 0, $lte: threshold },
-    }).sort({ countInStock: 1 });
+  async getLowStockProducts(threshold: number = 10): Promise<any[]> {
+    const products = await selectRows('products', { filters: { countInStock: { operator: 'gt', value: 0 } }, order: 'count_in_stock.asc', limit: 1000 });
+    return products.filter(product => product.countInStock <= threshold);
+  }
+
+  /**
+   * Mettre à jour le stock d'un produit
+   */
+  async updateProductStock(productId: string, quantityChange: number): Promise<any> {
+    const product = await selectOne('products', { id: productId });
+
+    if (!product) {
+      throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
+    }
+
+    const newStock = (product.countInStock || 0) + quantityChange;
+    if (newStock < 0) {
+      throw errors.badRequest(
+        'La quantité ne peut pas être négative',
+        'INVALID_STOCK'
+      );
+    }
+
+    const updated = (await updateRows('products', { id: productId }, { countInStock: newStock }))[0];
+
+    logger.info('Product stock updated', { productId, quantityChange, newStock });
+    return updated;
   }
 
   /**
@@ -209,7 +196,7 @@ export class ProductService {
     category: string,
     page: number = 1,
     limit: number = 20
-  ): Promise<{ products: IProduct[]; total: number; pages: number }> {
+  ): Promise<{ products: any[]; total: number; pages: number }> {
     return this.getProducts(page, limit, { category });
   }
 }

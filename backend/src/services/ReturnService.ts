@@ -42,9 +42,9 @@ export class ReturnService {
 
     // Vérifier qu'un retour n'existe pas déjà
     const existingReturn = await ReturnModel.findOne({
-      order: orderId,
+      order: orderId as any,
       status: { $in: ['requested', 'approved', 'in_transit'] },
-    });
+    } as any);
 
     if (existingReturn) {
       throw errors.conflict(
@@ -83,7 +83,7 @@ export class ReturnService {
     userId: string,
     limit: number = 10
   ): Promise<IReturn[]> {
-    return ReturnModel.find({ user: userId })
+    return ReturnModel.find({ user: userId as any } as any)
       .sort({ createdAt: -1 })
       .limit(limit)
       .populate('order', '_id status total')
@@ -104,7 +104,7 @@ export class ReturnService {
     if (filter?.status) query.status = filter.status;
     if (filter?.reason) query.reason = filter.reason;
 
-    return ReturnModel.find(query)
+    return ReturnModel.find(query as any)
       .sort({ createdAt: -1 })
       .limit(limit)
       .populate('order', '_id status total')

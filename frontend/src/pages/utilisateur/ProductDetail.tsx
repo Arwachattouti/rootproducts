@@ -11,6 +11,7 @@ import {
   useCreateProductReviewMutation,
 } from '../../state/apiService';
 import { Helmet } from 'react-helmet-async';
+import { getSiteUrl } from '../../config/company';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../../state/slices/userSlice';
 import toast from 'react-hot-toast';
@@ -72,7 +73,7 @@ const ProductDetail: React.FC = () => {
   const currentWeight = currentVariation ? currentVariation.weight : product?.weight;
 
   const productDesc = product?.description || "Découvrez ce produit de terroir tunisien exceptionnel sur ROOT history.";
-  const productUrl = `https://rootproductsvente.vercel.app/product/${id}`;
+  const productUrl = `${getSiteUrl()}/product/${id}`;
   const productImage = product?.images?.[0] || "";
 
   // Structured Data (JSON-LD)
@@ -180,6 +181,7 @@ const ProductDetail: React.FC = () => {
           <meta property="og:description" content={product.description?.substring(0, 160)} />
           <meta property="og:image" content={product.images?.[0]} />
           <meta property="og:type" content="product" />
+          <link rel="canonical" href={productUrl} />
           <meta property="product:price:amount" content={product.price?.toString()} />
           <meta property="product:price:currency" content="TND" />
           <script type="application/ld+json">

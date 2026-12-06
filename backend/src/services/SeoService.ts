@@ -1,6 +1,7 @@
 import ProductModel from '../models/ProductModel';
 import { logger } from '../utils/logger';
 import { IProduct } from '../models/ProductModel';
+import BlogModel from '../models/BlogModel';
 
 /**
  * SEO Service - Sitemap, Schema.org, Meta tags generation
@@ -15,6 +16,7 @@ export class SeoService {
       const products = await ProductModel.find()
         .select('_id name createdAt updatedAt')
         .lean();
+      const articles = await BlogModel.find().select('_id title updatedAt').lean();
 
       // Static pages
       const staticPages = [
@@ -22,7 +24,13 @@ export class SeoService {
         { url: '/products', changefreq: 'daily', priority: 0.9 },
         { url: '/about', changefreq: 'monthly', priority: 0.7 },
         { url: '/contact', changefreq: 'monthly', priority: 0.7 },
+        { url: '/blog', changefreq: 'weekly', priority: 0.7 },
         { url: '/faq', changefreq: 'monthly', priority: 0.6 },
+        { url: '/livraison-retours', changefreq: 'monthly', priority: 0.5 },
+        { url: '/legal', changefreq: 'yearly', priority: 0.3 },
+        { url: '/privacy', changefreq: 'yearly', priority: 0.3 },
+        { url: '/terms', changefreq: 'yearly', priority: 0.3 },
+        { url: '/plan-du-site', changefreq: 'monthly', priority: 0.3 },
       ];
 
       let sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n';
@@ -30,7 +38,7 @@ export class SeoService {
 
       // Add static pages
       for (const page of staticPages) {
-        sitemap += this.generateSitemapEntry(
+        sitemap += this.buildSitemapEntry(
           `${baseUrl}${page.url}`,
           page.changefreq,
           page.priority
@@ -40,11 +48,20 @@ export class SeoService {
       // Add product pages
       for (const product of products) {
         const slug = this.generateSlug(product.name);
-        sitemap += this.generateSitemapEntry(
-          `${baseUrl}/products/${product._id}/${slug}`,
+        sitemap += this.buildSitemapEntry(
+          `${baseUrl}/product/${product._id}`,
           'weekly',
           0.8,
-          product.updatedAt
+          (product as any).updatedAt
+        );
+      }
+
+      for (const article of articles) {
+        sitemap += this.buildSitemapEntry(
+          `${baseUrl}/blog/${article._id}`,
+          'monthly',
+          0.6,
+          (article as any).updatedAt
         );
       }
 
@@ -53,7 +70,8 @@ export class SeoService {
       logger.info('Sitemap generated', {
         staticPages: staticPages.length,
         productPages: products.length,
-        totalUrls: staticPages.length + products.length,
+        articlePages: articles.length,
+        totalUrls: staticPages.length + products.length + articles.length,
       });
 
       return sitemap;
@@ -64,21 +82,39 @@ export class SeoService {
   }
 
   /**
+   * Construire une entrée sitemap
+   */
+  private buildSitemapEntry(
+    url: string,
+    changefreq: string,
+    priority: number,
+    lastmod?: Date
+  ): string {
+    const safeUrl = url.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    let entry = `  <url>\n    <loc>${safeUrl}</loc>\n`;
+    if (lastmod) {
+      entry += `    <lastmod>${lastmod.toISOString().split('T')[0]}</lastmod>\n`;
+    }
+    entry += `    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>\n`;
+    return entry;
+  }
+
+  /**
    * Générer le robots.txt
    */
   generateRobotsTxt(baseUrl: string): string {
     return `User-agent: *
 Allow: /
-Allow: /api/products
-Allow: /api/blogs
 
-Disallow: /api/orders
-Disallow: /api/users
-Disallow: /api/cart
+Disallow: /api/
 Disallow: /admin
-Disallow: /*.json
-Disallow: /*?*
-Disallow: /search?
+Disallow: /account
+Disallow: /panier
+Disallow: /paiement
+Disallow: /mes-commandes
+Disallow: /commande
+Disallow: /order-success
+Disallow: /privacy/preferences
 
 Sitemap: ${baseUrl}/sitemap.xml
 
@@ -88,7 +124,7 @@ Crawl-delay: 1
 # Request-rate
 Request-rate: 30/60
 
-# Comment: Root Products - E-commerce Site
+# Boutique ROOT history
 `;
   }
 
@@ -115,7 +151,7 @@ Request-rate: 30/60
         priceCurrency: 'TND',
         price: product.price?.toString() || '0',
         availability: 'https://schema.org/' +
-          (product.countInStock > 0 ? 'InStock' : 'OutOfStock'),
+          ((product.countInStock || 0) > 0 ? 'InStock' : 'OutOfStock'),
         seller: {
           '@type': 'Organization',
           name: 'Root Products',
@@ -130,8 +166,8 @@ Request-rate: 30/60
       sku: `RP-${product._id}`,
       category: product.category,
       inLanguage: 'fr-TN',
-      datePublished: product.createdAt,
-      dateModified: product.updatedAt,
+      datePublished: (product as any).createdAt,
+      dateModified: (product as any).updatedAt,
     };
   }
 
@@ -142,28 +178,9 @@ Request-rate: 30/60
     return {
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      name: 'Root Products',
+      name: 'ROOT history',
       url: baseUrl,
-      logo: `${baseUrl}/logo.png`,
-      description: 'Produits biologiques naturels de Tunisie',
-      telephone: '+216 XX XXX XXX',
-      email: 'contact@rootproducts.tn',
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: 'Tunisie',
-        addressCountry: 'TN',
-      },
-      sameAs: [
-        'https://www.facebook.com/rootproducts',
-        'https://www.instagram.com/rootproducts',
-        'https://www.twitter.com/rootproducts',
-      ],
-      contactPoint: {
-        '@type': 'ContactPoint',
-        contactType: 'Customer Service',
-        telephone: '+216 XX XXX XXX',
-        email: 'contact@rootproducts.tn',
-      },
+      logo: `${baseUrl}/images/logo.png`,
     };
   }
 
@@ -236,6 +253,77 @@ Request-rate: 30/60
         },
         'query-input': 'required name=search_term_string',
       },
+    };
+  }
+
+  /**
+   * Générer les meta tags pour un produit
+   */
+  generateProductMetaTags(product: IProduct, baseUrl: string): Record<string, string> {
+    const slug = this.generateSlug(product.name);
+    const productUrl = this.generateProductUrl(product._id.toString(), product.name, baseUrl);
+    
+    return {
+      title: `${product.name} - Root Products`,
+      description: product.description.substring(0, 160) || product.seo?.description || '',
+      keywords: product.seo?.keywords?.join(', ') || '',
+      'og:title': product.name,
+      'og:description': product.description.substring(0, 160),
+      'og:image': product.images[0] || '',
+      'og:url': productUrl,
+      'og:type': 'product',
+      'product:price:amount': product.price?.toString() || '0',
+      'product:price:currency': 'TND',
+    };
+  }
+
+  /**
+   * Obtenir les meta tags pour une collection
+   */
+  getMetaTagsForCollection(collectionName: string, baseUrl: string): Record<string, string> {
+    return {
+      title: `${collectionName} - Root Products`,
+      description: `Découvrez notre collection de ${collectionName.toLowerCase()}. Produits biologiques naturels de Tunisie.`,
+      keywords: `${collectionName}, produits naturels, biologiques, Tunisie`,
+      'og:title': `${collectionName} - Root Products`,
+      'og:url': `${baseUrl}/products?category=${collectionName}`,
+      'og:type': 'website',
+    };
+  }
+
+  /**
+   * Obtenir les métriques de santé SEO
+   */
+  async getSeoHealthMetrics(): Promise<{
+    totalProducts: number;
+    productsWithSeoTags: number;
+    productsWithImages: number;
+    productsWithoutDescription: number;
+    recommendations: string[];
+  }> {
+    const products = await ProductModel.find().lean();
+    
+    const productsWithSeoTags = products.filter(p => p.seo?.title && p.seo?.description).length;
+    const productsWithImages = products.filter(p => p.images && p.images.length > 0).length;
+    const productsWithoutDescription = products.filter(p => !p.description || p.description.length < 50).length;
+    
+    const recommendations: string[] = [];
+    if (productsWithSeoTags < products.length * 0.8) {
+      recommendations.push('Ajoutez des tags SEO à plus de produits (meta title, description)');
+    }
+    if (productsWithImages < products.length * 0.9) {
+      recommendations.push('Ajoutez des images à tous les produits');
+    }
+    if (productsWithoutDescription > 0) {
+      recommendations.push('Améliorez les descriptions des produits (minimum 50 caractères)');
+    }
+
+    return {
+      totalProducts: products.length,
+      productsWithSeoTags,
+      productsWithImages,
+      productsWithoutDescription,
+      recommendations,
     };
   }
 

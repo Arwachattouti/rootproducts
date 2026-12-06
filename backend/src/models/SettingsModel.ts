@@ -28,9 +28,9 @@ const settingsSchema = new Schema<ISettings>({
   // General Settings
   siteName: { type: String, default: 'ROOT history' },
   siteDescription: { type: String, default: 'Mloukhia authentique tunisienne' },
-  contactEmail: { type: String, default: 'contact@rootproducts.tn' },
-  contactPhone: { type: String, default: '+216 71 XXX XXX' },
-  address: { type: String, default: 'Avenue Habib Bourguiba, 1000 Tunis, Tunisie' },
+  contactEmail: { type: String, default: '[À COMPLÉTER]' },
+  contactPhone: { type: String, default: '[À COMPLÉTER]' },
+  address: { type: String, default: '[À COMPLÉTER]' },
 
   // Notifications
   emailNotifications: { type: Boolean, default: true },

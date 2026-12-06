@@ -23,7 +23,7 @@ export class InventoryService {
 
       // Déterminer le type et la sévérité d'alerte
       let alertType: 'low_stock' | 'out_of_stock' | null = null;
-      let severity: 'low' | 'medium' | 'high' | null = null;
+      let severity: 'low' | 'medium' | 'high' = 'medium';
 
       if (currentStock === 0) {
         alertType = 'out_of_stock';
@@ -40,7 +40,7 @@ export class InventoryService {
         product: productId,
         alertType,
         acknowledged: false,
-      });
+      } as any);
 
       if (existingAlert) {
         // Mettre à jour l'alerte existante

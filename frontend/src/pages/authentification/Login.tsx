@@ -128,8 +128,8 @@ const Login: React.FC = () => {
               </div>
 
               <div className="text-xs uppercase tracking-tighter font-bold">
-                <Link to="/forgot-password" title="Fonction bientôt disponible" className="text-[#357A32] hover:underline underline-offset-4 transition-colors">
-                  Oublié ?
+                <Link to="/forgot-password" className="text-[#357A32] hover:underline underline-offset-4 transition-colors">
+                  Mot de passe oublié ?
                 </Link>
               </div>
             </div>

@@ -115,21 +115,26 @@ const About: React.FC = () => {
             <div className="w-full lg:w-5/12 relative mt-8 lg:mt-0 order-2 lg:order-1">
               <div className="relative h-[350px] sm:h-[450px] md:h-[500px] lg:h-[650px] w-full rounded-2xl sm:rounded-[2rem] lg:rounded-[3rem] overflow-hidden shadow-2xl shadow-[#4B2E05]/10 group">
                 <img
-                  src="/images/arbre.jpeg"
-                  alt="Racines profondes d'un arbre centenaire"
+                  src="/images/arbre-1200.webp"
+                  srcSet="/images/arbre-480.webp 480w, /images/arbre-768.webp 768w, /images/arbre-960.webp 960w, /images/arbre-1200.webp 1200w"
+                  sizes="(max-width: 768px) 100vw, 42vw"
+                  width={1200}
+                  height={1600}
+                  loading="lazy"
+                  alt="Arbre aux racines visibles, illustration du lien au terroir"
                   className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-1000 ease-out"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none" />
               </div>
 
-              {/* Badge flottant "Depuis 1986" */}
+              {/* Badge éditorial */}
               <div className="absolute -bottom-6 -right-6 sm:-bottom-8 sm:-right-8 lg:-bottom-10 lg:-right-10 bg-[#4B2E05] text-white p-4 sm:p-6 lg:p-8 rounded-full border-4 sm:border-8 border-white shadow-xl animate-in fade-in zoom-in duration-1000 delay-300">
                 <div className="text-center">
                   <span className="block text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#357A32] mb-1">
-                    Depuis
+                    ROOT
                   </span>
                   <span className="block text-2xl sm:text-3xl lg:text-4xl font-serif italic leading-none">
-                    1986
+                    history
                   </span>
                 </div>
               </div>

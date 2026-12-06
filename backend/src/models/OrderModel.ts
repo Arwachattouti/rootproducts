@@ -37,8 +37,14 @@ export interface IOrder extends Document {
 
     total: number;
     status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
-    paymentMethod: 'cod';
+    paymentMethod: 'cod' | 'paymee';
     paymentStatus: 'pending' | 'collected';
+    paymeeToken?: string;
+    paymeePaymentUrl?: string;
+    paymentResult?: {
+        id?: string;
+        status: 'SUCCESS' | 'FAILED';
+    };
     isPaid: boolean;
     paidAt?: Date;
     trackingNumber?: string;
@@ -84,8 +90,14 @@ const OrderSchema: Schema = new Schema({
     },
     paymentMethod: {
         type: String,
-        enum: ['cod'],
+        enum: ['cod', 'paymee'],
         default: 'cod'
+    },
+    paymeeToken: { type: String, index: true, sparse: true },
+    paymeePaymentUrl: { type: String },
+    paymentResult: {
+        id: { type: String },
+        status: { type: String, enum: ['SUCCESS', 'FAILED'] },
     },
     paymentStatus: {
         type: String,

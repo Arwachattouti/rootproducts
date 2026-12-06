@@ -11,6 +11,7 @@ import Newsletter from '../../components/Newsletter';
 import { useGetProductsQuery } from '../../state/apiService';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 import { Helmet } from 'react-helmet-async';
+import { getSiteUrl } from '../../config/company';
 
 const categories = [
   {
@@ -67,7 +68,8 @@ const Home: React.FC = () => {
         <meta name="description" content="Découvrez ROOT history, votre boutique premium de produits du terroir tunisien : Mloukhia, Huile d'olive, Miels et plus encore." />
         <meta property="og:title" content="ROOT history | L'Excellence du Terroir Tunisien" />
         <meta property="og:description" content="Des produits 100% naturels, authentiques et savoureux, directement de la Tunisie à votre table." />
-        <meta property="og:url" content="https://rootproductsvente.vercel.app/" />
+        <link rel="canonical" href={`${getSiteUrl()}/`} />
+        <meta property="og:url" content={`${getSiteUrl()}/`} />
       </Helmet>
 
 
@@ -78,16 +80,27 @@ const Home: React.FC = () => {
         <div className="relative w-full h-auto aspect-[16/9] md:aspect-[21/9] lg:aspect-[2.5/1] overflow-hidden">
 
           {/* Image avec zoom lent */}
-          <img
-            src="/images/home.jpg"
-            alt="Produits"
+          <picture className="absolute inset-0">
+            <source
+              type="image/webp"
+              srcSet="/images/home-480.webp 480w, /images/home-768.webp 768w, /images/home-960.webp 960w, /images/home-1280.webp 1280w, /images/home-1600.webp 1600w, /images/home-1920.webp 1920w"
+              sizes="100vw"
+            />
+            <img
+            src="/images/home-1920.webp"
+            width={1920}
+            height={930}
+            alt="Sélection de produits du terroir tunisien"
+            ref={(image) => {
+              if (image) image.fetchPriority = 'high';
+            }}
             className={`
               absolute inset-0 w-full h-full object-cover object-center
               transition-transform duration-[8000ms] ease-out
               ${heroLoaded ? 'scale-105' : 'scale-100'}
             `}
-            loading="lazy"
           />
+          </picture>
 
           <div className="absolute inset-0 bg-black/30"></div>
 

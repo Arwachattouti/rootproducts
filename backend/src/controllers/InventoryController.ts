@@ -4,6 +4,7 @@ import { inventoryService } from '../services/InventoryService';
 import { errors } from '../middleware/AsyncHandler';
 import InventoryAlertModel from '../models/InventoryAlertModel';
 import { logger } from '../utils/logger';
+import { getRouteParam } from '../utils/RouteParams';
 
 /**
  * GET /api/v1/inventory/alerts - Récupérer les alertes (admin)
@@ -90,7 +91,7 @@ export const acknowledgeAlert = async (
     throw errors.unauthorized();
   }
 
-  const { id } = req.params;
+  const id = getRouteParam(req, 'id');
   const { notes } = req.body;
 
   const alert = await inventoryService.acknowledgeAlert(
@@ -122,7 +123,7 @@ export const resolveAlert = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<void> => {
-  const { id } = req.params;
+  const id = getRouteParam(req, 'id');
 
   const alert = await inventoryService.resolveAlert(id);
 
@@ -146,7 +147,7 @@ export const setAlertThreshold = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<void> => {
-  const { id } = req.params;
+  const id = getRouteParam(req, 'id');
   const { alertThreshold } = req.body;
 
   if (typeof alertThreshold !== 'number' || alertThreshold < 0) {

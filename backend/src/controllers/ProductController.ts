@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { ZodIssue } from 'zod';
 import { AuthenticatedRequest } from '../middleware/AuthMiddleware';
 import { productService } from '../services/ProductService';
 import { validateProduct } from '../validations/ProductValidation';
@@ -6,6 +7,8 @@ import { validateCreateReview } from '../validations/OrderValidation';
 import { getPaginationParams, formatPaginatedResponse } from '../utils/PaginationHelper';
 import { errors } from '../middleware/AsyncHandler';
 import { logger } from '../utils/logger';
+import { selectRows } from '../db/supabaseRest';
+import { getRouteParam } from '../utils/RouteParams';
 
 /**
  * GET /api/v1/products - Récupérer tous les produits avec pagination
@@ -38,7 +41,7 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
  * GET /api/v1/products/:id - Récupérer un produit par ID
  */
 export const getProductById = async (req: Request, res: Response): Promise<void> => {
-  const { id } = req.params;
+  const id = getRouteParam(req, 'id');
   const product = await productService.getProductById(id);
 
   res.status(200).json({
@@ -54,7 +57,7 @@ export const createProduct = async (req: AuthenticatedRequest, res: Response): P
   // Valider les données
   const validation = validateProduct(req.body);
   if (!validation.success) {
-    const errors_list = validation.error.errors.map(err => ({
+    const errors_list = validation.error.issues.map((err: ZodIssue) => ({
       field: err.path.join('.'),
       message: err.message,
     }));
@@ -79,7 +82,7 @@ export const createProduct = async (req: AuthenticatedRequest, res: Response): P
  * PUT /api/v1/products/:id - Mettre à jour un produit (admin)
  */
 export const updateProduct = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const { id } = req.params;
+  const id = getRouteParam(req, 'id');
 
   // Valider les données (même schéma que création)
   const validation = validateProduct(req.body);
@@ -87,7 +90,7 @@ export const updateProduct = async (req: AuthenticatedRequest, res: Response): P
     res.status(400).json({
       success: false,
       message: 'Données invalides',
-      errors: validation.error.errors,
+      errors: validation.error.issues,
     });
     return;
   }
@@ -105,7 +108,7 @@ export const updateProduct = async (req: AuthenticatedRequest, res: Response): P
  * DELETE /api/v1/products/:id - Supprimer un produit (admin)
  */
 export const deleteProduct = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  const { id } = req.params;
+  const id = getRouteParam(req, 'id');
   const product = await productService.deleteProduct(id);
 
   res.status(200).json({
@@ -126,7 +129,7 @@ export const createProductReview = async (
     throw errors.unauthorized();
   }
 
-  const { id } = req.params;
+  const id = getRouteParam(req, 'id');
 
   // Valider les données
   const validation = validateCreateReview(req.body);
@@ -134,7 +137,7 @@ export const createProductReview = async (
     res.status(400).json({
       success: false,
       message: 'Données d\'avis invalides',
-      errors: validation.error.errors,
+      errors: validation.error.issues,
     });
     return;
   }
@@ -163,31 +166,16 @@ export const updateExistingProducts = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<void> => {
-  logger.warn('Seeding products with default data');
-
-  const defaultUpdateFields = {
-    countInStock: 10,
-    rating: 4.5,
-    reviewCount: 50,
-    weight: '500g',
-    origin: 'Tunisie',
-    benefits: ['Riche en vitamines', '100% Naturel', 'Sans conservateurs'],
-    ingredients: ['Ingrédients non spécifiés (À mettre à jour)'],
-  };
-
-  const result = await ProductModel.updateMany(
-    { $or: [{ rating: { $exists: false } }, { countInStock: 0 }] },
-    { $set: { ...defaultUpdateFields } },
-    { runValidators: false }
-  );
-
+  const products = await selectRows('products', { select: 'id,rating,count_in_stock', limit: 1000 });
+  const incompleteCount = products.filter(product => product.rating === null || product.countInStock === null).length;
+  logger.info('Legacy demo-data endpoint checked products without inventing catalogue facts');
   res.status(200).json({
     success: true,
-    message: `${result.modifiedCount} produits mis à jour`,
-    modifiedCount: result.modifiedCount,
+    message: 'Aucune donnée commerciale fictive ajoutée. Complétez les fiches produit depuis le catalogue.',
+    modifiedCount: 0,
+    incompleteCount,
   });
 };
-
 /**
  * GET /api/v1/products/popular - Récupérer les produits populaires
  */

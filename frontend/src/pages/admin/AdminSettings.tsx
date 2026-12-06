@@ -19,6 +19,7 @@ import {
 import toast from 'react-hot-toast';
 import { useGetSettingsQuery, useUpdateSettingsMutation } from '../../state/apiService';
 import { Settings } from '../../types';
+import { company } from '../../config/company';
 
 declare global {
   interface Window {
@@ -37,9 +38,9 @@ const AdminSettings: React.FC = () => {
     // General Settings
     siteName: 'ROOT history',
     siteDescription: 'Mloukhia authentique tunisienne',
-    contactEmail: 'contact@rootproducts.tn',
-    contactPhone: '+216 71 XXX XXX',
-    address: 'Avenue Habib Bourguiba, 1000 Tunis, Tunisie',
+    contactEmail: company.contactEmail,
+    contactPhone: company.contactPhone,
+    address: company.address,
 
     // Notifications
     emailNotifications: true,

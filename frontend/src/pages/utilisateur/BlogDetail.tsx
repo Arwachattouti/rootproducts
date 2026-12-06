@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGetBlogDetailsQuery } from '../../state/apiService';
+import { Helmet } from 'react-helmet-async';
+import { getSiteUrl } from '../../config/company';
 import { 
   Calendar, 
   User, 
@@ -90,6 +92,27 @@ const BlogDetail: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white pb-16 sm:pb-20 md:pb-24">
+      <Helmet>
+        <title>{blog.title} | ROOT history</title>
+        <meta name="description" content={blog.excerpt?.slice(0, 160)} />
+        <link rel="canonical" href={`${getSiteUrl()}/blog/${blog._id}`} />
+        <meta property="og:type" content="article" />
+        <meta property="og:title" content={`${blog.title} | ROOT history`} />
+        <meta property="og:description" content={blog.excerpt?.slice(0, 160)} />
+        <meta property="og:image" content={blog.image} />
+        <script type="application/ld+json">{JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: blog.title,
+          description: blog.excerpt,
+          image: blog.image,
+          datePublished: blog.date,
+          dateModified: blog.updatedAt || blog.date,
+          author: { '@type': 'Person', name: blog.author },
+          mainEntityOfPage: `${getSiteUrl()}/blog/${blog._id}`,
+          publisher: { '@type': 'Organization', name: 'ROOT history' },
+        })}</script>
+      </Helmet>
       
       {/* ==================== BARRE DE NAVIGATION ==================== */}
       <nav className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-gray-100">

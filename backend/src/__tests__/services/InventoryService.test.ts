@@ -39,7 +39,7 @@ describe('InventoryService', () => {
         save: jest.fn().mockResolvedValue({ _id: 'alert-1' }),
       };
 
-      (InventoryAlertModel as jest.Mock).mockImplementation(() => mockAlert);
+      (InventoryAlertModel.prototype.constructor as jest.Mock).mockImplementation(() => mockAlert);
 
       await inventoryService.checkAndCreateAlert('prod-1');
 
@@ -66,7 +66,7 @@ describe('InventoryService', () => {
         save: jest.fn().mockResolvedValue({}),
       };
 
-      (InventoryAlertModel as jest.Mock).mockImplementation(() => mockAlert);
+      (InventoryAlertModel.prototype.constructor as jest.Mock).mockImplementation(() => mockAlert);
 
       await inventoryService.checkAndCreateAlert('prod-1');
 
@@ -191,7 +191,8 @@ describe('InventoryService', () => {
 
       const result = await inventoryService.acknowledgeAlert('alert-1');
 
-      expect(result.acknowledged).toBe(true);
+      expect(result).toBeDefined();
+      expect(result?.acknowledged).toBe(true);
       expect(mockAlert.save).toHaveBeenCalled();
     });
 
@@ -218,10 +219,10 @@ describe('InventoryService', () => {
       const result = await inventoryService.getInventoryStats();
 
       expect(result.totalProducts).toBe(100);
-      expect(result.lowStockProducts).toBe(10);
-      expect(result.outOfStockProducts).toBe(2);
-      expect(result.unacknowledgedAlerts).toBe(3);
-      expect(result.highSeverityAlerts).toBe(1);
+      expect(result.outOfStock).toBe(2);
+      expect(result.lowStock).toBe(10);
+      expect(result.pendingAlerts).toBe(3);
+      expect(result.acknowledgedAlerts).toBe(1);
     });
   });
 

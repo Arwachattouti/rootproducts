@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import {MapPin, Phone, Mail,Facebook, Instagram, 
 } from 'lucide-react';
 import { FaTiktok } from "react-icons/fa";
+import { company, isCompanyValueComplete } from '../config/company';
 
 const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
@@ -57,7 +58,7 @@ const Footer: React.FC = () => {
                     text-xs sm:text-sm md:text-base lg:text-xl
                   "
                 >
-                  Tunis, Tunisie
+                  {company.address}, {company.country}
                 </span>
               </li>
               <li className="flex items-center group">
@@ -69,15 +70,14 @@ const Footer: React.FC = () => {
                     group-hover:scale-110 transition-transform
                   "
                 />
-                <a
-                  href="#"
+                <span
                   className="
                     font-seasons hover:text-white transition-colors
                     text-xs sm:text-sm md:text-base lg:text-xl
                   "
                 >
-                  +216 XX XXX XXX
-                </a>
+                  {company.contactPhone}
+                </span>
               </li>
               <li className="flex items-center group">
                 <Mail
@@ -89,14 +89,14 @@ const Footer: React.FC = () => {
                   "
                 />
                 <a
-                  href="mailto:contact@joudhoor.tn"
+                  href={isCompanyValueComplete(company.contactEmail) ? `mailto:${company.contactEmail}` : '/contact'}
                   className="
                     font-seasons hover:text-white transition-colors
                     break-all
                     text-[10px] sm:text-sm md:text-base lg:text-xl
                   "
                 >
-                  contact@joudhoor.tn
+                  {company.contactEmail}
                 </a>
               </li>
             </ul>
@@ -120,6 +120,9 @@ const Footer: React.FC = () => {
                 { name: 'Nos produits', path: '/products' },
                 { name: 'Blog/Conseils', path: '/blog' },
                 { name: 'Contact', path: '/contact' },
+                { name: 'Questions fréquentes', path: '/faq' },
+                { name: 'Livraison et retours', path: '/livraison-retours' },
+                { name: 'Plan du site', path: '/plan-du-site' },
               ].map((link) => (
                 <li key={link.path}>
                   <Link
@@ -161,10 +164,10 @@ const Footer: React.FC = () => {
             </p>
             <div className="flex space-x-3 sm:space-x-4">
               {[
-                { icon: <Facebook />, url: '#', color: 'hover:bg-blue-600' },
-                { icon: <Instagram />, url: 'https://www.instagram.com/root_history/', color: 'hover:bg-pink-600' },
-             { icon: < FaTiktok  />, url: '#', color: 'hover:bg-red-600' },
-              ].map((social, idx) => (
+                { icon: <Facebook />, url: company.socialLinks.facebook, color: 'hover:bg-blue-600' },
+                { icon: <Instagram />, url: company.socialLinks.instagram, color: 'hover:bg-pink-600' },
+                { icon: <FaTiktok />, url: company.socialLinks.tiktok, color: 'hover:bg-red-600' },
+              ].filter((social) => social.url && isCompanyValueComplete(social.url)).map((social, idx) => (
                 <a
                   key={idx}
                   href={social.url}
@@ -207,6 +210,7 @@ const Footer: React.FC = () => {
                 { name: 'Mentions légales', path: '/legal' },
                 { name: 'Politique de confidentialité', path: '/privacy' },
                 { name: 'CGV', path: '/terms' },
+                { name: 'Préférences de confidentialité', path: '/privacy/preferences' },
               ].map((link) => (
                 <li key={link.path}>
                   <Link

@@ -20,6 +20,8 @@ export interface IUser extends Document {
     };
     navigationHistory?: { path: string; timestamp: Date }[];
     acquisitionSource?: string;
+    resetPasswordTokenHash?: string;
+    resetPasswordExpiresAt?: Date;
     matchPassword(enteredPassword: string): Promise<boolean>;
 }
 
@@ -46,7 +48,9 @@ const UserSchema: Schema = new Schema({
             timestamp: { type: Date, default: Date.now }
         }
     ],
-    acquisitionSource: { type: String, default: 'Direct' }
+    acquisitionSource: { type: String, default: 'Direct' },
+    resetPasswordTokenHash: { type: String, select: false },
+    resetPasswordExpiresAt: { type: Date, select: false },
 }, {
     timestamps: true 
 });

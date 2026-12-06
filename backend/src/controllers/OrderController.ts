@@ -1,7 +1,5 @@
 import { Response } from 'express';
-import mongoose from 'mongoose';
-import OrderModel from '../models/OrderModel';
-import UserModel from '../models/UserModel';
+import { ZodIssue } from 'zod';
 import { AuthenticatedRequest } from '../middleware/AuthMiddleware';
 import { logger } from '../utils/logger';
 import { orderService } from '../services/OrderService';
@@ -9,278 +7,115 @@ import { errors } from '../middleware/AsyncHandler';
 import { getPaginationParams, formatPaginatedResponse } from '../utils/PaginationHelper';
 import { validateCreateOrder, validateUpdateOrderStatus } from '../validations/OrderValidation';
 import { streamInvoicePDF } from '../utils/invoiceService';
+import { deleteRows, selectOne, selectRows } from '../db/supabaseRest';
+import { getRouteParam } from '../utils/RouteParams';
 
-/**
- * GET /api/v1/orders - Récupérer toutes les commandes (admin)
- * Avec pagination
- */
 export const getAllOrders = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     const { page, limit } = getPaginationParams(req);
-    const { orders, total, pages } = await orderService.getAllOrders(page, limit);
-
-    res.status(200).json(
-        formatPaginatedResponse(orders, total, page, limit)
-    );
+    const { orders, total } = await orderService.getAllOrders(page, limit);
+    res.status(200).json(formatPaginatedResponse(orders, total, page, limit));
 };
 
-/**
- * POST /api/v1/orders - Créer une nouvelle commande
- * Validation complète + transaction atomique
- */
 export const createOrder = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-    if (!req.user) {
-        throw errors.unauthorized('Authentification requise');
-    }
-
-    // Valider les données
+    if (!req.user) throw errors.unauthorized('Authentification requise');
     const validation = validateCreateOrder(req.body);
     if (!validation.success) {
-        const fieldErrors = validation.error.errors.map(err => ({
-            field: err.path.join('.'),
-            message: err.message,
-        }));
-        res.status(400).json({
-            success: false,
-            message: 'Données de commande invalides',
-            errors: fieldErrors,
-        });
+        const fieldErrors = validation.error.issues.map((err: ZodIssue) => ({ field: err.path.join('.'), message: err.message }));
+        res.status(400).json({ success: false, message: 'Données de commande invalides', errors: fieldErrors });
         return;
     }
-
-    const session = await mongoose.startSession();
-    session.startTransaction();
-
     try {
-        const order = await orderService.createOrder(
-            req.user._id.toString(),
-            validation.data,
-            session
-        );
-
-        await session.commitTransaction();
-
-        res.status(201).json({
-            success: true,
-            message: 'Commande créée avec succès',
-            data: order,
-        });
+        const order = await orderService.createOrder(String(req.user._id), validation.data);
+        res.status(201).json({ success: true, message: 'Commande créée avec succès', data: order });
     } catch (error: any) {
-        await session.abortTransaction();
-
         if (error.statusCode) {
-            res.status(error.statusCode).json({
-                success: false,
-                message: error.message,
-                code: error.code,
-            });
-        } else {
-            throw error;
+            res.status(error.statusCode).json({ success: false, message: error.message, code: error.code });
+            return;
         }
-    } finally {
-        session.endSession();
+        throw error;
     }
 };
 
-/**
- * GET /api/v1/orders/myorders - Récupérer ses propres commandes
- * Avec pagination
- */
 export const getUserOrders = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-    if (!req.user) {
-        throw errors.unauthorized();
-    }
-
+    if (!req.user) throw errors.unauthorized();
     const { page, limit } = getPaginationParams(req);
-    const { orders, total, pages } = await orderService.getUserOrders(
-        req.user._id.toString(),
-        page,
-        limit
-    );
-
-    res.status(200).json(
-        formatPaginatedResponse(orders, total, page, limit)
-    );
+    const { orders, total } = await orderService.getUserOrders(String(req.user._id), page, limit);
+    res.status(200).json(formatPaginatedResponse(orders, total, page, limit));
 };
 
-/**
- * GET /api/v1/orders/:id - Récupérer une commande par ID
- * Vérifier que l'utilisateur est propriétaire ou admin
- */
 export const getOrderById = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-    if (!req.user) {
-        throw errors.unauthorized();
-    }
-
-    const { id } = req.params;
-
-    const order = await OrderModel.findById(id).populate('user', 'firstName lastName email');
-
-    if (!order) {
-        throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
-    }
-
-    // Vérifier l'accès: propriétaire ou admin
-    const isOwner = order.user._id.toString() === req.user._id.toString();
-    const isAdmin = req.user.role === 'admin';
-
-    if (!isOwner && !isAdmin) {
-        throw errors.forbidden('Vous n\'avez pas accès à cette commande');
-    }
-
-    res.status(200).json({
-        success: true,
-        data: order,
-    });
+    if (!req.user) throw errors.unauthorized();
+    const id = getRouteParam(req, 'id');
+    const order = await selectOne('orders', { id });
+    if (!order) throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
+    const isOwner = String(order.userId) === String(req.user._id);
+    if (!isOwner && req.user.role !== 'admin') throw errors.forbidden('Vous n’avez pas accès à cette commande');
+    const user = await selectOne('app_users', { id: order.userId }, 'id,first_name,last_name,email,phone');
+    res.status(200).json({ success: true, data: { ...order, user } });
 };
 
-/**
- * PUT /api/v1/orders/:id/status - Mettre à jour le statut (admin)
- */
 export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-    const { id } = req.params;
-
-    // Valider les données
+    const id = getRouteParam(req, 'id');
     const validation = validateUpdateOrderStatus(req.body);
     if (!validation.success) {
-        res.status(400).json({
-            success: false,
-            message: 'Données invalides',
-            errors: validation.error.errors,
-        });
+        res.status(400).json({ success: false, message: 'Données invalides', errors: validation.error.issues });
         return;
     }
-
-    const { status, notes } = validation.data;
-
-    const order = await orderService.updateOrderStatus(id, status, notes);
-
-    res.status(200).json({
-        success: true,
-        message: 'Statut mis à jour',
-        data: order,
-    });
+    const order = await orderService.updateOrderStatus(id, validation.data.status, validation.data.notes);
+    res.status(200).json({ success: true, message: 'Statut mis à jour', data: order });
 };
 
-/**
- * DELETE /api/v1/orders/:id - Supprimer une commande (admin)
- */
 export const deleteOrder = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-    const { id } = req.params;
-
-    const order = await OrderModel.findByIdAndDelete(id);
-
-    if (!order) {
-        throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
-    }
-
+    const id = getRouteParam(req, 'id');
+    const order = await selectOne('orders', { id });
+    if (!order) throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
+    await deleteRows('orders', { id });
     logger.info('Order deleted', { orderId: id });
-
-    res.status(200).json({
-        success: true,
-        message: 'Commande supprimée',
-        data: order,
-    });
+    res.status(200).json({ success: true, message: 'Commande supprimée', data: order });
 };
 
-/**
- * GET /api/v1/orders/stats - Statistiques des commandes (admin)
- */
-export const getAdminStats = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-    const stats = await OrderModel.aggregate([
-        {
-            $group: {
-                _id: null,
-                totalOrders: { $sum: 1 },
-                totalRevenue: { $sum: '$total' },
-                averageOrderValue: { $avg: '$total' },
-                pendingOrders: {
-                    $sum: { $cond: [{ $eq: ['$status', 'pending'] }, 1, 0] },
-                },
-                confirmedOrders: {
-                    $sum: { $cond: [{ $eq: ['$status', 'confirmed'] }, 1, 0] },
-                },
-                shippedOrders: {
-                    $sum: { $cond: [{ $eq: ['$status', 'shipped'] }, 1, 0] },
-                },
-                deliveredOrders: {
-                    $sum: { $cond: [{ $eq: ['$status', 'delivered'] }, 1, 0] },
-                },
-                cancelledOrders: {
-                    $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] },
-                },
-                paidOrders: { $sum: { $cond: [{ $eq: ['$isPaid', true] }, 1, 0] } },
-            },
-        },
-    ]);
-
-    const ordersByStatus = await OrderModel.aggregate([
-        { $group: { _id: '$status', count: { $sum: 1 } } },
-    ]);
-
-    const dailyRevenue = await OrderModel.aggregate([
-        {
-            $group: {
-                _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-                revenue: { $sum: '$total' },
-                orders: { $sum: 1 },
-            },
-        },
-        { $sort: { _id: -1 } },
-        { $limit: 30 },
-    ]);
-
-    res.status(200).json({
-        success: true,
-        data: {
-            overview: stats[0] || {},
-            byStatus: ordersByStatus,
-            dailyRevenue,
-        },
-    });
+export const getAdminStats = async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
+    const orders = await selectRows('orders', { limit: 1000 });
+    const overview = {
+        totalOrders: orders.length,
+        totalRevenue: orders.reduce((sum, order) => sum + Number(order.total || 0), 0),
+        averageOrderValue: orders.length ? orders.reduce((sum, order) => sum + Number(order.total || 0), 0) / orders.length : 0,
+        pendingOrders: orders.filter(order => order.status === 'pending').length,
+        confirmedOrders: orders.filter(order => order.status === 'confirmed').length,
+        shippedOrders: orders.filter(order => order.status === 'shipped').length,
+        deliveredOrders: orders.filter(order => order.status === 'delivered').length,
+        cancelledOrders: orders.filter(order => order.status === 'cancelled').length,
+        paidOrders: orders.filter(order => order.isPaid).length,
+    };
+    const byStatus = Object.entries(orders.reduce((counts: Record<string, number>, order) => {
+        counts[order.status] = (counts[order.status] || 0) + 1;
+        return counts;
+    }, {})).map(([status, count]) => ({ _id: status, count }));
+    const byDate = new Map<string, { revenue: number; orders: number }>();
+    for (const order of orders) {
+        const date = new Date(order.createdAt).toISOString().slice(0, 10);
+        const current = byDate.get(date) || { revenue: 0, orders: 0 };
+        current.revenue += Number(order.total || 0);
+        current.orders += 1;
+        byDate.set(date, current);
+    }
+    const dailyRevenue = [...byDate.entries()].sort(([a], [b]) => b.localeCompare(a)).slice(0, 30)
+        .map(([_id, value]) => ({ _id, ...value }));
+    res.status(200).json({ success: true, data: { overview, byStatus, dailyRevenue } });
 };
 
-/**
- * GET /api/v1/orders/:id/invoice - Télécharger la facture PDF
- */
 export const getOrderInvoice = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-    if (!req.user) {
-        throw errors.unauthorized();
-    }
-
-    const { id } = req.params;
-
-    const order = await OrderModel.findById(id).populate('user');
-
-    if (!order) {
-        throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
-    }
-
-    // Vérifier l'accès
-    const isOwner = order.user._id.toString() === req.user._id.toString();
-    const isAdmin = req.user.role === 'admin';
-
-    if (!isOwner && !isAdmin) {
-        throw errors.forbidden('Accès refusé');
-    }
-
-    if (!order.invoiceNumber) {
-        throw errors.badRequest(
-            'Aucune facture générée pour cette commande',
-            'NO_INVOICE'
-        );
-    }
-
-    // Récupérer et servir le PDF
+    if (!req.user) throw errors.unauthorized();
+    const id = getRouteParam(req, 'id');
+    const order = await selectOne('orders', { id });
+    if (!order) throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
+    const isOwner = String(order.userId) === String(req.user._id);
+    if (!isOwner && req.user.role !== 'admin') throw errors.forbidden('Accès refusé');
+    if (!order.invoiceNumber) throw errors.badRequest('Aucune facture générée pour cette commande', 'NO_INVOICE');
     const pdfStream = streamInvoicePDF(order.invoiceNumber);
-
-    if (!pdfStream) {
-        throw errors.notFound('Fichier de facture non trouvé', 'INVOICE_FILE_NOT_FOUND');
-    }
-
+    if (!pdfStream) throw errors.notFound('Fichier de facture non trouvé', 'INVOICE_FILE_NOT_FOUND');
     logger.info('Invoice downloaded', { orderId: id, invoiceNumber: order.invoiceNumber });
-
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${order.invoiceNumber}.pdf"`);
-
+    res.setHeader('Content-Disposition', 'attachment; filename="' + order.invoiceNumber + '.pdf"');
     pdfStream.pipe(res);
 };

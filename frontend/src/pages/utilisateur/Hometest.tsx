@@ -1,4 +1,4 @@
-// frontend/src/pages/Home.tsx
+﻿// frontend/src/pages/Home.tsx
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -24,7 +24,7 @@ const categories = [
   {
     id: 'epices',
     value: ['condiments', 'sauce', 'poudre' ],
-    label: 'Épices & condiments',
+    label: 'Ã‰pices & condiments',
     image: 'https://res.cloudinary.com/dxk2lvcjy/image/upload/v1773346464/1773321348111-019ce22f-ecd1-7213-afe7-dfb8db459960_t9hqds.png',
   }
   
@@ -41,24 +41,24 @@ const Home: React.FC = () => {
   return (
     <div className="min-h-screen bg-white">
 
-      {/* ═══════════════════════════════════════
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
           1. HERO SECTION
-      ═══════════════════════════════════════ */}
+      â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
          <section className="relative w-full bg-[#f4f1ea]">
              {/* Conteneur principal qui respecte les proportions de l'image */}
              <div className="relative w-full h-auto aspect-[16/9] md:aspect-[21/9] lg:aspect-[2.5/1] overflow-hidden">
      
-               {/* L'image : occupe tout l'espace sans être déformée */}
+               {/* L'image : occupe tout l'espace sans Ãªtre dÃ©formÃ©e */}
                <img
-                 src="/images/home.jpg"
+                 src="/images/home-1920.webp"`n                 srcSet="/images/home-480.webp 480w, /images/home-768.webp 768w, /images/home-960.webp 960w, /images/home-1280.webp 1280w, /images/home-1600.webp 1600w, /images/home-1920.webp 1920w"`n                 sizes="100vw"`n                 width={1920}`n                 height={930}`n                 fetchPriority="high"
                  alt="Produits"
                  className="absolute inset-0 w-full h-full object-cover object-center"
                />
      
-               {/* Overlay : dégradé subtil pour la lisibilité, sans masquer le bas de l'image */}
+               {/* Overlay : dÃ©gradÃ© subtil pour la lisibilitÃ©, sans masquer le bas de l'image */}
                <div className="absolute inset-0 bg-black/30"></div>
      
-               {/* Contenu textuel centré verticalement sur l'image */}
+               {/* Contenu textuel centrÃ© verticalement sur l'image */}
                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center px-6">
                  <div className="animate-in fade-in slide-in-from-top-6 duration-1000 max-w-sm sm:max-w-4xl">
      
@@ -69,9 +69,9 @@ const Home: React.FC = () => {
                      </span>
                    </div>
      
-                   {/* Titre : réduction à text-xl sur mobile pour libérer l'espace visuel */}
+                   {/* Titre : rÃ©duction Ã  text-xl sur mobile pour libÃ©rer l'espace visuel */}
                    <h1 className="text-2xl sm:text-4xl md:text-6xl lg:text-7xl font-seasons text-white leading-tight mb-2 md:mb-6 drop-shadow-lg">
-                     L’excellence de la <br />
+                     Lâ€™excellence de la <br />
                      <span className="text-[#F5F2EA] font-seasons">tradition tunisienne</span>
                    </h1>
      
@@ -86,7 +86,7 @@ const Home: React.FC = () => {
                        to="/products"
                        className="bg-[#4B2E05] font-seasons hover:bg-[#5E2F00] text-white px-5 py-2 md:px-10 md:py-3 rounded-lg md:rounded-xl font-bold text-[11px] md:text-lg shadow-xl transition-all active:scale-95"
                      >
-                       Découvrir nos produits
+                       DÃ©couvrir nos produits
                      </Link>
                    </div>
                  </div>
@@ -94,9 +94,9 @@ const Home: React.FC = () => {
              </div>
            </section>
 
-      {/* ═══════════════════════════════════════
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
           2. NOS PRODUITS (Saison)
-      ═══════════════════════════════════════ */}
+      â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <section className="py-8 sm:py-12 md:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
 
@@ -132,9 +132,9 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════
-          3. PRODUITS ÉQUITABLES
-      ═══════════════════════════════════════
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+          3. PRODUITS Ã‰QUITABLES
+      â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
       <section className="py-8 sm:py-12 md:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
 
@@ -145,7 +145,7 @@ const Home: React.FC = () => {
               mb-4 sm:mb-6
             "
           >
-            Produits équitables
+            Produits Ã©quitables
           </h2>
 
           <FeaturedProductsCarousel
@@ -177,7 +177,7 @@ const Home: React.FC = () => {
         {/* Title */}
         <div className="text-center mb-12 md:mb-16">
           <h2 className="font-seasons text-3xl md:text-4xl lg:text-5xl text-[#4B2E05]">
-            Nos Catégories de Produits
+            Nos CatÃ©gories de Produits
           </h2>
           
         </div>
@@ -252,9 +252,9 @@ const Home: React.FC = () => {
       </div>
     </section>
 
-      {/* ═══════════════════════════════════════
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
           4. NOTRE HISTOIRE
-      ═══════════════════════════════════════ */}
+      â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
 
       <section className="py-10 sm:py-16 md:py-24 bg-white border-t border-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -280,7 +280,7 @@ const Home: React.FC = () => {
                   text-[9px] sm:text-[10px] md:text-xs
                 "
               >
-                Héritage Tunisien depuis 1986
+                HÃ©ritage Tunisien depuis 1986
               </p>
             </div>
 
@@ -291,22 +291,22 @@ const Home: React.FC = () => {
                 <span className="text-[#4B2E05] font-semibold">
                   ROOT history
                 </span>{' '}
-                est un concept lancé en{' '}
-                <span className="text-[#357A32]">1986</span>, visant à
-                valoriser les produits de terroir tunisiens et à
-                préserver les traditions locales. La marque met en
-                lumière le savoir-faire des producteurs artisans et des
-                petits agriculteurs, en leur offrant visibilité et
-                soutien pour développer une production de qualité.
+                est un concept lancÃ© en{' '}
+                <span className="text-[#357A32]">1986</span>, visant Ã 
+                valoriser les produits de terroir tunisiens et Ã 
+                prÃ©server les traditions locales. La marque met en
+                lumiÃ¨re le savoir-faire des producteurs artisans et des
+                petits agriculteurs, en leur offrant visibilitÃ© et
+                soutien pour dÃ©velopper une production de qualitÃ©.
               </p>
 
               <p className="font-seasons text-sm sm:text-base md:text-xl lg:text-2xl leading-relaxed">
-                ROOT history s'engage à promouvoir une agriculture
+                ROOT history s'engage Ã  promouvoir une agriculture
                 durable et responsable, tout en favorisant une
-                alimentation saine et authentique. À travers ses
-                initiatives, la marque contribue à la richesse
-                gastronomique de la Tunisie et de la région
-                méditerranéenne.
+                alimentation saine et authentique. Ã€ travers ses
+                initiatives, la marque contribue Ã  la richesse
+                gastronomique de la Tunisie et de la rÃ©gion
+                mÃ©diterranÃ©enne.
               </p>
 
               {/* Citation */}
@@ -331,9 +331,9 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
           5. NOS VALEURS
-      ═══════════════════════════════════════ */}
+      â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <section className="py-10 sm:py-16 md:py-24 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
@@ -357,7 +357,7 @@ const Home: React.FC = () => {
               lg:grid-cols-4
             "
           >
-            {/* Qualité */}
+            {/* QualitÃ© */}
             <div
               className="
                 text-center p-4 sm:p-6
@@ -379,7 +379,7 @@ const Home: React.FC = () => {
                   mb-1 sm:mb-2
                 "
               >
-                Qualité
+                QualitÃ©
               </h3>
               <p
                 className="
@@ -389,11 +389,11 @@ const Home: React.FC = () => {
                 "
               >
                 Soutenir les petits agriculteurs pour offrir des
-                produits sains et de haute qualité.
+                produits sains et de haute qualitÃ©.
               </p>
             </div>
 
-            {/* Durabilité */}
+            {/* DurabilitÃ© */}
             <div
               className="
                 text-center p-4 sm:p-6
@@ -415,7 +415,7 @@ const Home: React.FC = () => {
                   mb-1 sm:mb-2
                 "
               >
-                Durabilité
+                DurabilitÃ©
               </h3>
               <p
                 className="
@@ -425,11 +425,11 @@ const Home: React.FC = () => {
                 "
               >
                 Une agriculture respectueuse pour un impact positif sur
-                les générations futures.
+                les gÃ©nÃ©rations futures.
               </p>
             </div>
 
-            {/* Solidarité */}
+            {/* SolidaritÃ© */}
             <div
               className="
                 text-center p-4 sm:p-6
@@ -451,7 +451,7 @@ const Home: React.FC = () => {
                   mb-1 sm:mb-2
                 "
               >
-                Solidarité
+                SolidaritÃ©
               </h3>
               <p
                 className="
@@ -461,7 +461,7 @@ const Home: React.FC = () => {
                 "
               >
                 Valoriser le travail local et contribuer au
-                développement du terroir tunisien.
+                dÃ©veloppement du terroir tunisien.
               </p>
             </div>
 
@@ -496,7 +496,7 @@ const Home: React.FC = () => {
                   text-gray-600
                 "
               >
-                Un processus clair et responsable de la terre jusqu'à
+                Un processus clair et responsable de la terre jusqu'Ã 
                 votre table.
               </p>
             </div>
@@ -504,9 +504,9 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════
-          6. TÉMOIGNAGES
-      ═══════════════════════════════════════ */}
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+          6. TÃ‰MOIGNAGES
+      â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <section className="py-8 sm:py-16 md:py-24 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
@@ -526,7 +526,7 @@ const Home: React.FC = () => {
               grid-cols-1 md:grid-cols-3
             "
           >
-            {/* Témoignage 1 */}
+            {/* TÃ©moignage 1 */}
             <div className="bg-white p-5 sm:p-6 md:p-8 rounded-xl shadow-lg">
               <div className="flex items-center mb-3 sm:mb-4">
                 <div className="flex text-yellow-500">
@@ -547,12 +547,12 @@ const Home: React.FC = () => {
                 </div>
               </div>
               <p className="font-seasons text-xs sm:text-sm md:text-base lg:text-xl text-gray-700">
-                "La meilleure mloukhia que j'ai goûtée depuis longtemps !
-                Le goût est authentique et la qualité irréprochable."
+                "La meilleure mloukhia que j'ai goÃ»tÃ©e depuis longtemps !
+                Le goÃ»t est authentique et la qualitÃ© irrÃ©prochable."
               </p>
             </div>
 
-            {/* Témoignage 2 */}
+            {/* TÃ©moignage 2 */}
             <div className="bg-white p-5 sm:p-6 md:p-8 rounded-xl shadow-lg">
               <div className="flex items-center mb-3 sm:mb-4">
                 <div className="flex text-yellow-500">
@@ -574,12 +574,12 @@ const Home: React.FC = () => {
                 </div>
               </div>
               <p className="font-seasons text-xs sm:text-sm md:text-base lg:text-xl text-gray-700">
-                "Livraison rapide et emballage soigné. J'ai commandé le
-                coffret découverte, excellent rapport qualité-prix."
+                "Livraison rapide et emballage soignÃ©. J'ai commandÃ© le
+                coffret dÃ©couverte, excellent rapport qualitÃ©-prix."
               </p>
             </div>
 
-            {/* Témoignage 3 */}
+            {/* TÃ©moignage 3 */}
             <div className="bg-white p-5 sm:p-6 md:p-8 rounded-xl shadow-lg">
               <div className="flex items-center mb-3 sm:mb-4">
                 <div className="flex text-yellow-500">
@@ -600,7 +600,7 @@ const Home: React.FC = () => {
                 </div>
               </div>
               <p className="font-seasons text-xs sm:text-sm md:text-base lg:text-xl text-gray-700">
-                "Mes enfants adorent ! Enfin une mloukhia de qualité
+                "Mes enfants adorent ! Enfin une mloukhia de qualitÃ©
                 premium accessible."
               </p>
             </div>
@@ -612,3 +612,4 @@ const Home: React.FC = () => {
 };
 
 export default Home;
+

@@ -244,7 +244,7 @@ describe('E2E: Complete Order Checkout Flow', () => {
         }),
       };
 
-      (OrderModel as jest.Mock).mockImplementation(() => mockOrder);
+      (OrderModel.prototype.constructor as jest.Mock).mockImplementation(() => mockOrder);
 
       const response = await request(app)
         .post('/api/orders')
@@ -422,7 +422,7 @@ describe('E2E: Complete Order Checkout Flow', () => {
         }),
       };
 
-      (OrderModel as jest.Mock).mockImplementation(() => mockOrder);
+      (OrderModel.prototype.constructor as jest.Mock).mockImplementation(() => mockOrder);
 
       const orderRes = await request(app)
         .post('/api/orders')

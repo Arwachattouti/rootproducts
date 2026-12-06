@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { useGetBlogsQuery } from '../../state/apiService';
 import { BlogPost } from '../../types';
+import { Helmet } from 'react-helmet-async';
+import { getSiteUrl } from '../../config/company';
 
 const FeaturedPost: React.FC<{ post: BlogPost }> = ({ post }) => (
   <div className="group relative bg-white rounded-2xl sm:rounded-[2rem] border border-gray-100 overflow-hidden transition-all duration-500 hover:shadow-[0_30px_60px_rgba(0,0,0,0.05)] mb-8 sm:mb-12 md:mb-20">
@@ -108,6 +110,11 @@ const Blog: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white">
+      <Helmet>
+        <title>Journal et conseils | ROOT history</title>
+        <meta name="description" content="Conseils et articles autour des produits tunisiens, des producteurs locaux et du terroir." />
+        <link rel="canonical" href={`${getSiteUrl()}/blog`} />
+      </Helmet>
       {/* Header */}
       <section className="py-8 sm:py-12 md:py-20 bg-gray-50 border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">

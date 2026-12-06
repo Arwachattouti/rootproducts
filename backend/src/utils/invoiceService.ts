@@ -102,11 +102,11 @@ export const streamInvoicePDF = (invoiceNumber: string): Readable | null => {
  */
 const drawInvoiceContent = (doc: PDFKit.PDFDocument, invoiceData: InvoiceData): void => {
   const company = {
-    name: 'Root Products',
-    address: 'Tunisia',
-    phone: '+216 XX XXX XXX',
-    email: 'contact@rootproducts.tn',
-    website: 'www.rootproducts.tn',
+    name: process.env.COMPANY_LEGAL_NAME || 'ROOT history',
+    address: process.env.COMPANY_ADDRESS || '[À COMPLÉTER]',
+    phone: process.env.COMPANY_PHONE || '[À COMPLÉTER]',
+    email: process.env.COMPANY_EMAIL || '[À COMPLÉTER]',
+    website: process.env.FRONTEND_URL || '[À COMPLÉTER]',
   };
 
   const pageWidth = doc.page.width;

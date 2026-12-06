@@ -7,11 +7,19 @@ import withAutoTranslation from './hocs/withAutoTranslation';
 import AppRoutes from './routes/AppRouter';
 import { BrowserRouter } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary';
+import { ConsentProvider } from './context/consentContext';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
+import { useGoogleAnalytics } from './hooks/useGoogleAnalytics';
 
 // On applique le HOC de traduction au composant de routage
 const TranslatedAppRoutes = withAutoTranslation(AppRoutes);
 
 function App() {
+  const Analytics = () => {
+    useGoogleAnalytics();
+    return null;
+  };
+
   return (
     <HelmetProvider>
       <Helmet>
@@ -45,11 +53,15 @@ function App() {
             }}
           />
 
-          <BrowserRouter>
-            <ErrorBoundary>
-              <TranslatedAppRoutes />
-            </ErrorBoundary>
-          </BrowserRouter>
+          <ConsentProvider>
+            <Analytics />
+            <BrowserRouter>
+              <ErrorBoundary>
+                <TranslatedAppRoutes />
+                <CookieConsentBanner />
+              </ErrorBoundary>
+            </BrowserRouter>
+          </ConsentProvider>
         </TranslationProvider>
       </Provider>
     </HelmetProvider>

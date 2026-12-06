@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { ZodSchema, ZodError } from 'zod';
+import { ZodSchema, ZodError, ZodIssue } from 'zod';
 import { logger } from '../utils/logger';
 
 /**
@@ -16,10 +16,10 @@ export const validateBody = (schema: ZodSchema) => {
     const validation = schema.safeParse(req.body);
 
     if (!validation.success) {
-      const errors = validation.error.errors.map(err => ({
+      const errors = validation.error.issues.map((err: ZodIssue) => ({
         path: err.path.join('.'),
         message: err.message,
-        code: err.code,
+        code: (err as any).code,
       }));
 
       logger.warn('Validation error in request body', {
@@ -54,7 +54,7 @@ export const validateQuery = (schema: ZodSchema) => {
     const validation = schema.safeParse(req.query);
 
     if (!validation.success) {
-      const errors = validation.error.errors.map(err => ({
+      const errors = validation.error.issues.map((err: ZodIssue) => ({
         path: err.path.join('.'),
         message: err.message,
       }));
@@ -80,7 +80,7 @@ export const validateParams = (schema: ZodSchema) => {
     const validation = schema.safeParse(req.params);
 
     if (!validation.success) {
-      const errors = validation.error.errors.map(err => ({
+      const errors = validation.error.issues.map((err: ZodIssue) => ({
         path: err.path.join('.'),
         message: err.message,
       }));
@@ -109,14 +109,14 @@ export const validateParams = (schema: ZodSchema) => {
 export const validate = async (schema: ZodSchema, data: unknown) => {
   const validation = schema.safeParse(data);
 
-  if (!validation.success) {
+    if (!validation.success) {
     return {
       data: null,
       error: {
         success: false,
         message: 'Données invalides',
         code: 'VALIDATION_ERROR',
-        errors: validation.error.errors.map(err => ({
+        errors: validation.error.issues.map((err: ZodIssue) => ({
           path: err.path.join('.'),
           message: err.message,
         })),

@@ -1,102 +1,159 @@
-import { Response } from 'express';
+﻿import crypto from 'crypto';
 import axios from 'axios';
+import { Response } from 'express';
+import { Types } from 'mongoose';
 import { AuthenticatedRequest } from '../middleware/AuthMiddleware';
 import OrderModel from '../models/OrderModel';
+import { getPaymeeConfig } from '../config/payment';
 
-const PAYMEE_API_V1 = 'https://sandbox.paymee.tn/api/v1/payments/create';
-const PAYMEE_CHECK_V1 = 'https://sandbox.paymee.tn/api/v1/payments';
-const PAYMEE_TOKEN = '46470262c1efba146dac8b55826f3255bb06d80b';
-const VENDOR_ID = 4193;
+interface PaymeeCreateResponse {
+  status?: boolean;
+  data?: {
+    token?: string;
+    order_id?: string | number;
+    payment_url?: string;
+  };
+}
 
-/**
- * Créer un paiement Paymee (Step 1)
- */
-export const createPaymeePayment = async (req: AuthenticatedRequest, res: Response) => {
-    const { amount, first_name, last_name, email, phone, orderId } = req.body;
+interface PaymeeWebhook {
+  token?: string;
+  check_sum?: string;
+  payment_status?: boolean;
+  order_id?: string | number;
+  amount?: number | string;
+  transaction_id?: string | number;
+}
 
-    try {
-        const payload = {
-            vendor: 4193, // Ton VENDOR_ID en nombre
-            amount: Number(amount), // Doit être un nombre
-            note: `Commande #${orderId}`,
-            first_name: first_name || "Client",
-            last_name: last_name || "Client",
-            email: email || "test@paymee.tn",
-            phone: phone || "22111333", // Doit avoir 8 chiffres
-            return_url: `http://localhost:5173/order-success?orderId=${orderId}`,
-            cancel_url: `http://localhost:5173/checkout`
-        };
+const toCents = (value: number): number => Math.round(value * 100);
 
-        const response = await axios.post('https://sandbox.paymee.tn/api/v1/payments/create', payload, {
-            headers: {
-                'Authorization': `Token 46470262c1efba146dac8b55826f3255bb06d80b`,
-                'Content-Type': 'application/json'
-            }
-        });
-
-        // TRÈS IMPORTANT : Vérifie la structure de réponse de Paymee
-        if (response.data && response.data.status === true) {
-            return res.status(200).json(response.data); // Renvoie tout l'objet {status, data: {token, payment_url}}
-        } else {
-            console.error("Paymee a dit non :", response.data);
-            return res.status(400).json({ status: false, message: response.data.message });
-        }
-    } catch (error: any) {
-        console.error("Erreur API Paymee détaillée :", error.response?.data || error.message);
-        return res.status(500).json({ status: false, message: "Erreur technique" });
-    }
+const secureEqualHex = (left: string, right: string): boolean => {
+  if (!/^[a-f0-9]{32}$/i.test(left) || !/^[a-f0-9]{32}$/i.test(right)) return false;
+  return crypto.timingSafeEqual(Buffer.from(left, 'hex'), Buffer.from(right, 'hex'));
 };
 
-/**
- * Vérifier le statut du paiement (Step 3)
- */
-export const verifyPaymeePayment = async (req: AuthenticatedRequest, res: Response) => {
-    const { token } = req.params; // Token reçu dans l'URL de retour
-    const { orderId } = req.query; // ID de commande passé en query string
+/** Crée un lien Paymee depuis une commande déjà persistée et ses données serveur. */
+export const createPaymeePayment = async (req: AuthenticatedRequest, res: Response) => {
+  const config = getPaymeeConfig();
+  if (!config) {
+    return res.status(503).json({ success: false, message: 'Le paiement en ligne est momentanément indisponible.' });
+  }
 
-    try {
-        // URL de vérification format : .../api/v1/payments/{TOKEN}/check
-        const verifyUrl = `${PAYMEE_CHECK_V1}/${token}/check`;
-        
-        const response = await axios.get(verifyUrl, {
-            headers: {
-                'Authorization': `Token ${PAYMEE_TOKEN}`,
-                'Content-Type': 'application/json'
-            }
-        });
+  const orderId = typeof req.body?.orderId === 'string' ? req.body.orderId : '';
+  if (!Types.ObjectId.isValid(orderId) || !req.user?._id) {
+    return res.status(400).json({ success: false, message: 'Commande invalide.' });
+  }
 
-        const paymentData = response.data.data;
+  const order = await OrderModel.findOne({ _id: orderId, user: req.user._id } as any);
+  if (!order) return res.status(404).json({ success: false, message: 'Commande introuvable.' });
+  if (order.isPaid) return res.status(409).json({ success: false, message: 'Cette commande est déjà réglée.' });
+  if (order.status !== 'pending' || !Number.isFinite(order.total) || order.total <= 0) {
+    return res.status(409).json({ success: false, message: 'Cette commande ne peut pas être payée.' });
+  }
 
-        // Vérification du flag payment_status (équivalent PHP : $query['data']['payment_status'])
-        if (response.data.status === true && paymentData.payment_status === true) {
-            
-            // Mise à jour de la commande dans la base de données
-            await OrderModel.findByIdAndUpdate(orderId, {
-                isPaid: true,
-                paidAt: new Date(),
-                status: 'confirmed',
-                paymentResult: {
-                    id: paymentData.payment_id,
-                    status: 'SUCCESS',
-                    token: token
-                }
-            });
+  if (order.paymeeToken && order.paymeePaymentUrl) {
+    return res.status(200).json({ success: true, paymentUrl: order.paymeePaymentUrl, status: 'pending' });
+  }
 
-            return res.status(200).json({ 
-                success: true, 
-                message: "Paiement validé avec succès" 
-            });
-        } else {
-            return res.status(400).json({ 
-                success: false, 
-                message: "Le paiement n'est pas encore validé ou a échoué" 
-            });
-        }
+  const customer = req.user;
+  const payload = {
+    amount: Number(order.total.toFixed(2)),
+    note: `Commande #${order._id}`,
+    first_name: customer.firstName,
+    last_name: customer.lastName,
+    email: customer.email,
+    phone: customer.phone || '',
+    return_url: `${config.frontendUrl}/order-success?orderId=${order._id}`,
+    cancel_url: `${config.frontendUrl}/paiement?orderId=${order._id}&payment=cancelled`,
+    webhook_url: `${config.publicApiUrl}/api/payments/paymee/webhook`,
+    order_id: order._id.toString(),
+  };
 
-    } catch (error: any) {
-        console.error('Erreur Vérification Paymee:', error.response?.data || error.message);
-        return res.status(500).json({ 
-            message: "Erreur technique lors de la vérification du paiement" 
-        });
+  try {
+    const response = await axios.post<PaymeeCreateResponse>(`${config.baseUrl}/payments/create`, payload, {
+      headers: { Authorization: `Token ${config.token}`, 'Content-Type': 'application/json' },
+      timeout: 10000,
+    });
+    const providerData = response.data?.data;
+    const paymentUrl = providerData?.payment_url;
+    const providerToken = providerData?.token;
+    const paymentHost = paymentUrl ? new URL(paymentUrl).hostname : '';
+    const allowedHost = config.mode === 'sandbox' ? 'sandbox.paymee.tn' : 'app.paymee.tn';
+
+    if (
+      response.data?.status !== true ||
+      !providerToken ||
+      providerData?.order_id?.toString() !== order._id.toString() ||
+      !paymentUrl ||
+      !paymentUrl.startsWith('https://') ||
+      paymentHost !== allowedHost
+    ) {
+      return res.status(502).json({ success: false, message: 'Le prestataire n’a pas créé un paiement valide.' });
     }
+
+    order.paymentMethod = 'paymee';
+    order.paymeeToken = providerToken;
+    order.paymeePaymentUrl = paymentUrl;
+    await order.save();
+
+    return res.status(200).json({ success: true, paymentUrl, status: 'pending' });
+  } catch {
+    return res.status(502).json({ success: false, message: 'Impossible de créer le paiement pour le moment.' });
+  }
+};
+
+/** Réception idempotente du webhook Paymee, authentifié par son checksum documenté. */
+export const receivePaymeeWebhook = async (req: AuthenticatedRequest, res: Response) => {
+  const config = getPaymeeConfig();
+  const event = req.body as PaymeeWebhook;
+  if (!config || !event?.token || typeof event.payment_status !== 'boolean' || !event.check_sum) {
+    return res.status(400).json({ success: false });
+  }
+
+  const expectedChecksum = crypto
+    .createHash('md5')
+    .update(`${event.token}${event.payment_status ? '1' : '0'}${config.token}`)
+    .digest('hex');
+  if (!secureEqualHex(event.check_sum, expectedChecksum)) {
+    return res.status(401).json({ success: false });
+  }
+
+  const order = await OrderModel.findOne({ _id: event.order_id, paymeeToken: event.token } as any);
+  if (!order || order.paymentMethod !== 'paymee') return res.status(404).json({ success: false });
+  if (toCents(Number(event.amount)) !== toCents(order.total)) {
+    return res.status(409).json({ success: false, message: 'Montant de paiement incohérent.' });
+  }
+  if (!event.payment_status) return res.status(200).json({ success: true, status: 'failed' });
+  if (order.isPaid) return res.status(200).json({ success: true, status: 'paid' });
+  if (order.status !== 'pending') return res.status(409).json({ success: false });
+
+  const updated = await OrderModel.findOneAndUpdate(
+    { _id: order._id, paymeeToken: event.token, isPaid: false, status: 'pending' } as any,
+    {
+      $set: {
+        isPaid: true,
+        paidAt: new Date(),
+        paymentStatus: 'collected',
+        status: 'confirmed',
+        paymentResult: { id: event.transaction_id?.toString(), status: 'SUCCESS' },
+      },
+    },
+    { new: true }
+  );
+
+  if (!updated) {
+    const latest = await OrderModel.findById(order._id);
+    if (latest?.isPaid && latest.paymeeToken === event.token) {
+      return res.status(200).json({ success: true, status: 'paid' });
+    }
+    return res.status(409).json({ success: false });
+  }
+  return res.status(200).json({ success: true, status: 'paid' });
+};
+
+/** La redirection navigateur ne confirme jamais à elle seule un paiement. */
+export const verifyPaymeePayment = async (req: AuthenticatedRequest, res: Response) => {
+  const token = typeof req.params.token === 'string' ? req.params.token : '';
+  const order = await OrderModel.findOne({ paymeeToken: token, user: req.user?._id } as any);
+  if (!order) return res.status(404).json({ success: false, status: 'unknown' });
+  return res.status(200).json({ success: true, status: order.isPaid ? 'paid' : 'pending', orderId: order._id });
 };

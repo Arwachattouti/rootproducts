@@ -49,6 +49,13 @@ const createStore = () => {
 const memoryStore = createStore();
 setInterval(() => memoryStore.cleanup(), 60 * 60 * 1000);
 
+// Helper pour extraire une IP fiable sans référencer `req.ip` (évite l'erreur ERR_ERL_KEY_GEN_IPV6)
+const getRequestIp = (req: Request) => {
+  const forwarded = (req.headers['x-forwarded-for'] as string) || (req.headers['x-real-ip'] as string);
+  if (forwarded) return forwarded.split(',')[0].trim();
+  return req.socket?.remoteAddress || (req as any).connection?.remoteAddress || 'unknown';
+};
+
 // ============================================
 // RATE LIMITERS - À appliquer sur les routes
 // ============================================
@@ -71,15 +78,16 @@ export const loginLimiter = rateLimit({
   keyGenerator: (req: Request) => {
     // Limiter par IP + email pour éviter les faux positifs
     const email = req.body?.email || '';
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const ip = getRequestIp(req);
     return `login:${ip}:${email}`;
   },
-  onLimitReached: (req: Request, res: Response) => {
+  handler: (req: Request, res: Response) => {
     logger.warn('Login rate limit reached', {
       ip: req.ip,
       email: req.body?.email,
       timestamp: new Date(),
     });
+    res.status(429).send('Trop de tentatives de connexion. Réessayez dans 15 minutes.');
   },
 });
 
@@ -95,7 +103,7 @@ export const registerLimiter = rateLimit({
   standardHeaders: true,
   skipSuccessfulRequests: true, // Ne pas compter les inscriptions réussies
   keyGenerator: (req: Request) => {
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const ip = getRequestIp(req);
     return `register:${ip}`;
   },
 });
@@ -111,7 +119,8 @@ export const forgotPasswordLimiter = rateLimit({
   statusCode: 429,
   keyGenerator: (req: Request) => {
     const email = req.body?.email || '';
-    return `forgot:${email}`;
+    const ip = getRequestIp(req);
+    return `forgot:${ip}:${email}`;
   },
 });
 
@@ -127,7 +136,7 @@ export const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req: Request) => {
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const ip = getRequestIp(req);
     return `api:${ip}`;
   },
 });
@@ -142,7 +151,7 @@ export const sensitiveOperationLimiter = rateLimit({
   message: 'Trop de tentatives. Veuillez réessayer dans 1 heure.',
   statusCode: 429,
   keyGenerator: (req: Request) => {
-    const userId = (req as any).user?._id || req.ip || 'unknown';
+    const userId = (req as any).user?._id || getRequestIp(req) || 'unknown';
     return `sensitive:${userId}`;
   },
 });
@@ -158,7 +167,7 @@ export const searchLimiter = rateLimit({
   statusCode: 429,
   skipSuccessfulRequests: false,
   keyGenerator: (req: Request) => {
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const ip = getRequestIp(req);
     return `search:${ip}`;
   },
 });
@@ -173,7 +182,7 @@ export const createAdminLimiter = (action: string, max: number = 30) => {
     message: `Trop de ${action}. Réessayez plus tard.`,
     statusCode: 429,
     keyGenerator: (req: Request) => {
-      const adminId = (req as any).user?._id || req.ip || 'unknown';
+      const adminId = (req as any).user?._id || getRequestIp(req) || 'unknown';
       return `admin:${action}:${adminId}`;
     },
   });

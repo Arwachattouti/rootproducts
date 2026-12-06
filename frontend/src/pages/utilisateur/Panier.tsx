@@ -15,10 +15,13 @@ import {
   useUpdateCartMutation,
   useRemoveFromCartMutation,
 } from '../../state/apiService';
+import { useSelector } from 'react-redux';
+import { selectUser } from '../../state/slices/userSlice';
 
 const Cart: React.FC = () => {
   const navigate = useNavigate();
-  const { data: cart, isLoading } = useGetCartQuery();
+  const { isAuthenticated } = useSelector(selectUser);
+  const { data: cart, isLoading } = useGetCartQuery(undefined, { skip: !isAuthenticated });
   const [updateCart, { isLoading: isUpdating }] = useUpdateCartMutation();
   const [removeItem] = useRemoveFromCartMutation();
 

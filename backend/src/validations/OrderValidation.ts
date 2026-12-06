@@ -63,8 +63,8 @@ export const createOrderSchema = z.object({
 
 // Validation pour la mise à jour du statut
 export const updateOrderStatusSchema = z.object({
-  status: z.enum(['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'], {
-    errorMap: () => ({ message: 'Statut de commande invalide' })
+  status: z.enum(['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'] as const, {
+    message: 'Statut de commande invalide'
   }),
   notes: z.string()
     .max(500, 'Les notes ne doivent pas dépasser 500 caractères')

@@ -8,6 +8,7 @@ import {
 import ProductCard from '../../components/ProductCard';
 import { useGetProductsQuery } from '../../state/apiService';
 import { Helmet } from 'react-helmet-async';
+import { getSiteUrl } from '../../config/company';
 
 const Products: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -357,7 +358,8 @@ const Products: React.FC = () => {
         <meta name="description" content="Explorez notre boutique et découvrez les meilleurs produits naturels de Tunisie : Huiles, Miels, Épices et plus." />
         <meta property="og:title" content="Boutique ROOT history | Terroir Tunisien" />
         <meta property="og:description" content="Achetez en ligne vos produits préférés 100% naturels et authentiques." />
-        <meta property="og:url" content="https://rootproductsvente.vercel.app/products" />
+        <link rel="canonical" href={`${getSiteUrl()}/products`} />
+        <meta property="og:url" content={`${getSiteUrl()}/products`} />
       </Helmet>
 
 

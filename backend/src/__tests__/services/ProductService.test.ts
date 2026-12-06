@@ -206,10 +206,7 @@ describe('ProductService', () => {
 
       (ProductModel.findById as jest.Mock).mockResolvedValue(mockProduct);
 
-      const result = await productService.addProductReview('prod-1', 'user-1', {
-        rating: 5,
-        comment: 'Great product',
-      });
+      const result = await productService.addProductReview('prod-1', 'user-1', 5, 'Great product');
 
       expect(ProductModel.findById).toHaveBeenCalledWith('prod-1');
       expect(result.reviews.length).toBeGreaterThan(0);
@@ -219,10 +216,7 @@ describe('ProductService', () => {
       (ProductModel.findById as jest.Mock).mockResolvedValue(null);
 
       await expect(
-        productService.addProductReview('prod-1', 'user-1', {
-          rating: 10, // invalid rating
-          comment: 'Great product',
-        })
+        productService.addProductReview('prod-1', 'user-1', 10, 'Great product')
       ).rejects.toThrow();
     });
   });

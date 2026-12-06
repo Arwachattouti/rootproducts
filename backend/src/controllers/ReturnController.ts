@@ -3,6 +3,7 @@ import { AuthenticatedRequest } from '../middleware/AuthMiddleware';
 import { returnService } from '../services/ReturnService';
 import { errors } from '../middleware/AsyncHandler';
 import { logger } from '../utils/logger';
+import { getRouteParam } from '../utils/RouteParams';
 
 /**
  * POST /api/v1/returns - Créer une demande de retour (client)
@@ -15,7 +16,7 @@ export const createReturnRequest = async (
     throw errors.unauthorized();
   }
 
-  const { orderId } = req.params;
+  const orderId = getRouteParam(req, 'orderId');
   const { reason, description, photos } = req.body;
 
   // Validation basique
@@ -107,7 +108,7 @@ export const approveReturn = async (
     throw errors.unauthorized();
   }
 
-  const { id } = req.params;
+  const id = getRouteParam(req, 'id');
   const { notes } = req.body;
 
   const returnRequest = await returnService.approveReturn(
@@ -139,7 +140,7 @@ export const rejectReturn = async (
     throw errors.unauthorized();
   }
 
-  const { id } = req.params;
+  const id = getRouteParam(req, 'id');
   const { rejectionReason } = req.body;
 
   if (!rejectionReason) {
@@ -174,7 +175,7 @@ export const markReturnAsReceived = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<void> => {
-  const { id } = req.params;
+  const id = getRouteParam(req, 'id');
 
   const returnRequest = await returnService.markAsReceived(id);
 
@@ -194,7 +195,7 @@ export const completeReturn = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<void> => {
-  const { id } = req.params;
+  const id = getRouteParam(req, 'id');
 
   const returnRequest = await returnService.completeReturn(id);
 

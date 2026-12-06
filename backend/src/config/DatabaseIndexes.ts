@@ -5,6 +5,28 @@ import UserModel from '../models/UserModel';
 import { logger } from '../utils/logger';
 
 /**
+ * Supprime l'ancien index texte d'une collection s'il existe,
+ * afin d'éviter le conflit "IndexOptionsConflict" quand on change
+ * les champs couverts par l'index texte.
+ */
+const dropExistingTextIndex = async (model: typeof ProductModel) => {
+  try {
+    const existingIndexes = await model.collection.indexes();
+    const oldTextIndex = existingIndexes.find(
+      (idx: any) => idx.textIndexVersion !== undefined
+    );
+
+    if (oldTextIndex && oldTextIndex.name) {
+      await model.collection.dropIndex(oldTextIndex.name);
+      logger.info(`🗑️  Ancien index texte supprimé: ${oldTextIndex.name}`);
+    }
+  } catch (dropError) {
+    // Pas grave si aucun index texte n'existe encore (premier lancement)
+    logger.warn('Aucun index texte existant à supprimer (ou erreur mineure)', { dropError });
+  }
+};
+
+/**
  * Créer tous les indexes pour optimiser les performances
  * À appeler après la connexion à la DB
  */
@@ -13,6 +35,11 @@ export const createDatabaseIndexes = async () => {
     logger.info('Creating database indexes...');
 
     // ===== PRODUCT INDEXES =====
+
+    // Supprimer l'ancien index texte avant d'en créer un nouveau
+    // (MongoDB n'autorise qu'un seul index texte par collection)
+    await dropExistingTextIndex(ProductModel);
+
     // Search
     await ProductModel.collection.createIndex({
       name: 'text',
@@ -65,7 +92,8 @@ export const createDatabaseIndexes = async () => {
     logger.info('✅ All database indexes created successfully');
   } catch (error) {
     logger.error('❌ Error creating database indexes', { error });
-    throw error;
+    // On ne relance PAS l'erreur ici : un souci d'index ne doit pas
+    // empêcher le serveur de démarrer (voir explication ci-dessous).
   }
 };
 

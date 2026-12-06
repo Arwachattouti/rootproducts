@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
-import CouponModel from '../models/CouponModel';
+import { deleteRows, insertRow, selectOne, selectRows } from '../db/supabaseRest';
 import { AuthenticatedRequest } from '../middleware/AuthMiddleware';
+import { getRouteParam } from '../utils/RouteParams';
 
 // @desc    Create a new coupon
 // @route   POST /api/coupons
@@ -9,14 +10,14 @@ export const createCoupon = async (req: AuthenticatedRequest, res: Response): Pr
   try {
     const { code, discountType, discountValue, minOrderValue, maxUses, expiresAt } = req.body;
 
-    const couponExists = await CouponModel.findOne({ code: code.toUpperCase() });
+    const couponExists = await selectOne('coupons', { code: String(code).toUpperCase() });
 
     if (couponExists) {
       res.status(400).json({ message: 'Ce code promo existe déjà' });
       return;
     }
 
-    const coupon = await CouponModel.create({
+    const coupon = await insertRow('coupons', {
       code: code.toUpperCase(),
       discountType,
       discountValue,
@@ -36,7 +37,7 @@ export const createCoupon = async (req: AuthenticatedRequest, res: Response): Pr
 // @access  Private/Admin
 export const getCoupons = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const coupons = await CouponModel.find({}).sort({ createdAt: -1 });
+    const coupons = await selectRows('coupons', { order: 'created_at.desc', limit: 1000 });
     res.json(coupons);
   } catch (error: any) {
     res.status(500).json({ message: 'Erreur lors de la récupération des codes promo', error: error.message });
@@ -47,15 +48,16 @@ export const getCoupons = async (req: AuthenticatedRequest, res: Response): Prom
 // @route   DELETE /api/coupons/:id
 // @access  Private/Admin
 export const deleteCoupon = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const id = getRouteParam(req, 'id');
   try {
-    const coupon = await CouponModel.findById(req.params.id);
+    const coupon = await selectOne('coupons', { id });
 
     if (!coupon) {
       res.status(404).json({ message: 'Code promo introuvable' });
       return;
     }
 
-    await coupon.deleteOne();
+    await deleteRows('coupons', { id });
     res.json({ message: 'Code promo supprimé' });
   } catch (error: any) {
     res.status(500).json({ message: 'Erreur lors de la suppression du code promo', error: error.message });
@@ -74,7 +76,7 @@ export const validateCoupon = async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    const coupon = await CouponModel.findOne({ code: code.toUpperCase(), isActive: true });
+    const coupon = await selectOne('coupons', { code: String(code).toUpperCase(), isActive: true });
 
     if (!coupon) {
       res.status(404).json({ message: 'Code promo invalide ou inactif' });

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import emailjs from '@emailjs/browser'; // <-- NOUVEL IMPORT
 import {
   MapPin,
   Phone,
@@ -15,8 +14,7 @@ import {
   MessageSquare
 } from 'lucide-react';
 import { useSendMessageMutation } from '../../state/apiService';
-import { useSelector } from 'react-redux';
-import { selectUser } from '../../state/slices/userSlice';
+import { company, isCompanyValueComplete } from '../../config/company';
 
 const Contact: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,7 +25,8 @@ const Contact: React.FC = () => {
     email: '',
     subject: '',
     message: '',
-    consent: false
+    consent: false,
+    website: '',
   });
 
   useEffect(() => {
@@ -44,52 +43,23 @@ const Contact: React.FC = () => {
   // NOUVELLE FONCTION DE SOUMISSION AVEC EMAILJS
   // ==========================================
   const [sendMessageBackend] = useSendMessageMutation();
-  const { user } = useSelector(selectUser);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-
     try {
-      // 1. Envoi au backend (CRM)
       await sendMessageBackend({
         name: formData.name,
         email: formData.email,
         subject: formData.subject,
         message: formData.message,
-        userId: user?._id || user?.id
+        website: formData.website,
       }).unwrap();
-
-      // 2. On crée une date formatée pour votre variable {{time}}
-      const currentTime = new Date().toLocaleString('fr-FR', {
-        dateStyle: 'short',
-        timeStyle: 'short'
-      });
-
-      // 3. On fait correspondre EXACTEMENT aux mots entre {{ }} de votre template
-      const templateParams = {
-        name: formData.name,       // Pour {{name}}
-        email: formData.email,     // Pour {{email}}
-        subject: formData.subject, // Pour {{subject}}
-        message: formData.message, // Pour {{message}}
-        time: currentTime          // Pour {{time}}
-      };
-
-      // 4. Envoi via EmailJS (GARDER VOS PROPRES CLÉS ICI)
-      await emailjs.send(
-        'service_gr6hwyh',
-        'template_ekotl88',
-        templateParams,
-        'h8fr9EZjKuE0bvVtz'
-      );
-
       setSubmitted(true);
-      setFormData({ name: '', email: '', subject: '', message: '', consent: false });
-      setTimeout(() => setSubmitted(false), 5000);
-
-    } catch (error) {
-      console.error("Erreur lors de l'envoi :", error);
-      alert("Une erreur est survenue. Veuillez réessayer plus tard.");
+      setFormData({ name: '', email: '', subject: '', message: '', consent: false, website: '' });
+      window.setTimeout(() => setSubmitted(false), 5000);
+    } catch {
+      alert('Le message n’a pas pu être enregistré. Veuillez réessayer plus tard.');
     } finally {
       setIsSubmitting(false);
     }
@@ -178,21 +148,21 @@ const Contact: React.FC = () => {
                 <ContactInfoItem
                   icon={<Phone />}
                   title="Ligne Directe"
-                  content="+216 71 000 000"
-                  href="tel:+21671000000"
+                  content={company.contactPhone}
+                  href={isCompanyValueComplete(company.contactPhone) ? `tel:${company.contactPhone.replace(/\s/g, '')}` : undefined}
                 />
 
                 <ContactInfoItem
                   icon={<Mail />}
                   title="Email"
-                  content="contact@rootproducts.tn"
-                  href="mailto:contact@rootproducts.tn"
+                  content={company.contactEmail}
+                  href={isCompanyValueComplete(company.contactEmail) ? `mailto:${company.contactEmail}` : undefined}
                 />
 
                 <ContactInfoItem
                   icon={<Clock />}
                   title="Disponibilité"
-                  content="Support en ligne disponible 24h/24"
+                  content="Disponibilités : [À COMPLÉTER]"
                 />
               </div>
             </div>
@@ -222,15 +192,15 @@ const Contact: React.FC = () => {
             </div>*/}
 
             <div className="lg:hidden">
-              <a href="https://maps.google.com" target="_blank" rel="noopener noreferrer" className="block w-full bg-gradient-to-br from-[#4B2E05] to-[#3a2404] rounded-2xl p-5 sm:p-6 text-white shadow-lg active:scale-[0.98] transition-transform">
+              <div className="block w-full bg-gradient-to-br from-[#4B2E05] to-[#3a2404] rounded-2xl p-5 sm:p-6 text-white shadow-lg">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <MapPin className="w-5 h-5" />
-                    <span className="font-seasons text-sm sm:text-base">Voir sur la carte</span>
+                    <span className="font-seasons text-sm sm:text-base">Adresse : {company.address}</span>
                   </div>
                   <ArrowRight className="w-4 h-4" />
                 </div>
-              </a>
+              </div>
             </div>
           </div>
 
@@ -239,6 +209,7 @@ const Contact: React.FC = () => {
             <div className="bg-white rounded-2xl sm:rounded-[2rem] lg:rounded-[3rem] border border-gray-100 p-5 sm:p-6 md:p-8 lg:p-12 xl:p-16 relative shadow-sm hover:shadow-lg lg:hover:shadow-xl transition-shadow duration-500">
 
               {submitted && (
+                <div role="status" aria-live="polite">
                 <div className="absolute inset-0 bg-white/98 z-20 flex flex-col items-center justify-center animate-in fade-in zoom-in duration-500 rounded-2xl sm:rounded-[2rem] lg:rounded-[3rem] p-6">
                   <div className="bg-[#357A32]/10 p-4 sm:p-5 rounded-full mb-4 sm:mb-6">
                     <CheckCircle2 className="h-10 w-10 sm:h-12 sm:w-12 text-[#357A32]" />
@@ -253,6 +224,7 @@ const Contact: React.FC = () => {
                     Envoyer un autre message
                   </button>
                 </div>
+                </div>
               )}
 
               <div className="mb-6 sm:mb-8 lg:hidden">
@@ -265,6 +237,10 @@ const Contact: React.FC = () => {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6 md:space-y-8 lg:space-y-10">
+                <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
+                  <label htmlFor="website">Ne pas remplir</label>
+                  <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={formData.website} onChange={handleChange} />
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6 md:gap-8 lg:gap-10">
                   <div className="space-y-2 sm:space-y-3">
                     <label htmlFor="name" className={`block text-xs sm:text-sm md:text-base lg:text-lg font-seasons uppercase tracking-wider sm:tracking-widest ml-1 transition-colors ${focusedField === 'name' ? 'text-[#357A32]' : 'text-[#4B2E05]'}`}>Nom Complet</label>

@@ -1,16 +1,16 @@
 import { Request, Response } from 'express';
-import SettingsModel from '../models/SettingsModel';
+import { insertRow, selectOne, updateRows } from '../db/supabaseRest';
 
 // @desc    Get global settings
 // @route   GET /api/settings
 // @access  Private/Admin
 export const getSettings = async (req: Request, res: Response): Promise<void> => {
   try {
-    let settings = await SettingsModel.findOne();
+    let settings = await selectOne('store_settings', { id: 'default' });
     
     // If no settings exist yet, create default settings
     if (!settings) {
-      settings = await new SettingsModel({}).save();
+      settings = await insertRow('store_settings', { id: 'default' });
     }
     
     res.json(settings);
@@ -24,15 +24,15 @@ export const getSettings = async (req: Request, res: Response): Promise<void> =>
 // @access  Private/Admin
 export const updateSettings = async (req: Request, res: Response): Promise<void> => {
   try {
-    let settings = await SettingsModel.findOne();
+    let settings = await selectOne('store_settings', { id: 'default' });
     
     if (settings) {
       // Update existing settings
-      settings = await SettingsModel.findOneAndUpdate({}, req.body, { new: true, runValidators: true });
+      settings = (await updateRows('store_settings', { id: 'default' }, req.body))[0];
       res.json(settings);
     } else {
       // Create new settings if they don't exist
-      settings = await new SettingsModel(req.body).save();
+      settings = await insertRow('store_settings', { ...req.body, id: 'default' });
       res.status(201).json(settings);
     }
   } catch (error: any) {

@@ -3,6 +3,7 @@ import ProductModel from '../models/ProductModel';
 import { seoService } from '../services/SeoService';
 import { errors } from '../middleware/AsyncHandler';
 import { logger } from '../utils/logger';
+import { getRouteParam } from '../utils/RouteParams';
 
 /**
  * GET /sitemap.xml - Générer le sitemap XML
@@ -49,7 +50,7 @@ export const generateRobotsTxt = async (req: Request, res: Response): Promise<vo
  * GET /api/v1/seo/product/:id/schema - Obtenir le schema.org pour un produit
  */
 export const getProductSchema = async (req: Request, res: Response): Promise<void> => {
-  const { id } = req.params;
+  const id = getRouteParam(req, 'id');
 
   const product = await ProductModel.findById(id).lean();
   if (!product) {
@@ -95,7 +96,7 @@ export const getWebsiteSchema = async (req: Request, res: Response): Promise<voi
  * GET /api/v1/seo/product/:id/meta - Obtenir les meta tags pour un produit
  */
 export const getProductMetaTags = async (req: Request, res: Response): Promise<void> => {
-  const { id } = req.params;
+  const id = getRouteParam(req, 'id');
 
   const product = await ProductModel.findById(id).lean();
   if (!product) {

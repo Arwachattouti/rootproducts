@@ -45,6 +45,8 @@ export interface IProduct extends Document {
   brand?: string;
   user: mongoose.Schema.Types.ObjectId;
   alertThreshold?: number;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 const ProductSchema: Schema = new Schema(

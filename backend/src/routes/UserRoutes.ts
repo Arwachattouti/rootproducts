@@ -5,7 +5,7 @@ import {
     registerUser, deleteUser,
     loginUser, getUsers, getUserById, updateUser,
     logoutUser, getUserProfile, updateUserProfile,
-    trackPage, trackVisit
+    trackPage, trackVisit, requestPasswordReset, resetPassword
 } from '../controllers/UserController';
 import { protect, admin } from '../middleware/AuthMiddleware';
 import { rateLimiters } from '../middleware/RateLimitMiddleware';
@@ -22,6 +22,8 @@ router.use(validateContentType);
  */
 router.post('/register', rateLimiters.register, registerUser);
 router.post('/login', rateLimiters.login, loginUser);
+router.post('/forgot-password', rateLimiters.forgotPassword, requestPasswordReset);
+router.post('/reset-password', rateLimiters.forgotPassword, resetPassword);
 router.post('/logout', logoutUser);
 
 /**

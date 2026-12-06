@@ -64,7 +64,7 @@ describe('Order API Integration Tests', () => {
         }),
       };
 
-      (OrderModel as jest.Mock).mockImplementation(() => mockOrderData);
+      (OrderModel.prototype.constructor as jest.Mock).mockImplementation(() => mockOrderData);
 
       const response = await request(app)
         .post('/api/orders')

@@ -40,6 +40,61 @@ const sendEmail = async (options: EmailOptions) => {
   }
 };
 
+const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[char] || char));
+
+export const sendContactMessageEmail = async (message: {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}): Promise<boolean> => {
+  const to = process.env.CONTACT_INBOX || process.env.SMTP_USER;
+  if (!to || !process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    logger.warn('Contact email is not configured; message remains stored in the CRM.');
+    return false;
+  }
+
+  const safe = {
+    name: escapeHtml(message.name),
+    email: escapeHtml(message.email),
+    subject: escapeHtml(message.subject),
+    message: escapeHtml(message.message).replace(/\n/g, '<br>'),
+  };
+  try {
+    const transporter = initializeTransporter();
+    await transporter.sendMail({
+      from: process.env.EMAIL_FROM || process.env.SMTP_USER,
+      to,
+      replyTo: message.email,
+      subject: `Nouveau message du site : ${message.subject}`,
+      html: `<h1>Nouveau message du formulaire de contact</h1><p><strong>Nom :</strong> ${safe.name}</p><p><strong>E-mail :</strong> ${safe.email}</p><p><strong>Sujet :</strong> ${safe.subject}</p><p>${safe.message}</p>`,
+    });
+    return true;
+  } catch (error) {
+    logger.error('Contact notification email failed; message remains stored in the CRM.', { error });
+    return false;
+  }
+};
+
+export const sendPasswordResetEmail = async (email: string, resetUrl: string): Promise<boolean> => {
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) return false;
+  try {
+    const transporter = initializeTransporter();
+    await transporter.sendMail({
+      from: process.env.EMAIL_FROM || process.env.SMTP_USER,
+      to: email,
+      subject: 'Réinitialisation de votre mot de passe ROOT history',
+      html: `<p>Une demande de réinitialisation du mot de passe a été reçue.</p><p><a href="${resetUrl}">Choisir un nouveau mot de passe</a></p><p>Ce lien expire dans 30 minutes. Si vous n’êtes pas à l’origine de cette demande, ignorez ce message.</p>`,
+    });
+    return true;
+  } catch (error) {
+    logger.error('Password reset email could not be sent.', { error });
+    return false;
+  }
+};
+
 export const sendOrderConfirmationEmail = async (order: any, user: any) => {
   const itemsList = order.items
     .map(

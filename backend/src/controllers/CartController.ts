@@ -1,144 +1,98 @@
 import { Response } from 'express';
-import CartModel from '../models/CartModel';
 import { AuthenticatedRequest } from '../middleware/AuthMiddleware';
-import mongoose from 'mongoose';
-import ProductModel from '../models/ProductModel';
+import { insertRow, selectOne, updateRows } from '../db/supabaseRest';
+
+const hydrateCart = async (cart: any) => {
+    const items = await Promise.all((cart.items || []).map(async (item: any) => {
+        const product = await selectOne('products', { id: String(item.product) });
+        return product ? { ...item, product } : null;
+    }));
+    return { ...cart, items: items.filter(Boolean) };
+};
 
 export const getCart = async (req: AuthenticatedRequest, res: Response) => {
     try {
         if (!req.user) return res.status(401).json({ message: 'Non autorisé' });
-        const userId = req.user._id;
-
-        let cart = await CartModel.findOne({ user: userId }).populate('items.product', 'name price images weight');
-
-        if (!cart) {
-            cart = await CartModel.create({ user: userId, items: [] });
-        } else {
-            // ✅ CORRECTION : Filtrer les produits qui n'existent plus (null après populate)
-            const originalLength = cart.items.length;
-            cart.items = cart.items.filter(item => item.product !== null);
-
-            // Si on a supprimé des produits fantômes, on sauvegarde le panier propre
-            if (cart.items.length !== originalLength) {
-                await cart.save();
-            }
+        let cart = await selectOne('carts', { userId: String(req.user._id) });
+        if (!cart) cart = await insertRow('carts', { userId: req.user._id, items: [] });
+        const hydrated = await hydrateCart(cart);
+        if (hydrated.items.length !== (cart.items || []).length) {
+            const cleanItems = hydrated.items.map((item: any) => ({
+                product: item.product._id,
+                variationId: item.variationId,
+                quantity: item.quantity,
+            }));
+            cart = (await updateRows('carts', { id: cart._id }, { items: cleanItems }))[0] || cart;
+            return res.status(200).json(await hydrateCart(cart));
         }
-
-        res.status(200).json(cart);
-    } catch (error) {
-        res.status(500).json({ message: 'Erreur lors de la récupération du panier.' });
+        return res.status(200).json(hydrated);
+    } catch {
+        return res.status(500).json({ message: 'Erreur lors de la récupération du panier.' });
     }
 };
 
 export const updateCart = async (req: AuthenticatedRequest, res: Response) => {
-    // 1. Vérification de l'authentification
     if (!req.user) return res.status(401).json({ message: 'Non autorisé' });
-
-    const userId = req.user._id;
+    const userId = String(req.user._id);
     const { productId, variationId, quantity } = req.body;
-
-    // 2. Validation des entrées
-    if (!productId || quantity === undefined) {
-        return res.status(400).json({ message: 'Produit et quantité requis.' });
+    if (!productId || !Number.isInteger(quantity)) {
+        return res.status(400).json({ message: 'Produit et quantité valide requis.' });
     }
 
     try {
-        // 3. Récupérer le panier et le produit (pour le stock)
-        let cart = await CartModel.findOne({ user: userId });
-        const product = await ProductModel.findById(productId);
+        const product = await selectOne('products', { id: String(productId) });
+        if (!product) return res.status(404).json({ message: 'Produit non trouvé.' });
 
-        if (!product) {
-            return res.status(404).json({ message: 'Produit non trouvé.' });
-        }
+        let cart = await selectOne('carts', { userId });
+        if (!cart) cart = await insertRow('carts', { userId, items: [] });
 
-        if (!cart) {
-            cart = new CartModel({ user: userId, items: [] });
-        }
-
-        // 4. Chercher si le produit est déjà dans le panier
-        const itemIndex = cart.items.findIndex(
-            (item) => item.product.toString() === productId.toString() && 
-                     (variationId ? item.variationId?.toString() === variationId.toString() : !item.variationId)
+        const items = [...(cart.items || [])];
+        const index = items.findIndex((item: any) =>
+            String(item.product) === String(productId) &&
+            (variationId ? String(item.variationId) === String(variationId) : !item.variationId)
         );
-
-        const currentVariation = variationId && product.variations 
-            ? product.variations.find(v => v._id?.toString() === variationId.toString())
+        const variation = variationId
+            ? (product.variations || []).find((item: any) => String(item._id) === String(variationId))
             : null;
+        const availableStock = variation ? Number(variation.countInStock) : Number(product.countInStock || 0);
 
-        const availableStock = currentVariation ? currentVariation.countInStock : (product.countInStock || 0);
-
-        if (itemIndex > -1) {
-            if (quantity <= 0) {
-                cart.items.splice(itemIndex, 1);
-            } else {
-                if (quantity > availableStock) {
-                    return res.status(400).json({
-                        message: `Stock insuffisant. Max: ${availableStock}`
-                    });
-                }
-                cart.items[itemIndex].quantity = quantity;
-            }
-        } else if (quantity > 0) {
+        if (quantity <= 0) {
+            if (index >= 0) items.splice(index, 1);
+        } else {
             if (quantity > availableStock) {
-                return res.status(400).json({ message: 'Stock insuffisant.' });
+                return res.status(400).json({ message: 'Stock insuffisant. Max: ' + availableStock });
             }
-
-            cart.items.push({
-                product: new mongoose.Types.ObjectId(productId),
-                variationId: variationId ? new mongoose.Types.ObjectId(variationId) : undefined,
-                quantity: quantity
-            });
+            if (index >= 0) items[index] = { ...items[index], quantity };
+            else items.push({ product: productId, variationId, quantity });
         }
 
-        // 5. Sauvegarde et retour des données peuplées
-        await cart.save();
-
-        // Optimisation : On peuple directement l'objet 'cart' sauvegardé
-        await cart.populate('items.product', 'name price images weight countInStock');
-
-        res.status(200).json(cart);
-
-    } catch (error) {
-        console.error('Erreur mise à jour panier:', error);
-        res.status(500).json({ message: 'Erreur lors de la mise à jour du panier.' });
+        const updated = (await updateRows('carts', { id: cart._id }, { items }))[0];
+        return res.status(200).json(await hydrateCart(updated));
+    } catch {
+        return res.status(500).json({ message: 'Erreur lors de la mise à jour du panier.' });
     }
 };
 
 export const removeFromCart = async (req: AuthenticatedRequest, res: Response) => {
     if (!req.user) return res.status(401).json({ message: 'Non autorisé' });
-
-    const userId = req.user._id;
-    const { productId } = req.params;
-
     try {
-        const cart = await CartModel.findOne({ user: userId });
-
-        if (cart) {
-            cart.items = cart.items.filter(
-                (item) => item.product.toString() !== productId.toString()
-            );
-            await cart.save();
-            const updatedCart = await cart.populate('items.product', 'name price images weight');
-            res.status(200).json(updatedCart);
-        } else {
-            res.status(404).json({ message: 'Panier non trouvé.' });
-        }
-    } catch (error) {
-        res.status(500).json({ message: 'Erreur lors de la suppression.' });
+        const cart = await selectOne('carts', { userId: String(req.user._id) });
+        if (!cart) return res.status(404).json({ message: 'Panier non trouvé.' });
+        const items = (cart.items || []).filter((item: any) => String(item.product) !== String(req.params.productId));
+        const updated = (await updateRows('carts', { id: cart._id }, { items }))[0];
+        return res.status(200).json(await hydrateCart(updated));
+    } catch {
+        return res.status(500).json({ message: 'Erreur lors de la suppression.' });
     }
 };
 
 export const clearCart = async (req: AuthenticatedRequest, res: Response) => {
     if (!req.user) return res.status(401).json({ message: 'Non autorisé' });
-
     try {
-        const cart = await CartModel.findOne({ user: req.user._id });
-        if (cart) {
-            cart.items = [];
-            await cart.save();
-        }
-        res.status(200).json({ message: 'Panier vidé.' });
-    } catch (error) {
-        res.status(500).json({ message: 'Erreur lors du nettoyage du panier.' });
+        const cart = await selectOne('carts', { userId: String(req.user._id) });
+        if (cart) await updateRows('carts', { id: cart._id }, { items: [] });
+        return res.status(200).json({ message: 'Panier vidé.' });
+    } catch {
+        return res.status(500).json({ message: 'Erreur lors du nettoyage du panier.' });
     }
 };

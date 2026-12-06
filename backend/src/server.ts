@@ -2,7 +2,6 @@
 import express, { Request, Response } from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
-import mongoose from 'mongoose';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -20,15 +19,21 @@ import messageRoutes from './routes/MessageRoutes';
 import inventoryRoutes from './routes/InventoryRoutes';
 import returnRoutes from './routes/ReturnRoutes';
 import seoRoutes from './routes/SeoRoutes';
+import paymentRoutes from './routes/paymentRoutes';
 import { errorHandler, notFound } from './middleware/ErrorMiddleware';
 import { cacheHeaders, cacheSecurityHeaders } from './middleware/CacheHeadersMiddleware';
 import { logger, setupLogging } from './utils/logger';
+import { assertProductionPaymentConfig } from './config/payment';
+import { csrfProtection, getCsrfToken } from './middleware/CsrfMiddleware';
+import { healthCheck } from './db/supabaseRest';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 setupLogging(); 
 
 const app = express();
 const port = process.env.PORT || 5000;
+
+assertProductionPaymentConfig();
 
 // 1. CORS - Doit être en premier pour gérer les requêtes OPTIONS (preflight)
 const corsOptions = {
@@ -84,26 +89,18 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+app.get('/api/csrf-token', getCsrfToken);
+app.use('/api', csrfProtection);
+
 const connectDB = async () => {
     try {
-        await mongoose.connect(process.env.MONGO_URI as string, {
-            maxPoolSize: 10,
-            minPoolSize: 5,
-            maxIdleTimeMS: 45000,
-            serverSelectionTimeoutMS: 5000,
-            socketTimeoutMS: 45000,
-        });
-        logger.info('✅ MongoDB connecté avec succès');
-
-        // Créer les indexes pour la performance
-        const { createDatabaseIndexes } = await import('./config/DatabaseIndexes.js');
-        await createDatabaseIndexes();
+        await healthCheck();
+        logger.info('Supabase PostgreSQL connecté');
     } catch (error) {
-        logger.error('❌ Erreur de connexion à MongoDB', { error });
+        logger.error('Connexion Supabase impossible', { error });
         process.exit(1);
     }
 };
-
 connectDB(); 
 
 // Routes
@@ -121,16 +118,17 @@ app.use('/api/messages', messageRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/returns', returnRoutes);
 app.use('/api/seo', seoRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/uploads', express.static('uploads'));
 
 // SEO endpoints (root level for search engines)
 app.get('/sitemap.xml', async (req: Request, res: Response) => {
-    const { generateSitemap } = await import('./controllers/SeoController.js');
+    const { generateSitemap } = await import('./controllers/SeoController');
     return generateSitemap(req, res);
 });
 
 app.get('/robots.txt', async (req: Request, res: Response) => {
-    const { generateRobotsTxt } = await import('./controllers/SeoController.js');
+    const { generateRobotsTxt } = await import('./controllers/SeoController');
     return generateRobotsTxt(req, res);
 });
 

@@ -1,16 +1,34 @@
 // frontend/src/state/apiService.ts
 
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi, fetchBaseQuery, type FetchArgs } from '@reduxjs/toolkit/query/react';
 import { Product, User, LoginCredentials, RegisterData, Order, BlogPost, AdminStats, Settings, Coupon, Message } from '../types';
+
+const rawBaseQuery = fetchBaseQuery({
+    baseUrl: '/api/',
+    credentials: 'include',
+});
+
+const csrfBaseQuery: typeof rawBaseQuery = async (args, api, extraOptions) => {
+    const method = typeof args === 'string' ? 'GET' : (args.method || 'GET').toUpperCase();
+    if (['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+        return rawBaseQuery(args, api, extraOptions);
+    }
+
+    const tokenResponse = await rawBaseQuery({ url: 'csrf-token' }, api, extraOptions);
+    const csrfToken = (tokenResponse.data as { csrfToken?: string } | undefined)?.csrfToken;
+    if (tokenResponse.error || !csrfToken) return tokenResponse;
+
+    const request: FetchArgs = typeof args === 'string' ? { url: args } : args;
+    const headers = new Headers(request.headers);
+    headers.set('x-csrf-token', csrfToken);
+    return rawBaseQuery({ ...request, headers }, api, extraOptions);
+};
 
 export const apiService = createApi({
     reducerPath: 'api',
      // Si on est en production sur Vercel, on autorise l'origine du site
     // Sinon en local, on garde localhost
-    baseQuery: fetchBaseQuery({
-        baseUrl: '/api/',
-        credentials: 'include',
-    }),
+    baseQuery: csrfBaseQuery,
     tagTypes: ['Product', 'User', 'Order', 'Cart', 'Blog', 'Settings', 'Coupon', 'Message'],
     endpoints: (builder) => ({
         login: builder.mutation<User, LoginCredentials>({
@@ -20,6 +38,14 @@ export const apiService = createApi({
                 body: credentials,
             }),
             invalidatesTags: ['User', 'Cart'],
+        }),
+
+        requestPasswordReset: builder.mutation<{ success: boolean; message: string }, { email: string }>({
+            query: (body) => ({ url: 'users/forgot-password', method: 'POST', body }),
+        }),
+
+        resetPassword: builder.mutation<{ success: boolean; message: string }, { email: string; token: string; password: string }>({
+            query: (body) => ({ url: 'users/reset-password', method: 'POST', body }),
         }),
 
         register: builder.mutation<User, RegisterData>({
@@ -35,6 +61,7 @@ export const apiService = createApi({
             query: () => ({
                 url: 'users/logout',
                 method: 'POST',
+                body: {},
             }),
             invalidatesTags: ['User', 'Cart', 'Order'],
         }),
@@ -77,8 +104,10 @@ export const apiService = createApi({
         // --- PRODUITS (CRUD) ---
         getProducts: builder.query<Product[], void>({
             query: () => 'products',
+            transformResponse: (response: Product[] | { data: Product[] }) =>
+                Array.isArray(response) ? response : response.data,
             providesTags: (result) =>
-                result
+                Array.isArray(result)
                     ? [...result.map(({ _id }) => ({ type: 'Product' as const, id: _id })), 'Product']
                     : ['Product'],
         }),
@@ -335,7 +364,7 @@ export const apiService = createApi({
             query: () => 'messages',
             providesTags: ['Message'],
         }),
-        sendMessage: builder.mutation<Message, Partial<Message>>({
+        sendMessage: builder.mutation<Message, { name: string; email: string; subject: string; message: string; website: string }>({
             query: (data) => ({
                 url: 'messages',
                 method: 'POST',
@@ -363,6 +392,8 @@ export const apiService = createApi({
 
 export const {
     useLoginMutation,
+    useRequestPasswordResetMutation,
+    useResetPasswordMutation,
     useRegisterMutation,
     useLogoutMutation,
     useGetProfileQuery,

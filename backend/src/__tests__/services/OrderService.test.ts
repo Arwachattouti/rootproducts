@@ -35,7 +35,7 @@ describe('OrderService', () => {
         status: 'pending',
       };
 
-      (OrderModel as jest.Mock).mockImplementation(() => ({
+      (OrderModel.prototype.constructor as jest.Mock).mockImplementation(() => ({
         save: jest.fn().mockResolvedValue(mockOrder),
       }));
 

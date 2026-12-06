@@ -47,6 +47,25 @@ function getStatus(product: Product): ProductStatus {
   return 'available';
 }
 
+function getProductCoordinates(product: Product): [number, number] {
+  const latitude = product.location?.latitude;
+  const longitude = product.location?.longitude;
+  if (
+    typeof latitude === 'number' &&
+    Number.isFinite(latitude) &&
+    latitude >= -90 &&
+    latitude <= 90 &&
+    typeof longitude === 'number' &&
+    Number.isFinite(longitude) &&
+    longitude >= -180 &&
+    longitude <= 180
+  ) {
+    return [latitude, longitude];
+  }
+
+  return [34.5, 9.5];
+}
+
 export default function MapView({ products, onProductClick }: MapViewProps) {
   const mapRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -120,10 +139,7 @@ export default function MapView({ products, onProductClick }: MapViewProps) {
       const status = getStatus(product);
       const icon = createCustomIcon(status);
 
-      const { latitude, longitude } =
-        product.location ?? { latitude: 34.5, longitude: 9.5 };
-
-      const marker = L.marker([latitude, longitude], { icon });
+      const marker = L.marker(getProductCoordinates(product), { icon });
 
       const st = statusConfig[status];
       const rating = product.rating || 0;

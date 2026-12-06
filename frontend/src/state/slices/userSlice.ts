@@ -1,6 +1,6 @@
 // frontend/src/state/slices/userSlice.ts
 
-import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, PayloadAction, UnknownAction } from '@reduxjs/toolkit';
 import { User, AuthState } from '../../types'; 
 // Importez l'apiService pour les extraReducers
 import { apiService } from '../apiService'; 
@@ -14,6 +14,18 @@ const initialState: AuthState = {
     user: userInfoFromStorage,
     isAuthenticated: !!userInfoFromStorage,
     isLoading: false
+};
+
+const isUnauthorizedApiRejection = (
+    action: UnknownAction
+): action is PayloadAction<{ status: number }> => {
+    if (!action.type.startsWith(`${apiService.reducerPath}/execute`) || !('payload' in action)) {
+        return false;
+    }
+
+    const payload = action.payload;
+    return typeof payload === 'object' && payload !== null &&
+        'status' in payload && payload.status === 401;
 };
 
 const userSlice = createSlice({
@@ -64,6 +76,12 @@ const userSlice = createSlice({
             .addMatcher(apiService.endpoints.logout.matchFulfilled, (state) => {
                 // Utilise le reducer utilitaire défini ci-dessus pour réinitialiser l'état
                 userSlice.caseReducers.clientLogout(state);
+            })
+            .addMatcher(isUnauthorizedApiRejection, (state) => {
+                state.user = null;
+                state.isAuthenticated = false;
+                state.isLoading = false;
+                localStorage.removeItem('userInfo');
             });
     },
 });

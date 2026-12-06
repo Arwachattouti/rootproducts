@@ -100,7 +100,7 @@ export const updateProfileSchema = z.object({
     country: z.string()
       .max(50, 'Le pays ne doit pas dépasser 50 caractères')
       .optional(),
-  }).optional().or(z.literal({})),
+  }).optional().or(z.object({})),
 }).strict(); // Rejeter les propriétés supplémentaires
 
 // Exporter les types TypeScript générés par Zod

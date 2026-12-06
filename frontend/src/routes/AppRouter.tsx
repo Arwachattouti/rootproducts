@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import ProtectedRoute from '../components/ProtectedRoute'; // Vérifiez le chemin
 import AdminLayout from '../components/AdminLayout'; // Vérifiez le chemin
@@ -30,30 +31,43 @@ import Account from '../pages/utilisateur/Account';
 import Legal from '../pages/utilisateur/Legal';
 import Privacy from '../pages/utilisateur/Privacy';
 import Terms from '../pages/utilisateur/Terms';
+import PrivacyPreferences from '../pages/utilisateur/PrivacyPreferences';
+import FAQ from '../pages/utilisateur/FAQ';
+import DeliveryReturns from '../pages/utilisateur/DeliveryReturns';
+import SiteMapPage from '../pages/utilisateur/SiteMapPage';
+import NotFound from '../pages/utilisateur/NotFound';
+import RouteMetadata from '../components/RouteMetadata';
 import Login from '../pages/authentification/Login';
 import Register from '../pages/authentification/Register';
-import AdminProducts from '../pages/admin/AdminProducts';
-import AdminOrders from '../pages/admin/AdminOrders';
-import AdminCustomers from '../pages/admin/AdminCustomers';
-import UnifiedDashboard from '../pages/admin/UnifiedDashboard';
-import AdminSettings from '../pages/admin/AdminSettings';
-import AdminBlog from '../pages/admin/AdminBlog';
-import AdminAnalytics from '../pages/admin/AdminAnalytics';
-import AdminCoupons from '../pages/admin/AdminCoupons';
-import AdminCRM from '../pages/admin/AdminCRM';
+import ForgotPassword from '../pages/authentification/ForgotPassword';
+import ResetPassword from '../pages/authentification/ResetPassword';
+const AdminProducts = lazy(() => import('../pages/admin/AdminProducts'));
+const AdminOrders = lazy(() => import('../pages/admin/AdminOrders'));
+const AdminCustomers = lazy(() => import('../pages/admin/AdminCustomers'));
+const UnifiedDashboard = lazy(() => import('../pages/admin/UnifiedDashboard'));
+const AdminSettings = lazy(() => import('../pages/admin/AdminSettings'));
+const AdminBlog = lazy(() => import('../pages/admin/AdminBlog'));
+const AdminAnalytics = lazy(() => import('../pages/admin/AdminAnalytics'));
+const AdminCoupons = lazy(() => import('../pages/admin/AdminCoupons'));
+const AdminCRM = lazy(() => import('../pages/admin/AdminCRM'));
 
 const AppRoutes = () => {
   usePageTracker(); // Active le suivi global ici, à l'intérieur du Router
   return (
     <>
+      <RouteMetadata />
       <Routes>
         {/* Public routes hors layout principal */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         {/* Admin routes */}
         <Route path="/admin" element={
           <ProtectedRoute requireAdmin>
-            <AdminLayout />
+            <Suspense fallback={<div role="status" className="p-8 text-center">Chargement de l’administration…</div>}>
+              <AdminLayout />
+            </Suspense>
           </ProtectedRoute>
         }>
           <Route index element={<UnifiedDashboard />} />
@@ -106,7 +120,11 @@ const AppRoutes = () => {
                 } />
                 <Route path="/legal" element={<Legal />} />
                 <Route path="/privacy" element={<Privacy />} />
+                <Route path="/privacy/preferences" element={<PrivacyPreferences />} />
                 <Route path="/terms" element={<Terms />} />
+                <Route path="/faq" element={<FAQ />} />
+                <Route path="/livraison-retours" element={<DeliveryReturns />} />
+                <Route path="/plan-du-site" element={<SiteMapPage />} />
                 <Route path="/order-confirmation" element={
                   <div className="min-h-screen bg-gray-50 flex items-center justify-center">
                     <div className="text-center">
@@ -115,6 +133,7 @@ const AppRoutes = () => {
                     </div>
                   </div>
                 } />
+                <Route path="*" element={<NotFound />} />
               </Routes>
             </main>
             <Footer />
