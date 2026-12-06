@@ -25,11 +25,7 @@ export class SeoService {
         { url: '/about', changefreq: 'monthly', priority: 0.7 },
         { url: '/contact', changefreq: 'monthly', priority: 0.7 },
         { url: '/blog', changefreq: 'weekly', priority: 0.7 },
-        { url: '/faq', changefreq: 'monthly', priority: 0.6 },
-        { url: '/livraison-retours', changefreq: 'monthly', priority: 0.5 },
-        { url: '/legal', changefreq: 'yearly', priority: 0.3 },
-        { url: '/privacy', changefreq: 'yearly', priority: 0.3 },
-        { url: '/terms', changefreq: 'yearly', priority: 0.3 },
+        // Pages légales/FAQ masquées (F-04) : à réinclure quand elles seront reroutées.
         { url: '/plan-du-site', changefreq: 'monthly', priority: 0.3 },
       ];
 

@@ -207,9 +207,6 @@ const Footer: React.FC = () => {
             <ul className="space-y-1.5 sm:space-y-2">
               {[
                 { name: 'Notre histoire', path: '/about' },
-                { name: 'Mentions légales', path: '/legal' },
-                { name: 'Politique de confidentialité', path: '/privacy' },
-                { name: 'CGV', path: '/terms' },
                 { name: 'Préférences de confidentialité', path: '/privacy/preferences' },
               ].map((link) => (
                 <li key={link.path}>

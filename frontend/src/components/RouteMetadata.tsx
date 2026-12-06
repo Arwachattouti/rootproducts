@@ -1,4 +1,4 @@
-﻿import { Helmet } from 'react-helmet-async';
+import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router-dom';
 import { getSiteUrl } from '../config/company';
 
@@ -9,11 +9,6 @@ const publicTitles: Record<string, string> = {
   '/contact': 'Contact',
   '/blog': 'Journal et conseils',
   '/carte': 'Carte des producteurs',
-  '/legal': 'Mentions légales',
-  '/privacy': 'Politique de confidentialité',
-  '/terms': 'Conditions générales de vente',
-  '/faq': 'Questions fréquentes',
-  '/livraison-retours': 'Livraison et retours',
   '/plan-du-site': 'Plan du site',
 };
 

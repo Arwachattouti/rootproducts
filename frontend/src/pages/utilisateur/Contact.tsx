@@ -279,7 +279,7 @@ const Contact: React.FC = () => {
                     </div>
                   </div>
                   <label htmlFor="consent" className="text-xs sm:text-sm md:text-base font-seasons leading-relaxed text-gray-600 cursor-pointer" onClick={() => setFormData(prev => ({ ...prev, consent: !prev.consent }))}>
-                    J'accepte que mes données soient traitées pour répondre à ma demande selon la <a href="/privacy" className="text-[#357A32] hover:underline">politique de confidentialité</a>.
+                    J'accepte que mes données soient traitées pour répondre à ma demande selon la politique de confidentialité.
                   </label>
                 </div>
 

@@ -118,12 +118,7 @@ const AppRoutes = () => {
                     <Account />
                   </ProtectedRoute>
                 } />
-                <Route path="/legal" element={<Legal />} />
-                <Route path="/privacy" element={<Privacy />} />
                 <Route path="/privacy/preferences" element={<PrivacyPreferences />} />
-                <Route path="/terms" element={<Terms />} />
-                <Route path="/faq" element={<FAQ />} />
-                <Route path="/livraison-retours" element={<DeliveryReturns />} />
                 <Route path="/plan-du-site" element={<SiteMapPage />} />
                 <Route path="/order-confirmation" element={
                   <div className="min-h-screen bg-gray-50 flex items-center justify-center">
