@@ -3,7 +3,8 @@
 -- Source : Google Sheet « Root_products » (onglet « Produits », lignes 5-21)
 -- Généré le 2026-12-06 à partir des données fournies par le propriétaire.
 -- ---------------------------------------------------------------------
--- STATUT : NON APPLIQUÉ. À valider avant toute exécution en production.
+-- STATUT : APPLIQUÉ le 2026-12-06 avec validation du propriétaire
+-- (import en base, notes à 0, produits sans image acceptés tels quels).
 -- Idempotent : ON CONFLICT (name) DO NOTHING (relançable sans doublon).
 --
 -- Arbitrages appliqués (à confirmer) :

@@ -76,21 +76,21 @@ const Products: React.FC = () => {
     },
     {
       id: 'cereales',
-      value: 'grains',
-      label: 'Céréales',
+      value: ['graines', 'pâtes traditionnelles', 'produits céréaliers'],
+      label: 'Céréales & pâtes',
       description: 'Semoules et farines artisanales',
     },
     {
-      id: 'saison',
-      value: 'saison',
-      label: 'Produits de Saison',
-      description: 'Récoltes fraîches du moment',
+      id: 'plantes',
+      value: ['plantes aromatiques', 'kit'],
+      label: 'Plantes & bien-être',
+      description: 'Infusions et eaux florales',
     },
     {
-      id: 'divers',
-      value: 'divers',
-      label: 'Divers',
-      description: 'Autres trésors à découvrir',
+      id: 'saison',
+      value: ['fruits secs', 'produit de la saison'],
+      label: 'Fruits secs & saison',
+      description: 'Récoltes fraîches du moment',
     },
   ];
 

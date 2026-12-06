@@ -23,6 +23,9 @@ export class ProductService {
   ): Promise<{ products: any[]; total: number; pages: number }> {
     const all = await selectRows('products', {
       filters: {
+        // Catalogue réel uniquement en boutique publique : les produits
+        // démo (is_demo) restent visibles en base, jamais côté client.
+        isDemo: false,
         ...(filters?.category ? { category: filters.category } : {}),
         ...(filters?.inStock ? { countInStock: { operator: 'gt', value: 0 } } : {}),
       },
@@ -52,7 +55,8 @@ export class ProductService {
   async getProductById(id: string): Promise<any> {
     const product = await selectOne('products', { id });
 
-    if (!product) {
+    // Les produits démo ne sont jamais exposés publiquement (même par ID direct).
+    if (!product || product.isDemo) {
       throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
     }
 
