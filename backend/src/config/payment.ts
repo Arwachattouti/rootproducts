@@ -44,10 +44,16 @@ export const getPaymeeConfig = (): PaymeeConfig | null => {
   };
 };
 
+/**
+ * A-01 (audit Phase 1) : cette fonction ne doit JAMAIS faire planter le
+ * démarrage de l'API. Si Paymee est incomplet, seul /api/payments/*
+ * répondra 503 (comportement déjà prévu dans paymentController) ;
+ * le reste de la boutique (COD inclus) continue de fonctionner.
+ */
 export const assertProductionPaymentConfig = (): void => {
   if (process.env.NODE_ENV === 'production' && !getPaymeeConfig()) {
-    throw new Error(
-      'Configuration de paiement Paymee incomplète ou incohérente. Vérifiez PAYMEE_API_TOKEN, PAYMEE_BASE_URL, PAYMEE_MODE, PAYMEE_VENDOR_ID, FRONTEND_URL et API_PUBLIC_URL.'
+    console.warn(
+      '[payment] Configuration Paymee incomplète ou incohérente : paiement en ligne désactivé (503 sur /api/payments/*). Vérifiez PAYMEE_API_TOKEN, PAYMEE_BASE_URL, PAYMEE_MODE, PAYMEE_VENDOR_ID, FRONTEND_URL et API_PUBLIC_URL.'
     );
   }
 };

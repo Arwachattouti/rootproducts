@@ -97,8 +97,11 @@ const connectDB = async () => {
         await healthCheck();
         logger.info('Supabase PostgreSQL connecté');
     } catch (error) {
-        logger.error('Connexion Supabase impossible', { error });
-        process.exit(1);
+        // A-01 (audit Phase 1) : ne jamais tuer le processus serverless au
+        // démarrage. L'API reste en ligne ; les routes base de données
+        // échoueront proprement requête par requête tant que la
+        // configuration Supabase n'est pas corrigée.
+        logger.error('Connexion Supabase impossible (mode dégradé, pas d\'arrêt)', { error });
     }
 };
 connectDB(); 
