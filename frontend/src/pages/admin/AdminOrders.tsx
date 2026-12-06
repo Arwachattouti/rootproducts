@@ -123,7 +123,7 @@ const AdminOrders: React.FC = () => {
         ...(search && { search })
       });
 
-      const response = await fetch(`/api/admin/orders?${params}`, {
+      const response = await fetch(`/api/orders?${params}`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
@@ -131,7 +131,7 @@ const AdminOrders: React.FC = () => {
 
       if (!response.ok) throw new Error('Failed to fetch orders');
       const data = await response.json();
-      setOrders(data.orders || []);
+      setOrders(data.data || data.orders || []);
     } catch (error) {
       console.error('Failed to fetch orders:', error);
     } finally {

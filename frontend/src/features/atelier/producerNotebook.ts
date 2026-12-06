@@ -53,15 +53,15 @@ export const NOTEBOOK_STORAGE_KEY = 'root-carnets-producteurs-v1';
 export const NOTEBOOK_IMAGES: Record<NotebookImageId, { src: string; alt: string }> = {
   miel: {
     src: '/images/carnets/miel-romarin.jpg',
-    alt: 'Illustration d’un pot de miel artisanal et de brins de romarin en fleurs',
+    alt: 'Pot de miel ambré et rayon de miel posés sur une pierre, romarin en fleurs et ruches au soleil levant',
   },
   olives: {
     src: '/images/carnets/olives.jpg',
-    alt: 'Illustration d’une récolte d’olives dans un verger en terrasses',
+    alt: 'Panier d’olives fraîchement cueillies sous un olivier, verger en terrasses au lever du jour',
   },
   figues: {
     src: '/images/carnets/figues.jpg',
-    alt: 'Illustration de figues fraîches ouvertes et d’un pot de confiture de figues',
+    alt: 'Bol de figues violettes et figues ouvertes sur une pierre claire, feuilles et fenêtre de ferme',
   },
 };
 
@@ -105,7 +105,7 @@ export const NOTEBOOK_SEED: NotebookProducer[] = [
     knowHow: 'Apiculture familiale traditionnelle',
     season: 'Printemps / été',
     history:
-      'Apiculteur familial depuis vingt ans en zone forestière de Nefza, en deuxième génération. Une production artisanale qui suit le rythme des floraisons, du romarin au printemps aux fleurs des vergers. (Exemple fourni — illustration générée, pas un portrait photographique.)',
+      'Apiculteur familial depuis vingt ans en zone forestière de Nefza, en deuxième génération. Une production artisanale qui suit le rythme des floraisons, du romarin au printemps aux fleurs des vergers. (Exemple fourni — photo d’illustration, pas un portrait du producteur.)',
     products: ['Miel naturel extra', 'Miel de romarin', 'Pollen', 'Cire d’abeille'],
     image: 'miel',
     exampleLabel: 'Exemple fourni',

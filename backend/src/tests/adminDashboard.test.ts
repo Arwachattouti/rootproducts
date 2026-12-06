@@ -1,0 +1,134 @@
+/**
+ * Tests du tableau de bord admin (données réelles Supabase, sans base).
+ *
+ * Remplace l'ancienne suite `orderStats.test.ts` (agrégations MongoDB),
+ * qui ne pouvait plus s'exécuter en production.
+ */
+
+import { describe, it, expect, jest, beforeEach } from '@jest/globals';
+
+const rows: Record<string, any[]> = {};
+
+jest.mock('../db/supabaseRest', () => ({
+    selectRows: jest.fn(async (table: string, options: any = {}) => (rows[table] || []).slice(0, options.limit || 1000)),
+    selectOne: jest.fn(async () => null),
+    insertRow: jest.fn(async () => ({})),
+    updateRows: jest.fn(async () => []),
+    deleteRows: jest.fn(async () => true),
+    upsertRow: jest.fn(async () => ({})),
+    healthCheck: jest.fn(async () => ({})),
+}));
+
+import { getAdminDashboardStats, getAdminAnalytics, getAdminInventoryAlerts } from '../controllers/AdminController';
+
+const iso = (daysAgo: number) => new Date(Date.now() - daysAgo * 86400000).toISOString();
+
+const run = async (handler: any, req: any = { query: {} }) =>
+    new Promise<any>((resolve) => {
+        const res = {
+            statusCode: 200,
+            payload: null as any,
+            status(code: number) { this.statusCode = code; return this; },
+            json(body: any) { this.payload = body; resolve({ status: this.statusCode, body }); },
+        };
+        handler(req, res);
+    });
+
+beforeEach(() => {
+    for (const key of Object.keys(rows)) delete rows[key];
+
+    rows.orders = [
+        { id: 'o1', userId: 'u1', total: '22.20', status: 'delivered', isPaid: true, createdAt: iso(0), items: [{ product: 'p1', name: 'Laurier', quantity: 2, price: 3.5 }] },
+        { id: 'o2', userId: 'u2', total: '18.80', status: 'confirmed', isPaid: false, createdAt: iso(1), items: [{ product: 'p3', name: 'Couscous', quantity: 2, price: 5 }] },
+        { id: 'o3', userId: 'u3', total: '23.00', status: 'shipped', isPaid: false, createdAt: iso(3), items: [{ product: 'p4', name: 'Dattes', quantity: 3, price: 6 }] },
+        { id: 'o4', userId: 'u1', total: '16.00', status: 'cancelled', isPaid: false, createdAt: iso(2), items: [{ product: 'p5', name: 'Pain', quantity: 2, price: 5.5 }] },
+        { id: 'o5', userId: 'u2', total: '10.00', status: 'pending', isPaid: false, createdAt: iso(20), items: [] },
+    ];
+    rows.products = [
+        { id: 'p1', name: 'Laurier', countInStock: 0, lowStockThreshold: 5, variations: [], isDemo: false, images: [] },
+        { id: 'p2', name: 'Verveine', countInStock: 40, lowStockThreshold: 5, variations: [], isDemo: false, images: [] },
+        { id: 'p3', name: 'Couscous', countInStock: 3, lowStockThreshold: 10, variations: [], isDemo: true, images: [] },
+    ];
+    rows.app_users = [
+        { id: 'u1', createdAt: iso(2) },
+        { id: 'u2', createdAt: iso(40) },
+        { id: 'u3', createdAt: iso(60) },
+    ];
+    rows.visits = [
+        { id: 'v1', visitorId: 'a', createdAt: iso(0) },
+        { id: 'v2', visitorId: 'b', createdAt: iso(1) },
+    ];
+    rows.marketing_metrics = [];
+});
+
+describe('getAdminDashboardStats', () => {
+    it('exclut les commandes annulées du chiffre d’affaires', async () => {
+        const { status, body } = await run(getAdminDashboardStats);
+        expect(status).toBe(200);
+        expect(body.totalRevenue).toBe(74); // 22.2 + 18.8 + 23 + 10, sans les 16 annulés
+        expect(body.revenueToday).toBe(22.2);
+        expect(body.cancelledOrders).toBe(1);
+    });
+
+    it('renvoie le contrat complet attendu par le frontend', async () => {
+        const { body } = await run(getAdminDashboardStats);
+        for (const key of [
+            'totalRevenue', 'revenueToday', 'revenueYesterday', 'revenueWeek', 'totalOrdersToday',
+            'totalOrders', 'avgOrderValue', 'conversionRate', 'newCustomers', 'recurringCustomers',
+            'ltv', 'visitorsToday', 'revenueGrowth', 'ordersGrowth', 'customersGrowth',
+            'avgOrderGrowth', 'newUsersCount', 'salesHistory', 'marketing', 'alerts',
+        ]) {
+            expect(body).toHaveProperty(key);
+        }
+        expect(body.alerts).toHaveProperty('badRoas');
+        expect(body.alerts).toHaveProperty('highAbandonment');
+    });
+
+    it('plafonne le taux de conversion à 100 %', async () => {
+        const { body } = await run(getAdminDashboardStats);
+        expect(body.conversionRate).toBeLessThanOrEqual(100);
+        expect(body.conversionRate).toBeGreaterThanOrEqual(0);
+    });
+
+    it('produit un historique continu de 30 jours', async () => {
+        const { body } = await run(getAdminDashboardStats);
+        expect(body.salesHistory).toHaveLength(30);
+        const dates = body.salesHistory.map((point: any) => point.date);
+        expect(new Set(dates).size).toBe(30);
+        expect(dates).toEqual([...dates].sort());
+        expect(body.salesHistory.reduce((sum: number, p: any) => sum + p.revenue, 0)).toBeGreaterThan(0);
+    });
+
+    it('compte les clients récurrents (au moins 2 commandes valides)', async () => {
+        const { body } = await run(getAdminDashboardStats);
+        expect(body.recurringCustomers).toBe(1); // u2 : o2 + o5
+    });
+
+    it('ne compte que les produits publiés et signale les stocks faibles', async () => {
+        const { body } = await run(getAdminDashboardStats);
+        expect(body.publishedProducts).toBe(2); // p3 est une démo
+        expect(body.lowStockProducts).toBe(2); // Laurier (0) + Couscous (3 <= 10)
+    });
+});
+
+describe('getAdminAnalytics', () => {
+    it('calcule un panier moyen cohérent et exclut les annulées', async () => {
+        const { body } = await run(getAdminAnalytics, { query: { days: '30' } });
+        expect(body.totalOrders).toBe(4);
+        expect(body.totalRevenue).toBe(74);
+        expect(body.averageOrderValue).toBe(18.5);
+        expect(body.topProducts[0]).toMatchObject({ name: 'Dattes', quantity: 3 });
+    });
+});
+
+describe('getAdminInventoryAlerts', () => {
+    it('distingue rupture et stock faible', async () => {
+        const { body } = await run(getAdminInventoryAlerts);
+        const laurier = body.alerts.find((a: any) => a.product === 'Laurier');
+        const couscous = body.alerts.find((a: any) => a.product === 'Couscous');
+        expect(laurier.alertType).toBe('out_of_stock');
+        expect(laurier.severity).toBe('high');
+        expect(couscous.alertType).toBe('low_stock');
+        expect(body.alerts.some((a: any) => a.product === 'Verveine')).toBe(false);
+    });
+});

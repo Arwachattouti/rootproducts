@@ -8,7 +8,8 @@
     "build": "tsc",
     "dev": "nodemon --exec ts-node src/server.ts",
     "seed": "ts-node src/seeder.ts",
-    "test": "jest --detectOpenHandles"
+    "test": "jest --detectOpenHandles",
+    "test:legacy": "jest --testMatch=\"**/__tests__/**/*.ts\" --detectOpenHandles"
   },
   "keywords": [],
   "author": "",

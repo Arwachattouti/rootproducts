@@ -2,7 +2,10 @@ module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
   roots: ['<rootDir>/src'],
-  testMatch: ['**/__tests__/**/*.ts', '**/?(*.)+(spec|test).ts'],
+  // Les suites historiques sous src/__tests__ (et stock-management) reposent sur
+  // MongoDB, retiré en production : elles ne peuvent pas s'exécuter. `npm test`
+  // vérifie donc les contrats réellement déployés (Supabase mocké).
+  testMatch: ['<rootDir>/src/tests/**/*.test.ts'],
   moduleFileExtensions: ['ts', 'js', 'json'],
   collectCoverageFrom: [
     'src/**/*.ts',

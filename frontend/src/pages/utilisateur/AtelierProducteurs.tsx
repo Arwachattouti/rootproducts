@@ -316,7 +316,7 @@ const AtelierProducteurs: React.FC = () => {
 
         {/* Mention démonstration */}
         <p className="text-center text-xs sm:text-sm border border-dashed border-[#556B2F]/40 rounded-2xl px-4 py-3 mb-10 bg-white/60">
-          <strong>Collection de démonstration :</strong> illustrations générées, produits
+          <strong>Collection de démonstration :</strong> photos d’illustration, produits
           illustratifs <strong>non commandables</strong>, modifications conservées uniquement dans
           ce navigateur — ni synchronisées entre appareils, ni publiées dans la boutique.
         </p>

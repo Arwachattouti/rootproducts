@@ -63,6 +63,12 @@ export const csrfProtection = (req: Request, res: Response, next: NextFunction) 
   // Les routes authentifiées utilisent le cookie JWT et sont vérifiées ci-dessous.
   if (!req.cookies?.jwt) return next();
 
+  // La connexion / inscription établit la session : aucun cookie CSRF ne peut
+  // exister au préalable, exiger le double-submit bloquerait tout login.
+  const publicAuthPaths = ['/users/login', '/users/register', '/users/forgot-password', '/users/reset-password'];
+  const requestPath = req.originalUrl.split('?')[0].replace(/^\/api/, '');
+  if (publicAuthPaths.includes(requestPath)) return next();
+
   // Récupérer le token du cookie
   const cookieToken = req.cookies[CSRF_COOKIE_NAME];
 

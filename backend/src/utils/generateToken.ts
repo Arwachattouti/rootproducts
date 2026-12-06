@@ -18,11 +18,14 @@ const generateToken = (res: Response, userId: string) => {
     );
 
     // 2. Configuration et envoi du Cookie sécurisé
+    // `secure` ne doit être vrai qu'en HTTPS : sinon le navigateur rejette
+    // le cookie et la connexion échoue silencieusement en local (http://localhost).
+    const isProduction = process.env.NODE_ENV === 'production';
     res.cookie('jwt', token, {
-        httpOnly: true, // Le cookie n'est pas accessible par JavaScript côté client (Sécurité anti-XSS)
-        secure: process.env.NODE_ENV !== 'development', // Utiliser HTTPS en production
-        sameSite: 'strict', // Empêche l'attaque CSRF
-        maxAge: 30 * 24 * 60 * 60 * 1000, // 30 jours en millisecondes
+        httpOnly: true, // Inaccessible au JavaScript client (anti-XSS)
+        secure: isProduction,
+        sameSite: 'lax', // 'strict' casserait aussi les liens entrants (emails, réseaux)
+        maxAge: 30 * 24 * 60 * 60 * 1000, // 30 jours
     });
 };
 

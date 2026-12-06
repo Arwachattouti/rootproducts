@@ -84,7 +84,8 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
         const user = await insertRow('app_users', { firstName, lastName, email, passwordHash });
         generateToken(res, user._id);
         logger.info('User registered successfully', { userId: user._id });
-        res.status(201).json({ success: true, message: 'Enregistrement réussi', user: sanitizeUser(user) });
+        // `user` à la racine : c'est l'objet que le store Redux utilise tel quel.
+        res.status(201).json({ ...sanitizeUser(user), success: true, message: 'Enregistrement réussi', user: sanitizeUser(user) });
     } catch (error: any) {
         const duplicate = error.status === 409 || error.code === '23505';
         res.status(duplicate ? 409 : 500).json({
@@ -115,7 +116,9 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
         }
         const updated = (await updateRows('app_users', { id: user._id }, { lastLogin: new Date().toISOString() }))[0] || user;
         generateToken(res, user._id);
-        res.status(200).json({ success: true, message: 'Connexion réussie', user: sanitizeUser(updated) });
+        // `user` à la racine : sinon le store Redux stockerait l'enveloppe { success, message, user }
+        // et `isAuthenticated` serait vrai avec un utilisateur sans rôle → /admin inaccessible.
+        res.status(200).json({ ...sanitizeUser(updated), success: true, message: 'Connexion réussie', user: sanitizeUser(updated) });
     } catch {
         res.status(500).json({ success: false, message: 'Erreur lors de la connexion', code: 'LOGIN_ERROR' });
     }

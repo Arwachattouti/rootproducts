@@ -116,7 +116,7 @@ const AdminDashboard: React.FC = () => {
       setError(null);
 
       // Fetch dashboard statistics
-      const response = await fetch('/api/admin/dashboard/stats', {
+      const response = await fetch('/api/orders/admin/dashboard/stats', {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }

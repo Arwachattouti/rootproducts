@@ -14,7 +14,7 @@ Les données vivent dans un **registre éditorial typé** :
   identifiants des produits associés (`productIds`) sont dans le registre.
 - L'atelier **« Carnets de terroir »** (`/atelier-producteurs`) est une
   collection de démonstration 100 % locale (localStorage) : exemples
-  illustrés modifiables, exportables en JSON, jamais publiés ni vendables.
+  illustrés par des photos (olives, miel/romarin, figues) modifiables, exportables en JSON, jamais publiés ni vendables.
   Mode aperçu lecture seule : `/atelier-producteurs?apercu=1`.
 - Le lien « Produit par [nom] · [localité] » sur une fiche produit est
   dérivé du registre (`getProducerByProductId`).
