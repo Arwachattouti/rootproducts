@@ -101,6 +101,27 @@ export class OrderService {
     if (!transitions[order.status]?.includes(newStatus)) {
       throw errors.badRequest('Transition de statut invalide', 'INVALID_STATUS_TRANSITION');
     }
+    // B-05 (audit Phase 1) : l'annulation restitue le stock (produit/variante)
+    // et décrémente l'usage du coupon, via la RPC atomique cancel_order
+    // (migration 202612060001). Fallback : simple mise à jour de statut si la
+    // fonction n'existe pas encore en base (migration non appliquée).
+    if (newStatus === 'cancelled') {
+      try {
+        const cancelled = await callRpc<Record<string, any>>('cancel_order', { p_order_id: orderId });
+        const updated = toApiRow(cancelled);
+        this.sendStatusUpdateEmailAsync(updated).catch(error => logger.error('Order status email failed', { orderId, error }));
+        this.sendStatusUpdateSMSAsync(updated).catch(error => logger.error('Order status SMS failed', { orderId, error }));
+        return updated;
+      } catch (error: any) {
+        if (error?.message?.includes('ORDER_NOT_CANCELLABLE')) {
+          throw errors.badRequest('Commande déjà expédiée ou livrée : annulation impossible', 'ORDER_NOT_CANCELLABLE');
+        }
+        if (!/cancel_order|PGRST202|404/i.test(String(error?.message ?? ''))) {
+          throw error;
+        }
+        logger.warn('cancel_order RPC unavailable, falling back to status update (apply migration 202612060001)', { orderId });
+      }
+    }
     const updated = (await updateRows('orders', { id: orderId, status: order.status }, {
       status: newStatus,
       ...(notes ? { notes } : {}),
