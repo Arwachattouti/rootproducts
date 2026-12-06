@@ -123,6 +123,7 @@ app.use('/api/inventory', inventoryRoutes);
 app.use('/api/returns', returnRoutes);
 app.use('/api/seo', seoRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/newsletter', newsletterRoutes);
 app.use('/uploads', express.static('uploads'));
 
 // SEO endpoints (root level for search engines)
