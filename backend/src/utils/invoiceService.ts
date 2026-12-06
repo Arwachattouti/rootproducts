@@ -2,6 +2,7 @@ import PDFDocument from 'pdfkit';
 import { Readable, PassThrough } from 'stream';
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
 import { logger } from './logger';
 
 interface InvoiceData {
@@ -34,11 +35,23 @@ interface InvoiceData {
   };
 }
 
-// Créer le répertoire invoices s'il n'existe pas
-const invoicesDir = path.join(process.cwd(), 'invoices');
-if (!fs.existsSync(invoicesDir)) {
-  fs.mkdirSync(invoicesDir, { recursive: true });
-}
+// Répertoire des factures : créé paresseusement au moment de la génération.
+// IMPORTANT (Vercel serverless) : le FS est en lecture seule hors /tmp.
+// L'ancien mkdirSync au chargement du module faisait crasher la fonction
+// au démarrage (500 plateforme sur toutes les routes API). Repli sur /tmp.
+const getInvoicesDir = (): string => {
+  const preferred = path.join(process.cwd(), 'invoices');
+  try {
+    if (!fs.existsSync(preferred)) {
+      fs.mkdirSync(preferred, { recursive: true });
+    }
+    return preferred;
+  } catch {
+    const fallback = path.join(os.tmpdir(), 'invoices');
+    try { fs.mkdirSync(fallback, { recursive: true }); } catch { /* ignoré */ }
+    return fallback;
+  }
+};
 
 /**
  * Générer et sauvegarder un PDF de facture
@@ -46,7 +59,7 @@ if (!fs.existsSync(invoicesDir)) {
  */
 export const generateAndSaveInvoicePDF = async (invoiceData: InvoiceData): Promise<string> => {
   const fileName = `${invoiceData.invoiceNumber}.pdf`;
-  const filePath = path.join(invoicesDir, fileName);
+  const filePath = path.join(getInvoicesDir(), fileName);
 
   return new Promise((resolve, reject) => {
     const stream = fs.createWriteStream(filePath);
@@ -79,7 +92,7 @@ export const generateAndSaveInvoicePDF = async (invoiceData: InvoiceData): Promi
  * Récupérer un fichier de facture pour téléchargement
  */
 export const getInvoiceFile = (invoiceNumber: string): string | null => {
-  const filePath = path.join(invoicesDir, `${invoiceNumber}.pdf`);
+  const filePath = path.join(getInvoicesDir(), `${invoiceNumber}.pdf`);
   if (fs.existsSync(filePath)) {
     return filePath;
   }

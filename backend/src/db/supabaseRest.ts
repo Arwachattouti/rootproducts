@@ -60,16 +60,28 @@ const request = async <T>(table: string, params: Record<string, string> = {}, in
   const url = new URL(`${baseUrl}/rest/v1/${resourcePath}`);
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
 
-  const response = await fetch(url, {
-    ...init,
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      Accept: 'application/json',
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...init.headers,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...init,
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        Accept: 'application/json',
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...init.headers,
+      },
+    });
+  } catch (error: any) {
+    // Échec réseau (URL invalide/injoignable) : journalisé avant relance
+    console.error('[supabaseRest] échec réseau', {
+      table: resourcePath,
+      host: url.host,
+      error: error?.message,
+      cause: error?.cause?.message,
+    });
+    throw error;
+  }
 
   const text = await response.text();
   let body: any = null;
@@ -77,6 +89,15 @@ const request = async <T>(table: string, params: Record<string, string> = {}, in
     try { body = JSON.parse(text); } catch { body = text; }
   }
   if (!response.ok) {
+    // Journalisation diagnostique (visible dans les logs Vercel) :
+    // hôte uniquement, jamais la clé.
+    console.error('[supabaseRest] requête échouée', {
+      table: resourcePath,
+      status: response.status,
+      code: body?.code,
+      message: body?.message,
+      hint: body?.hint,
+    });
     throw new DatabaseError(
       typeof body?.message === 'string' ? body.message : 'Erreur de base de données.',
       response.status,
