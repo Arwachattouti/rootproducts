@@ -77,6 +77,8 @@ const AppRoutes = () => {
           <Route path="analytics" element={<AdminAnalytics />} />
           <Route path="coupons" element={<AdminCoupons />} />
           <Route path="crm" element={<AdminCRM />} />
+          <Route path="inventory" element={<AdminInventory />} />
+          <Route path="returns" element={<AdminReturns />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>
         

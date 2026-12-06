@@ -167,7 +167,7 @@ const Footer: React.FC = () => {
                 { icon: <Facebook />, url: company.socialLinks.facebook, color: 'hover:bg-blue-600' },
                 { icon: <Instagram />, url: company.socialLinks.instagram, color: 'hover:bg-pink-600' },
                 { icon: <FaTiktok />, url: company.socialLinks.tiktok, color: 'hover:bg-red-600' },
-              ].filter((social) => social.url && isCompanyValueComplete(social.url)).map((social, idx) => (
+              ].filter((social) => Boolean(social.url) && isCompanyValueComplete(social.url as string)).map((social, idx) => (
                 <a
                   key={idx}
                   href={social.url}
