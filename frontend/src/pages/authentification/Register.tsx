@@ -195,7 +195,7 @@ const Register: React.FC = () => {
               <input id="terms" type="checkbox" required className="mt-1 h-3.5 w-3.5 text-[#357A32] border-gray-300 rounded focus:ring-0 cursor-pointer" />
               {/* CHANGÉ : text-gray-500 -> text-zinc-600 (Plus pro pour du texte de lecture) */}
               <label htmlFor="terms" className="ml-2 text-[11px] text-zinc-600 leading-tight">
-                J'accepte les <Link to="/terms" className="text-[#357A32] font-bold hover:underline">Conditions</Link> et la <Link to="/privacy" className="text-[#357A32] font-bold hover:underline">Politique de confidentialité</Link>.
+                J'accepte les Conditions et la Politique de confidentialité.
               </label>
             </div>
 

@@ -28,12 +28,11 @@ import Carte from '../pages/utilisateur/Carte';
 import Blog from '../pages/utilisateur/Blog';
 import BlogDetail from '../pages/utilisateur/BlogDetail'; 
 import Account from '../pages/utilisateur/Account';
-import Legal from '../pages/utilisateur/Legal';
-import Privacy from '../pages/utilisateur/Privacy';
-import Terms from '../pages/utilisateur/Terms';
+// F-04 (audit Phase 1) : Legal, Privacy, Terms, FAQ et DeliveryReturns sont
+// déroutées tant que les informations d'entreprise sont « [À COMPLÉTER] »
+// (décision propriétaire). Composants conservés dans le dépôt pour
+// réactivation ultérieure. Seule /privacy/preferences reste active.
 import PrivacyPreferences from '../pages/utilisateur/PrivacyPreferences';
-import FAQ from '../pages/utilisateur/FAQ';
-import DeliveryReturns from '../pages/utilisateur/DeliveryReturns';
 import SiteMapPage from '../pages/utilisateur/SiteMapPage';
 import NotFound from '../pages/utilisateur/NotFound';
 import RouteMetadata from '../components/RouteMetadata';
@@ -50,6 +49,9 @@ const AdminBlog = lazy(() => import('../pages/admin/AdminBlog'));
 const AdminAnalytics = lazy(() => import('../pages/admin/AdminAnalytics'));
 const AdminCoupons = lazy(() => import('../pages/admin/AdminCoupons'));
 const AdminCRM = lazy(() => import('../pages/admin/AdminCRM'));
+// C-07 : pages inventaire et retours (existaient mais jamais routées)
+const AdminInventory = lazy(() => import('../pages/admin/AdminInventory'));
+const AdminReturns = lazy(() => import('../pages/admin/AdminReturns'));
 
 const AppRoutes = () => {
   usePageTracker(); // Active le suivi global ici, à l'intérieur du Router
@@ -78,6 +80,8 @@ const AppRoutes = () => {
           <Route path="analytics" element={<AdminAnalytics />} />
           <Route path="coupons" element={<AdminCoupons />} />
           <Route path="crm" element={<AdminCRM />} />
+          <Route path="inventory" element={<AdminInventory />} />
+          <Route path="returns" element={<AdminReturns />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>
         
@@ -118,12 +122,7 @@ const AppRoutes = () => {
                     <Account />
                   </ProtectedRoute>
                 } />
-                <Route path="/legal" element={<Legal />} />
-                <Route path="/privacy" element={<Privacy />} />
                 <Route path="/privacy/preferences" element={<PrivacyPreferences />} />
-                <Route path="/terms" element={<Terms />} />
-                <Route path="/faq" element={<FAQ />} />
-                <Route path="/livraison-retours" element={<DeliveryReturns />} />
                 <Route path="/plan-du-site" element={<SiteMapPage />} />
                 <Route path="/order-confirmation" element={
                   <div className="min-h-screen bg-gray-50 flex items-center justify-center">

@@ -1,15 +1,32 @@
 import React, { useState } from 'react';
-import { Send, CheckCircle2 } from 'lucide-react';
+import { Send, CheckCircle2, AlertCircle } from 'lucide-react';
 
 const Newsletter: React.FC = () => {
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle');
+  const [website, setWebsite] = useState('');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [message, setMessage] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // C-08 : inscription réelle via POST /api/newsletter (plus de simulation)
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus('loading');
-    // Simulation d'inscription
-    setTimeout(() => setStatus('success'), 1500);
+    setMessage('');
+    try {
+      const res = await fetch('/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email, website }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.message || 'Inscription impossible');
+      setMessage(data?.message || 'Inscription enregistrée. Merci !');
+      setStatus('success');
+    } catch (err: any) {
+      setMessage(err?.message || 'Impossible de vous inscrire pour le moment.');
+      setStatus('error');
+    }
   };
 
   return (
@@ -36,10 +53,21 @@ const Newsletter: React.FC = () => {
               <div className="bg-white p-8 rounded-2xl shadow-xl border border-green-100 flex flex-col items-center text-center animate-in fade-in zoom-in duration-500">
                 <CheckCircle2 className="h-16 w-16 text-[#357A32] mb-4" />
                 <h3 className="font-seasons text-2xl text-[#4B2E05] mb-2 text-balance">Bienvenue dans la famille !</h3>
-                <p className="text-gray-500">Vous recevrez bientôt nos premiers trésors.</p>
+                <p className="text-gray-500">{message || 'Vous recevrez bientôt nos premiers trésors.'}</p>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Honeypot anti-bot (invisible pour les humains) */}
+                <input
+                  type="text"
+                  name="website"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="hidden"
+                  aria-hidden="true"
+                />
                 <div className="relative group">
                   <input
                     type="email"
@@ -47,6 +75,7 @@ const Newsletter: React.FC = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Votre adresse email"
+                    aria-label="Votre adresse email"
                     className="w-full bg-white border-2 border-transparent focus:border-[#357A32] rounded-2xl py-5 px-6 outline-none shadow-lg transition-all text-lg font-seasons placeholder:text-gray-300"
                   />
                   <button
@@ -61,6 +90,11 @@ const Newsletter: React.FC = () => {
                     )}
                   </button>
                 </div>
+                {status === 'error' && (
+                  <p className="flex items-center gap-2 text-sm text-red-600 font-seasons" role="alert">
+                    <AlertCircle className="h-4 w-4 shrink-0" /> {message}
+                  </p>
+                )}
                 <p className="text-[10px] text-gray-400 text-center font-seasons uppercase tracking-wider">
                   Nous respectons votre vie privée. Désinscription possible à tout moment.
                 </p>

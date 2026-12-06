@@ -173,8 +173,12 @@ export const deleteUser = async (req: Request, res: Response) => {
     }
 };
 
-export const getUserById = async (req: Request, res: Response) => {
+export const getUserById = async (req: AuthenticatedRequest, res: Response) => {
     const id = getRouteParam(req, 'id');
+    // F-01 (audit Phase 1) : seul le propriétaire ou un admin peut lire un profil.
+    if (!req.user || (String(req.user._id) !== id && req.user.role !== 'admin')) {
+        return res.status(403).json({ message: 'Accès refusé.' });
+    }
     try {
         const user = await selectOne('app_users', { id }, 'id,email,first_name,last_name,phone,role,is_active,last_login,address,created_at,updated_at');
         if (user) return res.status(200).json(user);

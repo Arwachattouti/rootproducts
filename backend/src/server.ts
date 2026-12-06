@@ -20,12 +20,13 @@ import inventoryRoutes from './routes/InventoryRoutes';
 import returnRoutes from './routes/ReturnRoutes';
 import seoRoutes from './routes/SeoRoutes';
 import paymentRoutes from './routes/paymentRoutes';
+import newsletterRoutes from './routes/NewsletterRoutes';
 import { errorHandler, notFound } from './middleware/ErrorMiddleware';
 import { cacheHeaders, cacheSecurityHeaders } from './middleware/CacheHeadersMiddleware';
 import { logger, setupLogging } from './utils/logger';
 import { assertProductionPaymentConfig } from './config/payment';
 import { csrfProtection, getCsrfToken } from './middleware/CsrfMiddleware';
-import { healthCheck } from './db/supabaseRest';
+import { healthCheck, selectRows } from './db/supabaseRest';
 
 dotenv.config({ quiet: true });
 setupLogging(); 
@@ -90,6 +91,37 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 app.get('/api/csrf-token', getCsrfToken);
+
+// Diagnostic point par point (aucune valeur de secret exposée, présences + longueurs seulement)
+app.get('/api/health', async (_req: Request, res: Response) => {
+    const secretKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+    const report: Record<string, any> = {
+        step1_env: {
+            SUPABASE_URL_present: !!process.env.SUPABASE_URL,
+            SUPABASE_URL_length: process.env.SUPABASE_URL?.length ?? 0,
+            SUPABASE_URL_host: (() => { try { return new URL(process.env.SUPABASE_URL || '').host; } catch { return 'URL_INVALIDE'; } })(),
+            SECRET_KEY_present: !!secretKey,
+            SECRET_KEY_length: secretKey.length,
+            JWT_SECRET_present: !!process.env.JWT_SECRET,
+            NODE_ENV: process.env.NODE_ENV,
+        },
+        step2_database: null,
+        step3_products_query: null,
+    };
+    try {
+        await healthCheck();
+        report.step2_database = 'OK';
+    } catch (error: any) {
+        report.step2_database = `ERROR: ${error?.message} (status=${error?.status ?? '?'}, code=${error?.code ?? '?'})`;
+    }
+    try {
+        const rows = await selectRows('products', { filters: { isDemo: false }, limit: 3 });
+        report.step3_products_query = `OK (${rows.length} ligne(s) d'échantillon, is_demo=false)`;
+    } catch (error: any) {
+        report.step3_products_query = `ERROR: ${error?.message} (status=${error?.status ?? '?'}, code=${error?.code ?? '?'})`;
+    }
+    res.json(report);
+});
 app.use('/api', csrfProtection);
 
 const connectDB = async () => {
@@ -97,8 +129,11 @@ const connectDB = async () => {
         await healthCheck();
         logger.info('Supabase PostgreSQL connecté');
     } catch (error) {
-        logger.error('Connexion Supabase impossible', { error });
-        process.exit(1);
+        // A-01 (audit Phase 1) : ne jamais tuer le processus serverless au
+        // démarrage. L'API reste en ligne ; les routes base de données
+        // échoueront proprement requête par requête tant que la
+        // configuration Supabase n'est pas corrigée.
+        logger.error('Connexion Supabase impossible (mode dégradé, pas d\'arrêt)', { error });
     }
 };
 connectDB(); 
@@ -119,6 +154,7 @@ app.use('/api/inventory', inventoryRoutes);
 app.use('/api/returns', returnRoutes);
 app.use('/api/seo', seoRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/newsletter', newsletterRoutes);
 app.use('/uploads', express.static('uploads'));
 
 // SEO endpoints (root level for search engines)

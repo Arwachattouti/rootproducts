@@ -17,6 +17,7 @@ import {
 } from '../../state/apiService';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../../state/slices/userSlice';
+import { getLineUnitPrice } from '../../utils/pricing';
 
 const Cart: React.FC = () => {
   const navigate = useNavigate();
@@ -30,10 +31,10 @@ const Cart: React.FC = () => {
   }, []);
 
   const totalAmount = useMemo(() => {
+    // C-03 : prix de la variante choisie quand applicable
     return (
       cart?.items.reduce((acc: number, item: any) => {
-        if (!item.product || !item.product.price) return acc;
-        return acc + item.product.price * item.quantity;
+        return acc + getLineUnitPrice(item) * (item.quantity || 0);
       }, 0) || 0
     );
   }, [cart]);
@@ -127,9 +128,10 @@ const Cart: React.FC = () => {
           {cart.items.map((item: any) => {
             if (!item.product) return null;
 
-            const { _id, name, images, weight, price } = item.product;
+            const { _id, name, images, weight } = item.product;
             const imageUrl = images?.[0] || '/images/placeholder.png';
-            const formattedPrice = (price ?? 0).toFixed(3);
+            // C-03 : prix unitaire de la variante choisie (repli prix produit)
+            const formattedPrice = getLineUnitPrice(item).toFixed(3);
 
             return (
               <div

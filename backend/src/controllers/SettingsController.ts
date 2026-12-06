@@ -19,6 +19,26 @@ export const getSettings = async (req: Request, res: Response): Promise<void> =>
   }
 };
 
+// @desc    Public shipping settings (used by checkout to display delivery fees)
+// @route   GET /api/settings/shipping
+// @access  Public (read-only, non-sensitive fields only)
+export const getShippingSettings = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const settings = await selectOne(
+      'store_settings',
+      { id: 'default' },
+      'standard_shipping_cost,free_shipping_threshold,express_shipping_cost'
+    );
+    res.json({
+      standardShippingCost: Number(settings?.standardShippingCost ?? 5),
+      freeShippingThreshold: Number(settings?.freeShippingThreshold ?? 25),
+      expressShippingCost: Number(settings?.expressShippingCost ?? 10),
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: 'Impossible de récupérer les frais de livraison', error: error.message });
+  }
+};
+
 // @desc    Update global settings
 // @route   PUT /api/settings
 // @access  Private/Admin

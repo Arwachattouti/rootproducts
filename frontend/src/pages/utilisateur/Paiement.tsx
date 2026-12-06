@@ -18,7 +18,14 @@ import {
   useCreateOrderMutation,
   useClearCartMutation,
   useValidateCouponMutation,
+  useGetShippingSettingsQuery,
 } from '../../state/apiService';
+import {
+  getLineUnitPrice,
+  computeShippingCost,
+  FALLBACK_STANDARD_SHIPPING_COST,
+  FALLBACK_FREE_SHIPPING_THRESHOLD,
+} from '../../utils/pricing';
 import toast from 'react-hot-toast';
 
 const Checkout: React.FC = () => {
@@ -33,10 +40,10 @@ const Checkout: React.FC = () => {
     return (cart?.items ?? []).filter((item: any) => item.product !== null);
   }, [cart]);
 
+  // C-03 : prix de la variante choisie quand applicable
   const subTotal = useMemo(() => {
     return items.reduce((acc: number, item: any) => {
-      const price = item.product?.price ?? 0;
-      return acc + price * item.quantity;
+      return acc + getLineUnitPrice(item) * (item.quantity || 0);
     }, 0);
   }, [items]);
 
@@ -44,7 +51,12 @@ const Checkout: React.FC = () => {
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [validateCoupon, { isLoading: isValidatingCoupon }] = useValidateCouponMutation();
 
-  const total = useMemo(() => {
+  // C-02 : frais de livraison réels (réglages admin via /api/settings/shipping)
+  const { data: shippingSettings } = useGetShippingSettingsQuery();
+  const standardShippingCost = shippingSettings?.standardShippingCost ?? FALLBACK_STANDARD_SHIPPING_COST;
+  const freeShippingThreshold = shippingSettings?.freeShippingThreshold ?? FALLBACK_FREE_SHIPPING_THRESHOLD;
+
+  const discountedSubtotal = useMemo(() => {
     let t = subTotal;
     if (appliedCoupon) {
       t -= appliedCoupon.discount;
@@ -52,6 +64,13 @@ const Checkout: React.FC = () => {
     }
     return t;
   }, [subTotal, appliedCoupon]);
+
+  const shippingCost = useMemo(
+    () => computeShippingCost(discountedSubtotal, standardShippingCost, freeShippingThreshold),
+    [discountedSubtotal, standardShippingCost, freeShippingThreshold],
+  );
+
+  const total = useMemo(() => discountedSubtotal + shippingCost, [discountedSubtotal, shippingCost]);
 
   const [currentStep, setCurrentStep] = useState(1);
   const [createOrder, { isLoading: isCreatingOrder }] = useCreateOrderMutation();
@@ -366,7 +385,7 @@ const Checkout: React.FC = () => {
                     <ul className="mt-4 space-y-2 text-sm">
                       <li className="flex items-center gap-2">
                         <CheckCircle className="w-4 h-4 text-[#357A32]" />
-                        <span>Aucun frais supplémentaire</span>
+                        <span>Frais de livraison affichés avant confirmation</span>
                       </li>
                       <li className="flex items-center gap-2">
                         <CheckCircle className="w-4 h-4 text-[#357A32]" />
@@ -543,9 +562,13 @@ const Checkout: React.FC = () => {
                 </div>
                 <div className="flex justify-between items-center text-xs sm:text-sm mt-2">
                   <span className="font-seasons">Livraison</span>
-                  <span className="text-[#357A32] font-bold uppercase text-[9px] sm:text-[10px] tracking-wider bg-[#357A32]/5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
-                    Gratuite
-                  </span>
+                  {shippingCost === 0 ? (
+                    <span className="text-[#357A32] font-bold uppercase text-[9px] sm:text-[10px] tracking-wider bg-[#357A32]/5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
+                      Gratuite
+                    </span>
+                  ) : (
+                    <span className="font-bold">{shippingCost.toFixed(3)} DT</span>
+                  )}
                 </div>
                 <div className="flex justify-between items-end pt-3 mt-3 border-t border-gray-100">
                   <span className="text-xs sm:text-sm md:text-base font-seasons uppercase tracking-wider sm:tracking-widest text-[#4B2E05]">
@@ -626,9 +649,13 @@ const Checkout: React.FC = () => {
                 </div>
                 <div className="flex justify-between items-center text-xs sm:text-sm mt-2">
                   <span className="font-seasons">Livraison</span>
-                  <span className="text-[#357A32] font-bold uppercase text-[9px] sm:text-[10px] tracking-wider bg-[#357A32]/5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
-                    Gratuite
-                  </span>
+                  {shippingCost === 0 ? (
+                    <span className="text-[#357A32] font-bold uppercase text-[9px] sm:text-[10px] tracking-wider bg-[#357A32]/5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
+                      Gratuite
+                    </span>
+                  ) : (
+                    <span className="font-bold">{shippingCost.toFixed(3)} DT</span>
+                  )}
                 </div>
                 <div className="flex justify-between items-end pt-3 mt-3 border-t border-gray-100">
                   <span className="text-xs sm:text-sm md:text-base font-seasons uppercase tracking-wider sm:tracking-widest text-[#4B2E05]">

@@ -311,6 +311,15 @@ export const apiService = createApi({
         }),
         
         // --- SETTINGS ---
+        // C-02 : frais de livraison publics (lecture seule) pour le checkout
+        getShippingSettings: builder.query<
+            { standardShippingCost: number; freeShippingThreshold: number; expressShippingCost: number },
+            void
+        >({
+            query: () => 'settings/shipping',
+            providesTags: ['Settings'],
+        }),
+
         getSettings: builder.query<Settings, void>({
             query: () => 'settings',
             providesTags: ['Settings'],
@@ -429,6 +438,7 @@ export const {
     useGetRealTimeVisitorsQuery,
     useGetTopPagesQuery,
     useGetSettingsQuery,
+    useGetShippingSettingsQuery,
     useUpdateSettingsMutation,
     useGetCouponsQuery,
     useCreateCouponMutation,

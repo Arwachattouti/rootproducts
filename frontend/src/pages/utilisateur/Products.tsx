@@ -3,7 +3,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Grid, List, Loader2, AlertCircle,
-  SlidersHorizontal, Check, X, Filter, Tag 
+  SlidersHorizontal, Check, X, Filter, Tag, Search
 } from 'lucide-react';
 import ProductCard from '../../components/ProductCard';
 import { useGetProductsQuery } from '../../state/apiService';
@@ -14,6 +14,10 @@ const Products: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedCategory, setSelectedCategory] = useState<string>(
     searchParams.get('category') || ''
+  );
+  // C-04 : la recherche du Header arrive via ?search= — on la branche enfin.
+  const [searchTerm, setSearchTerm] = useState<string>(
+    searchParams.get('search') || ''
   );
   const [sortBy, setSortBy] = useState<string>('default');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -72,21 +76,21 @@ const Products: React.FC = () => {
     },
     {
       id: 'cereales',
-      value: 'grains',
-      label: 'Céréales',
+      value: ['graines', 'pâtes traditionnelles', 'produits céréaliers'],
+      label: 'Céréales & pâtes',
       description: 'Semoules et farines artisanales',
     },
     {
-      id: 'saison',
-      value: 'saison',
-      label: 'Produits de Saison',
-      description: 'Récoltes fraîches du moment',
+      id: 'plantes',
+      value: ['plantes aromatiques', 'kit'],
+      label: 'Plantes & bien-être',
+      description: 'Infusions et eaux florales',
     },
     {
-      id: 'divers',
-      value: 'divers',
-      label: 'Divers',
-      description: 'Autres trésors à découvrir',
+      id: 'saison',
+      value: ['fruits secs', 'produit de la saison'],
+      label: 'Fruits secs & saison',
+      description: 'Récoltes fraîches du moment',
     },
   ];
 
@@ -99,6 +103,16 @@ const Products: React.FC = () => {
 
   const processedProducts = useMemo(() => {
     let result = [...products];
+
+    // C-04 : filtrage par terme de recherche (nom, description, catégorie, marque)
+    const term = searchTerm.trim().toLowerCase();
+    if (term) {
+      result = result.filter((p) =>
+        [p.name, p.description, p.category, (p as any).brand]
+          .filter(Boolean)
+          .some((field) => String(field).toLowerCase().includes(term))
+      );
+    }
 
     if (selectedCategory) {
       const categoryConfig = categories.find(
@@ -168,11 +182,23 @@ const Products: React.FC = () => {
 
   const handleResetFilters = () => {
     setSelectedCategory('');
+    setSearchTerm('');
     setOnlyInStock(false);
     setPriceRange(maxPriceLimit);
      setOnlyDiscounted(false);
     setSortBy('default');
     setSearchParams({});
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    const params = new URLSearchParams(searchParams);
+    if (value.trim()) {
+      params.set('search', value.trim());
+    } else {
+      params.delete('search');
+    }
+    setSearchParams(params);
   };
 
   // ── État de chargement ──
@@ -452,12 +478,28 @@ const Products: React.FC = () => {
               >
                 {[
                   selectedCategory ? 1 : 0,
+                  searchTerm.trim() ? 1 : 0,
                   onlyInStock ? 1 : 0,
                   priceRange < maxPriceLimit ? 1 : 0,
                 ].reduce((a, b) => a + b, 0)}
               </span>
             )}
           </button>
+
+          <div className="h-5 w-px bg-gray-200" />
+
+          {/* C-04 : champ de recherche visible (synchronisé avec ?search=) */}
+          <div className="relative flex-1 min-w-[120px] max-w-[240px]">
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#357A32]" />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder="Rechercher un produit…"
+              aria-label="Rechercher un produit"
+              className="w-full bg-transparent outline-none text-[10px] sm:text-sm font-bold text-[#4B2E05] pl-7 pr-2 py-1 placeholder:text-[#4B2E05]/50"
+            />
+          </div>
 
           <div className="h-5 w-px bg-gray-200" />
 

@@ -1,11 +1,9 @@
-﻿import { Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 const pages = [
   ['Accueil', '/'], ['Boutique', '/products'], ['Notre histoire', '/about'], ['Carte', '/carte'],
-  ['Journal', '/blog'], ['Contact', '/contact'], ['Questions fréquentes', '/faq'],
-  ['Livraison et retours', '/livraison-retours'], ['Mentions légales', '/legal'],
-  ['Politique de confidentialité', '/privacy'], ['Préférences de confidentialité', '/privacy/preferences'],
-  ['Conditions générales de vente', '/terms'],
+  ['Journal', '/blog'], ['Contact', '/contact'],
+  ['Préférences de confidentialité', '/privacy/preferences'],
 ];
 
 const SiteMapPage = () => (
