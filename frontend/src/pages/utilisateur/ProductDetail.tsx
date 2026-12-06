@@ -14,6 +14,8 @@ import { Helmet } from 'react-helmet-async';
 import { getSiteUrl } from '../../config/company';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../../state/slices/userSlice';
+import { Link } from 'react-router-dom';
+import { getProducerByProductId } from '../../config/producers';
 import toast from 'react-hot-toast';
 
 const ProductDetail: React.FC = () => {
@@ -487,6 +489,17 @@ const ProductDetail: React.FC = () => {
                 >
                   {product.origin}
                 </span>
+                {(() => {
+                  const producer = product._id ? getProducerByProductId(product._id) : undefined;
+                  return producer ? (
+                    <Link
+                      to={`/producteurs/${producer.slug}`}
+                      className="block mt-1.5 text-[#357A32] hover:text-[#4B2E05] font-seasons font-medium text-xs sm:text-sm underline underline-offset-4 transition-colors"
+                    >
+                      Produit par {producer.name} · {producer.locality}
+                    </Link>
+                  ) : null;
+                })()}
               </div>
 
               {/* Bienfaits */}

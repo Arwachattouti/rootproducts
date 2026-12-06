@@ -123,7 +123,7 @@ const AdminAnalytics: React.FC = () => {
   const fetchAnalytics = async () => {
     try {
       setLoading(true);
-      const response = await fetch('/api/admin/analytics', {
+      const response = await fetch('/api/orders/admin/analytics', {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }

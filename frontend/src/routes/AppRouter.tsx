@@ -24,6 +24,9 @@ import Contact from '../pages/utilisateur/Contact';
 
 
 import Carte from '../pages/utilisateur/Carte';
+import Producteurs from '../pages/utilisateur/Producteurs';
+import PortraitProducteur from '../pages/utilisateur/PortraitProducteur';
+import AtelierProducteurs from '../pages/utilisateur/AtelierProducteurs';
 
 import Blog from '../pages/utilisateur/Blog';
 import BlogDetail from '../pages/utilisateur/BlogDetail'; 
@@ -97,6 +100,9 @@ const AppRoutes = () => {
                 <Route path="/product/:id" element={<ProductDetail />} />
                 <Route path="/panier" element={<Panier />} />
                 <Route path="/carte" element={<Carte />} />
+                <Route path="/producteurs" element={<Producteurs />} />
+                <Route path="/producteurs/:slug" element={<PortraitProducteur />} />
+                <Route path="/atelier-producteurs" element={<AtelierProducteurs />} />
                 <Route path="/paiement" element={
                   <ProtectedRoute>
                     <Paiement />

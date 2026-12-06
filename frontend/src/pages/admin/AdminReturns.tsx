@@ -96,7 +96,7 @@ const AdminReturns: React.FC = () => {
     try {
       setLoading(true);
       const params = status !== 'all' ? `?status=${status}` : '';
-      const response = await fetch(`/api/admin/returns${params}`, {
+      const response = await fetch(`/api/returns${params}`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
@@ -104,7 +104,7 @@ const AdminReturns: React.FC = () => {
 
       if (!response.ok) throw new Error('Failed to fetch returns');
       const data = await response.json();
-      setReturns(data.returns || []);
+      setReturns(data.data || data.returns || []);
     } catch (error) {
       console.error('Failed to fetch returns:', error);
     } finally {

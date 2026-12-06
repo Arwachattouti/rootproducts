@@ -134,7 +134,7 @@ const AdminInventory: React.FC = () => {
   const fetchAlerts = async () => {
     try {
       setLoading(true);
-      const response = await fetch('/api/admin/inventory/alerts', {
+      const response = await fetch('/api/orders/admin/inventory/alerts', {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
@@ -157,7 +157,7 @@ const AdminInventory: React.FC = () => {
 
   const handleAcknowledge = async (alertId: string) => {
     try {
-      const response = await fetch(`/api/admin/inventory/alerts/${alertId}/acknowledge`, {
+      const response = await fetch(`/api/orders/admin/inventory/alerts/${alertId}/acknowledge`, {
         method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`

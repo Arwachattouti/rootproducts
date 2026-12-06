@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 const pages = [
   ['Accueil', '/'], ['Boutique', '/products'], ['Notre histoire', '/about'], ['Carte', '/carte'],
-  ['Journal', '/blog'], ['Contact', '/contact'],
+  ['Journal', '/blog'], ['Nos producteurs', '/producteurs'], ['Contact', '/contact'],
   ['Préférences de confidentialité', '/privacy/preferences'],
 ];
 

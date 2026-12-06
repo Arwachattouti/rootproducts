@@ -6,10 +6,16 @@ import {
     getAllOrders,
     updateOrderStatus,
     deleteOrder,
-    getAdminStats,
     getOrderInvoice,
 } from '../controllers/OrderController';
 import { protect, admin } from '../middleware/AuthMiddleware';
+import {
+    getAdminDashboardStats,
+    getAdminAnalytics,
+    getAdminInventoryAlerts,
+    acknowledgeInventoryAlert,
+    getAdminCustomerInsights,
+} from '../controllers/AdminController';
 import { asyncHandler } from '../middleware/AsyncHandler';
 import { rateLimiters } from '../middleware/RateLimitMiddleware';
 
@@ -22,8 +28,15 @@ const router = express.Router();
 // Récupérer ses propres commandes
 router.get('/myorders', protect, asyncHandler(getUserOrders));
 
-// Récupérer les stats (admin)
-router.get('/stats', protect, admin, asyncHandler(getAdminStats));
+// Récupérer les stats (admin) — même contrat que /admin/dashboard/stats
+router.get('/stats', protect, admin, asyncHandler(getAdminDashboardStats));
+
+// --- Back-office : contrats exploités par le tableau de bord (données réelles) ---
+router.get('/admin/dashboard/stats', protect, admin, asyncHandler(getAdminDashboardStats));
+router.get('/admin/analytics', protect, admin, asyncHandler(getAdminAnalytics));
+router.get('/admin/customers', protect, admin, asyncHandler(getAdminCustomerInsights));
+router.get('/admin/inventory/alerts', protect, admin, asyncHandler(getAdminInventoryAlerts));
+router.post('/admin/inventory/alerts/:id/acknowledge', protect, admin, asyncHandler(acknowledgeInventoryAlert));
 
 /**
  * Routes CRUD principales

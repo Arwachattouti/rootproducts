@@ -122,7 +122,7 @@ const AdminProducts: React.FC = () => {
     try {
       setLoading(true);
       const params = search ? `?search=${search}` : '';
-      const response = await fetch(`/api/admin/products${params}`, {
+      const response = await fetch(`/api/products${params}`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
@@ -130,7 +130,7 @@ const AdminProducts: React.FC = () => {
 
       if (!response.ok) throw new Error('Failed to fetch products');
       const data = await response.json();
-      setProducts(data.products || []);
+      setProducts(Array.isArray(data) ? data : (data.data || data.products || []));
     } catch (error) {
       console.error('Failed to fetch products:', error);
     } finally {
