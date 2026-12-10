@@ -129,14 +129,6 @@ Dans les deux cas : ne pas mélanger les deux concepts dans la même URL (`/atel
 | Producteurs | **En base + CRUD admin** | Tables `producers` + `product_producers`, publication/dépublication, recherche/filtres publics, contact par formulaire. Le registre TypeScript devient un simple repli (drapeau), plus la source. |
 | Ordre de travail | **1. Photos → 2. Producteurs → 3. Ateliers** | Les photos manquantes sont traitées d'abord, puis la rubrique producteurs, puis les ateliers/réservations. |
 
-### 8 bis.0 Bug de routage corrigé (trouvé pendant l'étape 1)
-La configuration `vercel.json` (clé `builds` + `rewrites`) n'effectuait pas de
-passe « fichier existant » : **toutes les images statiques renvoyaient HTTP 500**
-en production (`/images/home-1920.webp` compris, donc l'accueil était concerné).
-Correction : passage à `routes` avec `{"handle": "filesystem"}` avant le repli
-SPA, plus un cache d'une semaine sur `/images/*`. À vérifier après déploiement
-sur une image, une route profonde et une route API.
-
 ### 8 bis.1 État de l'étape 1 (photos) — fait
 - `banadhej.jpg`, `huile-lentisque.jpg`, `laurier.jpg` créées dans `frontend/public/images/produits/`
   (1672×941, 232-259 Ko, palette ivoire/olive/bois, aucun texte, aucune personne identifiable).
