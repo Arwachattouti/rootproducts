@@ -525,3 +525,299 @@ export const AdminField: React.FC<{
     {hint && <span className={HINT}>{hint}</span>}
   </div>
 );
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LANGAGE VISUEL « ATELIER » (v2)
+   ───────────────────────────────────────────────────────────────────────
+   Ajouts, pas remplacements : les primitives ci-dessus restent en place et
+   continuent de servir les autres écrans. Cette section pousse plus loin le
+   soin typographique et le détail de finition :
+
+     · titres en Lora (sérif éditorial) et interface en Inter — les deux
+       polices sont libres (SIL OFL) et auto-hébergées ;
+     · échelle « encre » (gris légèrement bleuté) plutôt que du noir pur ;
+     · étiquettes en majuscules très espacées, chiffres tabulaires ;
+     · filets d'un pixel et ombres diffuses, jamais de bord lourd.
+
+   Une page adopte ce langage en important `StudioHeader`, `StudioStat`,
+   `StudioBadge`, `StudioPanel`, `StudioTable`… au lieu des primitives v1.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── Jetons v2 ────────────────────────────────────────────────────────── */
+
+/** Carte : blanc pur, filet encre très clair, ombre diffuse et froide. */
+export const STUDIO_CARD =
+  'rounded-[14px] border border-ink-100 bg-white shadow-[0_1px_2px_rgba(11,15,19,0.04),0_8px_24px_-16px_rgba(11,15,19,0.18)]';
+
+/** Champ de saisie : léger, focus net sans halo coloré. */
+export const STUDIO_INPUT =
+  'w-full rounded-[10px] border border-ink-200 bg-white px-3.5 py-2.5 text-[13.5px] text-ink-900 ' +
+  'placeholder:text-ink-300 outline-none transition-all duration-150 ' +
+  'hover:border-ink-300 focus:border-ink-900 focus:ring-[3px] focus:ring-ink-900/[0.07] ' +
+  'disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400';
+
+/** Micro-libellé : la signature typographique du back-office. */
+export const STUDIO_EYEBROW =
+  'text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-400';
+
+/** Chiffres alignés dans les colonnes et les statistiques. */
+export const STUDIO_NUM = 'tabular-nums tracking-tight';
+
+/* ── En-tête de page v2 ───────────────────────────────────────────────── */
+
+/**
+ * En-tête : surtitre, titre sérif, description, actions. Le titre de page est
+ * le seul endroit où la sérif apparaît en gros — c'est ce qui donne le ton
+ * éditorial sans nuire à la lisibilité des données.
+ */
+export const StudioHeader: React.FC<{
+  eyebrow?: string;
+  title: string;
+  description?: React.ReactNode;
+  actions?: React.ReactNode;
+  meta?: React.ReactNode;
+}> = ({ eyebrow, title, description, actions, meta }) => (
+  <header className="flex flex-col gap-5 border-b border-ink-100 pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <div className="min-w-0">
+      {eyebrow && <p className={`${STUDIO_EYEBROW} mb-2`}>{eyebrow}</p>}
+      <h1 className="font-display text-[26px] leading-[1.15] tracking-[-0.01em] text-ink-950 sm:text-[32px]">
+        {title}
+      </h1>
+      {description && (
+        <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-ink-500">{description}</p>
+      )}
+      {meta && <div className="mt-3">{meta}</div>}
+    </div>
+    {actions && (
+      <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+    )}
+  </header>
+);
+
+/* ── Boutons v2 ───────────────────────────────────────────────────────── */
+
+const STUDIO_BUTTON_BASE =
+  'inline-flex items-center justify-center gap-2 rounded-[10px] text-[13px] font-semibold ' +
+  'transition-all duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45 ' +
+  'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ink-900/15 whitespace-nowrap';
+
+type StudioVariant = 'solid' | 'outline' | 'quiet' | 'danger';
+type StudioSize = 'sm' | 'md';
+
+const STUDIO_VARIANTS: Record<StudioVariant, string> = {
+  solid: 'bg-ink-950 text-white hover:bg-black shadow-[0_1px_2px_rgba(11,15,19,0.28)]',
+  outline: 'border border-ink-200 bg-white text-ink-700 hover:border-ink-300 hover:bg-ink-50',
+  quiet: 'text-ink-500 hover:bg-ink-50 hover:text-ink-900',
+  danger: 'border border-rose-200 bg-white text-rose-700 hover:border-rose-300 hover:bg-rose-50',
+};
+
+const STUDIO_SIZES: Record<StudioSize, string> = {
+  sm: 'h-8 px-3 text-[12px]',
+  md: 'h-10 px-4',
+};
+
+export const StudioButton: React.FC<
+  React.ButtonHTMLAttributes<HTMLButtonElement> & {
+    variant?: StudioVariant;
+    size?: StudioSize;
+    icon?: React.ReactNode;
+  }
+> = ({ variant = 'solid', size = 'md', icon, className = '', children, type = 'button', ...rest }) => (
+  <button
+    type={type}
+    className={`${STUDIO_BUTTON_BASE} ${STUDIO_VARIANTS[variant]} ${STUDIO_SIZES[size]} ${className}`}
+    {...rest}
+  >
+    {icon}
+    {children}
+  </button>
+);
+
+/** Même rendu pour un lien. */
+export const studioButtonClass = (variant: StudioVariant = 'outline', size: StudioSize = 'md') =>
+  `${STUDIO_BUTTON_BASE} ${STUDIO_VARIANTS[variant]} ${STUDIO_SIZES[size]}`;
+
+/* ── Statistiques v2 ──────────────────────────────────────────────────── */
+
+export type StudioTone = 'neutral' | 'positive' | 'attention' | 'critical';
+
+const STUDIO_TONE_TEXT: Record<StudioTone, string> = {
+  neutral: 'text-ink-950',
+  positive: 'text-emerald-700',
+  attention: 'text-amber-700',
+  critical: 'text-rose-700',
+};
+
+/**
+ * Statistique : libellé discret, valeur large en chiffres tabulaires, détail
+ * en pied. La couleur n'apparaît que si l'indicateur porte une alerte réelle.
+ */
+export const StudioStat: React.FC<{
+  label: string;
+  value: React.ReactNode;
+  hint?: React.ReactNode;
+  icon?: React.ReactNode;
+  tone?: StudioTone;
+}> = ({ label, value, hint, icon, tone = 'neutral' }) => (
+  <div className={`${STUDIO_CARD} group p-5 transition-shadow duration-200 hover:shadow-[0_2px_4px_rgba(11,15,19,0.05),0_16px_40px_-24px_rgba(11,15,19,0.28)]`}>
+    <div className="flex items-start justify-between gap-3">
+      <p className={STUDIO_EYEBROW}>{label}</p>
+      {icon && (
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-300 transition-colors group-hover:text-ink-500">
+          {icon}
+        </span>
+      )}
+    </div>
+    <p className={`mt-3 font-display text-[30px] leading-none ${STUDIO_NUM} ${STUDIO_TONE_TEXT[tone]}`}>
+      {value}
+    </p>
+    {hint && <p className="mt-2.5 text-[12px] leading-snug text-ink-400">{hint}</p>}
+  </div>
+);
+
+export const StudioStatGrid: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{children}</div>
+);
+
+/* ── Statuts v2 ───────────────────────────────────────────────────────── */
+
+const STUDIO_BADGE: Record<StudioTone | 'dark', string> = {
+  neutral: 'border-ink-200 bg-white text-ink-500',
+  positive: 'border-emerald-200/70 bg-emerald-50/60 text-emerald-700',
+  attention: 'border-amber-200/70 bg-amber-50/60 text-amber-700',
+  critical: 'border-rose-200/70 bg-rose-50/60 text-rose-700',
+  dark: 'border-ink-950 bg-ink-950 text-white',
+};
+
+const STUDIO_DOT: Record<StudioTone | 'dark', string> = {
+  neutral: 'bg-ink-300',
+  positive: 'bg-emerald-500',
+  attention: 'bg-amber-500',
+  critical: 'bg-rose-500',
+  dark: 'bg-white',
+};
+
+/** Pastille de statut : contour fin, teinte très pâle, jamais de bloc plein criard. */
+export const StudioBadge: React.FC<{
+  tone?: StudioTone | 'dark';
+  children: React.ReactNode;
+  dot?: boolean;
+  className?: string;
+}> = ({ tone = 'neutral', children, dot = false, className = '' }) => (
+  <span
+    className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.08em] whitespace-nowrap ${STUDIO_BADGE[tone]} ${className}`}
+  >
+    {dot && <span className={`h-[5px] w-[5px] rounded-full ${STUDIO_DOT[tone]}`} />}
+    {children}
+  </span>
+);
+
+/* ── Panneau, barre d'outils, tableau v2 ──────────────────────────────── */
+
+export const StudioPanel: React.FC<{
+  title?: string;
+  description?: string;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+  flush?: boolean;
+}> = ({ title, description, actions, children, className = '', flush = false }) => (
+  <section className={`${STUDIO_CARD} ${flush ? '' : 'p-5 sm:p-6'} ${className}`}>
+    {(title || actions) && (
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          {title && <h2 className="font-display text-[17px] leading-tight text-ink-950">{title}</h2>}
+          {description && <p className="mt-1 text-[12.5px] text-ink-400">{description}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      </div>
+    )}
+    {children}
+  </section>
+);
+
+export const StudioToolbar: React.FC<{ children: React.ReactNode; className?: string }> = ({
+  children,
+  className = '',
+}) => (
+  <div className={`flex flex-col gap-2.5 sm:flex-row sm:items-center ${className}`}>{children}</div>
+);
+
+export const StudioSearch: React.FC<{
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  icon: React.ReactNode;
+  label?: string;
+  className?: string;
+}> = ({ value, onChange, placeholder, icon, label = 'Rechercher', className = '' }) => (
+  <div className={`relative min-w-0 flex-1 ${className}`}>
+    <span className="sr-only">{label}</span>
+    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-300">
+      {icon}
+    </span>
+    <input
+      type="search"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      placeholder={placeholder}
+      className={`${STUDIO_INPUT} pl-10`}
+    />
+  </div>
+);
+
+export const StudioTable: React.FC<{
+  children: React.ReactNode;
+  'aria-label'?: string;
+  className?: string;
+}> = ({ children, className = '', ...rest }) => (
+  <div className={`${STUDIO_CARD} overflow-hidden ${className}`}>
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-left" {...rest}>
+        {children}
+      </table>
+    </div>
+  </div>
+);
+
+export const StudioThead: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <thead className="border-b border-ink-100 bg-ink-50/50">{children}</thead>
+);
+
+export const StudioTh: React.FC<{
+  children?: React.ReactNode;
+  align?: 'left' | 'right';
+  className?: string;
+}> = ({ children, align = 'left', className = '' }) => (
+  <th
+    className={`${STUDIO_EYEBROW} px-4 py-3 sm:px-5 ${align === 'right' ? 'text-right' : 'text-left'} ${className}`}
+  >
+    {children}
+  </th>
+);
+
+export const StudioTd: React.FC<{
+  children?: React.ReactNode;
+  align?: 'left' | 'right';
+  className?: string;
+  colSpan?: number;
+}> = ({ children, align = 'left', className = '', colSpan }) => (
+  <td
+    colSpan={colSpan}
+    className={`px-4 py-3.5 align-middle text-[13px] text-ink-700 sm:px-5 ${
+      align === 'right' ? 'text-right' : 'text-left'
+    } ${className}`}
+  >
+    {children}
+  </td>
+);
+
+/** Rangée : filet d'un pixel, survol très discret, filet gauche à l'entrée de souris. */
+export const STUDIO_ROW =
+  'group border-b border-ink-100/80 last:border-0 transition-colors duration-150 hover:bg-ink-50/60';
+
+/** Bouton-icône de ligne : invisible au repos, révélé au survol de la rangée. */
+export const STUDIO_ROW_ACTION =
+  'inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-300 transition-all duration-150 ' +
+  'hover:bg-white hover:text-ink-900 hover:shadow-[0_1px_2px_rgba(11,15,19,0.12)] ' +
+  'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ink-900/15';

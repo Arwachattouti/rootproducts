@@ -225,8 +225,14 @@ describe('police de titrage : aucune dépendance à une police commerciale ou di
     const seasons = config.match(/seasons:\s*\[([^\]]+)\]/);
     expect(seasons, 'clé fontFamily.seasons introuvable').toBeTruthy();
     expect(seasons![1]).toMatch(/'Lora'/);
-    // Aucune police commerciale ne doit être demandée par le CSS.
-    expect(config).not.toMatch(/'[A-Z][a-z]+ [A-Z][a-z]+'/);
+    // Aucune police commerciale : les seules familles à plusieurs mots
+    // autorisées sont celles auto-hébergées via @fontsource (SIL OFL) ou les
+    // polices système présentes dans toutes les piles de repli.
+    const allowedMultiWord = ['Inter Variable', 'Times New Roman'];
+    const declared = [...config.matchAll(/'([A-Z][a-z]+ [A-Z][a-z]+)'/g)].map((match) => match[1]);
+    for (const family of declared) {
+      expect(allowedMultiWord, `police non libre déclarée : ${family}`).toContain(family);
+    }
   });
 
   it('les polices sont auto-hébergées (aucune requête vers un CDN de polices)', () => {

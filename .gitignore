@@ -62,3 +62,6 @@ backend/uploads/
 # Frontend specific
 frontend/.env.local
 frontend/.env.*.local
+
+# Aperçus HTML générés localement (regénérables via frontend/scripts/build-admin-preview.mjs)
+frontend/preview-*.html

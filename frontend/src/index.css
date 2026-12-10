@@ -5,11 +5,12 @@
 /* Police de titrage auto-hébergée (Lora, SIL Open Font License).
    Les fichiers woff2 partent dans le bundle : aucune requête vers un CDN,
    donc pas de dépendance réseau ni de fuite de données visiteurs. */
+/* Police d'interface du back-office : Inter Variable (SIL Open Font License),
+   auto-hébergée elle aussi (fichiers woff2 dans le bundle). */
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/inter/wght-italic.css";
 @import "@fontsource/lora/latin-400.css";
-@import "@fontsource/lora/latin-500.css";
 @import "@fontsource/lora/latin-600.css";
-@import "@fontsource/lora/latin-700.css";
-@import "@fontsource/lora/latin-400-italic.css";
 
 /* ═══════════════════════════════════════════════════════════
    2. TAILWIND DIRECTIVES

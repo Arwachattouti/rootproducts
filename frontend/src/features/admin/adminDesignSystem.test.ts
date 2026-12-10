@@ -75,7 +75,9 @@ describe('primitives : les écrans réutilisent les composants communs', () => {
 
   it.each(screensWithHeader)('%s rend l’en-tête commun', (screen) => {
     const source = page(screen);
-    expect(source).toMatch(/AdminPageHeader/);
+    // Deux générations cohabitent : `AdminPageHeader` (v1) et `StudioHeader`
+    // (v2, page pilote). Les deux viennent du même fichier de primitives.
+    expect(source).toMatch(/AdminPageHeader|StudioHeader/);
     expect(source).toMatch(/components\/admin\/ui/);
   });
 
@@ -84,7 +86,7 @@ describe('primitives : les écrans réutilisent les composants communs', () => {
   const screensWithStats = screensWithHeader.filter((screen) => screen !== 'AdminSettings');
 
   it.each(screensWithStats)('%s rend des cartes de statistiques communes', (screen) => {
-    expect(page(screen)).toMatch(/AdminStatCard/);
+    expect(page(screen)).toMatch(/AdminStatCard|StudioStat/);
   });
 
   it('les fenêtres modales passent toutes par le composant commun', () => {
