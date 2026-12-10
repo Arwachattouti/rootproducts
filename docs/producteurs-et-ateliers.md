@@ -151,7 +151,7 @@ alors leur état « en préparation » ou « introuvable », sans erreur serveur
 | Commande | Portée |
 | --- | --- |
 | `npm --prefix backend test` | 48 tests : API (producteurs, ateliers, commandes, tableau de bord) |
-| `npm --prefix frontend test` | 133 tests : contrats back-office, formatage, rendu avec données |
+| `npm --prefix frontend test` | 137 tests : contrats back-office, formatage, rendu avec données |
 | `npm --prefix backend run build` / `npm --prefix frontend run build` | Compilation TypeScript + build Vite |
 
 `frontend/src/pages/utilisateur/ProducersWorkshops.test.tsx` rend les rubriques

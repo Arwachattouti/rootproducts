@@ -109,18 +109,21 @@ const PerformanceTab: React.FC<{ stats: any }> = ({ stats }) => (
         <div className="bg-gray-900 text-white p-8 rounded-[2.5rem] shadow-xl">
            <h3 className="text-lg font-black mb-4">Répartition Catégories</h3>
            <div className="space-y-4">
-              {stats.categoryDistribution.map((cat: any, idx: number) => (
+              {(stats.categoryDistribution || []).map((cat: any, idx: number) => (
                 <div key={idx} className="space-y-1">
                   <div className="flex justify-between text-xs font-bold text-gray-400">
                     <span>{cat.name}</span>
                     <span>{cat.value} DT</span>
                   </div>
                   <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                    <div className="h-full bg-green-500" style={{ width: `${(cat.value / stats.totalRevenue * 100) || 0}%` }}></div>
+                    <div className="h-full bg-green-500" style={{ width: `${stats.totalRevenue > 0 ? Math.min(100, Math.round((Number(cat.value) / stats.totalRevenue) * 100)) : 0}%` }}></div>
                   </div>
                 </div>
               ))}
            </div>
+           {(!stats.categoryDistribution || stats.categoryDistribution.length === 0) && (
+             <p className="text-xs font-bold text-gray-500">Aucune vente sur la période : rien à répartir.</p>
+           )}
         </div>
         <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm flex flex-col items-center">
             <h3 className="text-lg font-black text-gray-900 mb-4">Valeur Vie Client (LTV)</h3>
@@ -190,50 +193,81 @@ const MovementTab: React.FC<{ stats: any }> = ({ stats }) => (
 
 /* ─── MARKETING TAB (META ADS) ─── */
 const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
-  const [upsertMarketing] = useUpsertMarketingDataMutation();
+  const [upsertMarketing, { isLoading: isSaving }] = useUpsertMarketingDataMutation();
+  // Les champs sont gardés en texte : vider un champ ne doit jamais produire NaN.
   const [formData, setFormData] = useState({
-    spend: stats.marketing?.spend || 0,
-    impressions: stats.marketing?.impressions || 0,
-    clicks: stats.marketing?.clicks || 0,
-    orders: stats.marketing?.orders || 0,
-    revenue: stats.marketing?.revenue || 0,
+    spend: String(stats.marketing?.spend ?? 0),
+    impressions: String(stats.marketing?.impressions ?? 0),
+    clicks: String(stats.marketing?.clicks ?? 0),
+    orders: String(stats.marketing?.orders ?? 0),
+    revenue: String(stats.marketing?.revenue ?? 0),
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const number = (value: string) => {
+      const parsed = Number(String(value).replace(',', '.'));
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    };
+    const payload = {
+      spend: number(formData.spend),
+      impressions: Math.round(number(formData.impressions)),
+      clicks: Math.round(number(formData.clicks)),
+      orders: Math.round(number(formData.orders)),
+      revenue: number(formData.revenue),
+    };
+    if (payload.impressions < payload.clicks) {
+      toast.error('Les impressions ne peuvent pas être inférieures aux clics.');
+      return;
+    }
     try {
-      await upsertMarketing(formData).unwrap();
+      await upsertMarketing(payload).unwrap();
       toast.success('Données Meta Ads mises à jour !');
     } catch (error) {
-      toast.error('Erreur lors de la mise à jour.');
+      toast.error('Données non enregistrées : vérifiez les valeurs saisies.');
     }
   };
 
+  // `marketing` peut être absent (aucune saisie) : on ne déréférence jamais undefined.
+  const marketing = stats.marketing || {};
+  const value = (key: string, suffix = '') => {
+    const raw = (marketing as Record<string, any>)[key];
+    return raw === null || raw === undefined || Number.isNaN(Number(raw)) ? '—' : `${Number(raw).toFixed(2)}${suffix}`;
+  };
+  const meets = (key: string, target: number) => Number((marketing as Record<string, any>)[key]) >= target;
+
   const marketingStats = [
-    { label: 'CPM', val: stats.marketing?.cpm?.toFixed(2), target: '< 2.5', status: stats.marketing?.cpm < 2.5 ? 'good' : 'bad' },
-    { label: 'CTR', val: stats.marketing?.ctr?.toFixed(2) + '%', target: '> 2.5%', status: stats.marketing?.ctr > 2.5 ? 'good' : 'bad' },
-    { label: 'CPC', val: stats.marketing?.cpc?.toFixed(2), target: '< 0.3', status: stats.marketing?.cpc < 0.3 ? 'good' : 'bad' },
-    { label: 'CR (Pub)', val: stats.marketing?.cr?.toFixed(2) + '%', target: '> 1.5%', status: stats.marketing?.cr > 1.5 ? 'good' : 'bad' },
-    { label: 'CPA', val: stats.marketing?.cpa?.toFixed(2), target: 'Auto', status: 'neutral' },
-    { label: 'ROAS', val: stats.marketing?.roas?.toFixed(2), target: '> 2.5', status: stats.marketing?.roas > 2.5 ? 'good' : 'bad' },
+    { label: 'CPM', val: value('cpm'), target: '< 2.5', status: Number(marketing.cpm) > 0 && Number(marketing.cpm) < 2.5 ? 'good' : 'bad' },
+    { label: 'CTR', val: value('ctr', '%'), target: '> 2.5%', status: meets('ctr', 2.5) ? 'good' : 'bad' },
+    { label: 'CPC', val: value('cpc'), target: '< 0.3', status: Number(marketing.cpc) > 0 && Number(marketing.cpc) < 0.3 ? 'good' : 'bad' },
+    { label: 'CR (Pub)', val: value('cr', '%'), target: '> 1.5%', status: meets('cr', 1.5) ? 'good' : 'bad' },
+    { label: 'CPA', val: value('cpa'), target: 'Auto', status: 'neutral' },
+    { label: 'ROAS', val: value('roas'), target: '> 2.5', status: meets('roas', 2.5) ? 'good' : 'bad' },
   ];
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
       {/* Saisie des données */}
+      <div className="xl:col-span-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-bold text-amber-800">
+        Aucune donnée publicitaire n’est collectée automatiquement : ces chiffres sont saisis à la main.
+        Tant qu’aucune saisie n’existe, les indicateurs affichent « — » et le score reste à 0 %.
+      </div>
       <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm h-fit">
         <h2 className="text-xl font-black text-gray-900 mb-6 flex items-center gap-2">
           <PlusCircle className="text-green-600" /> Saisie Meta Ads (J)
         </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <InputField label="Dépenses (DT)" value={formData.spend} onChange={(v: string) => setFormData({...formData, spend: parseFloat(v)})} />
-          <InputField label="Impressions" value={formData.impressions} onChange={(v: string) => setFormData({...formData, impressions: parseInt(v)})} />
-          <InputField label="Clics" value={formData.clicks} onChange={(v: string) => setFormData({...formData, clicks: parseInt(v)})} />
-          <InputField label="Commandes" value={formData.orders} onChange={(v: string) => setFormData({...formData, orders: parseInt(v)})} />
-          <InputField label="Revenu (DT)" value={formData.revenue} onChange={(v: string) => setFormData({...formData, revenue: parseFloat(v)})} />
-          <button type="submit" className="w-full bg-gray-900 text-white py-4 rounded-2xl font-black hover:bg-black transition-all flex items-center justify-center gap-2">
-            <Save size={18} /> ENREGISTRER
+          <InputField label="Dépenses (DT)" value={formData.spend} onChange={(v: string) => setFormData({ ...formData, spend: v })} />
+          <InputField integer label="Impressions" value={formData.impressions} onChange={(v: string) => setFormData({ ...formData, impressions: v })} />
+          <InputField integer label="Clics" value={formData.clicks} onChange={(v: string) => setFormData({ ...formData, clicks: v })} />
+          <InputField integer label="Commandes" value={formData.orders} onChange={(v: string) => setFormData({ ...formData, orders: v })} />
+          <InputField label="Revenu (DT)" value={formData.revenue} onChange={(v: string) => setFormData({ ...formData, revenue: v })} />
+          <button type="submit" disabled={isSaving} className="w-full bg-gray-900 text-white py-4 rounded-2xl font-black hover:bg-black transition-all flex items-center justify-center gap-2 disabled:opacity-60">
+            <Save size={18} /> {isSaving ? 'ENREGISTREMENT…' : 'ENREGISTRER'}
           </button>
+          <p className="text-[10px] font-bold text-gray-400 text-center">
+            Chiffres relevés dans Meta Ads Manager. Aucune valeur n’est calculée ni estimée ici.
+          </p>
         </form>
       </div>
 
@@ -261,7 +295,11 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
         <div className="mt-8 p-6 bg-gray-900 rounded-[2rem] text-white flex items-center justify-between">
            <div>
               <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Impact Global (Aujourd'hui)</p>
-              <h3 className="text-xl font-black">Score de Performance : {((stats.marketing?.roas / 2.5) * 100 || 0).toFixed(0)}%</h3>
+              <h3 className="text-xl font-black">
+                Score de Performance : {Number.isFinite(Number(stats.marketing?.roas))
+                  ? Math.round((Number(stats.marketing?.roas) / 2.5) * 100)
+                  : 0}%
+              </h3>
            </div>
            <div className={`p-4 rounded-2xl ${stats.alerts.badRoas ? 'bg-rose-500' : 'bg-green-500'}`}>
               {stats.alerts.badRoas ? <AlertTriangle size={24} /> : <TrendingUp size={24} />}
@@ -288,11 +326,15 @@ const TabButton = ({ active, onClick, icon, label }: any) => (
   </button>
 );
 
-const InputField = ({ label, value, onChange }: any) => (
+const InputField = ({ label, value, onChange, integer = false }: any) => (
   <div className="space-y-1">
     <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">{label}</label>
-    <input 
-      type="number" step="0.01" value={value} 
+    <input
+      type="number"
+      inputMode="decimal"
+      min="0"
+      step={integer ? '1' : '0.01'}
+      value={value}
       onChange={(e) => onChange(e.target.value)}
       className="w-full bg-gray-50 border border-gray-100 rounded-2xl p-4 text-sm font-bold focus:ring-2 focus:ring-green-500/20 focus:border-green-600 outline-none transition-all"
     />
