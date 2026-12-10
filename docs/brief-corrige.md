@@ -121,13 +121,40 @@ Dans les deux cas : ne pas mélanger les deux concepts dans la même URL (`/atel
 
 ---
 
+## 8 bis. Décisions validées (2026-12-06)
+
+| Sujet | Décision | Conséquence |
+|---|---|---|
+| Atelier « Carnets de terroir » | **Conservé** + nouvelle rubrique **« Ateliers & visites »** séparée (option B) | Deux URL distinctes : `/atelier-producteurs` (éditorial, démo locale) et `/ateliers` (vrais ateliers datés, réservation). Ne rien fusionner. |
+| Producteurs | **En base + CRUD admin** | Tables `producers` + `product_producers`, publication/dépublication, recherche/filtres publics, contact par formulaire. Le registre TypeScript devient un simple repli (drapeau), plus la source. |
+| Ordre de travail | **1. Photos → 2. Producteurs → 3. Ateliers** | Les photos manquantes sont traitées d'abord, puis la rubrique producteurs, puis les ateliers/réservations. |
+
+### 8 bis.1 État de l'étape 1 (photos) — fait
+- `banadhej.jpg`, `huile-lentisque.jpg`, `laurier.jpg` créées dans `frontend/public/images/produits/`
+  (1672×941, 232-259 Ko, palette ivoire/olive/bois, aucun texte, aucune personne identifiable).
+- Associées en base aux 3 produits réels : **plus aucun produit publié sans image**.
+
+### 8 bis.2 Étape 2 (producteurs en base) — périmètre figé
+1. Migration : `producers` (slug unique, statut `draft|published`, `contact_email` **facultatif et explicite**), `product_producers`.
+2. API : lecture publique des seuls producteurs publiés ; CRUD admin ; rattachement produit ↔ producteur.
+3. Public : `/producteurs` (recherche + filtre savoir-faire) et `/producteurs/:slug` (photo, présentation, localisation, savoir-faire, produits réels, contact via `/api/messages`).
+4. Admin : onglet Producteurs (créer, modifier, publier/dépublier, supprimer, rattacher des produits).
+5. Retour arrière prévu (script SQL) et tests : publication invisible avant validation, produit rattaché affiché, recherche/filtre.
+
+### 8 bis.3 Étape 3 (ateliers & réservations) — périmètre figé
+1. Migration : `workshops` (titre, description, date/heure, durée, lieu, prix, places, producteur lié, statut) et `workshop_bookings` (atelier, nom, e-mail, téléphone, places demandées, statut `pending|confirmed|cancelled`).
+2. Public : `/ateliers` (liste : photo, description, date, durée, lieu, prix, places restantes) et `/ateliers/:slug` (détail + fiche producteur + formulaire de réservation).
+3. Admin : CRUD ateliers + gestion des réservations (confirmer, annuler, voir les places restantes).
+4. Règles : jamais plus de places que disponibles, double réservation bloquée, **aucun paiement en ligne** dans cette étape (réservation à confirmer), e-mail de confirmation non envoyé tant que le service e-mail n'est pas branché — à signaler.
+
 ## 9. Définition de « terminé »
 
 - [ ] Aucun bouton inerte dans l'admin ; tout CRUD produit et producteur fonctionne.
 - [ ] Un produit créé dans l'admin apparaît sur `/products` et sur la fiche de son producteur.
 - [ ] Un producteur publié apparaît sur `/producteurs`, sa fiche est partageable et n'expose que les données autorisées.
 - [ ] L'atelier « Carnets de terroir » respecte la palette et les composants du site.
-- [ ] Les 3 photos produits manquantes sont fournies.
+- [x] Les 3 photos produits manquantes sont fournies et associées aux produits réels.
+- [ ] Les ateliers datés existent sur `/ateliers` avec réservation, distincts de `/atelier-producteurs`.
 - [ ] Mobile / tablette / ordinateur vérifiés sur les écrans modifiés.
 - [ ] Tests backend + frontend verts, builds verts, production vérifiée.
 - [ ] `docs/` à jour, aucun secret versionné.
