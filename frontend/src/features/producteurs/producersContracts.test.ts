@@ -107,3 +107,21 @@ describe('ateliers : rubriques séparées et réservation sans paiement', () => 
     expect(page).not.toMatch(/workshop_bookings|bookings/);
   });
 });
+
+describe('pages de détail : 404 distinct d’une panne', () => {
+  it('le portrait producteur distingue introuvable et indisponible', () => {
+    const page = read('src/pages/utilisateur/PortraitProducteur.tsx');
+    expect(page).toMatch(/status === 404/);
+    expect(page).toMatch(/Producteur introuvable/);
+    expect(page).toMatch(/Portrait indisponible/);
+    expect(page).toMatch(/name="robots" content="noindex"/);
+  });
+
+  it('la fiche atelier distingue introuvable et indisponible', () => {
+    const page = read('src/pages/utilisateur/AtelierDetail.tsx');
+    expect(page).toMatch(/status === 404/);
+    expect(page).toMatch(/Atelier introuvable/);
+    expect(page).toMatch(/Atelier indisponible/);
+    expect(page).toMatch(/name="robots" content="noindex"/);
+  });
+});
