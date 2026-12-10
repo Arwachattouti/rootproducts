@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Eye, Users, Award, Leaf,
-  ArrowRight, Star,
+  ArrowRight,
 } from 'lucide-react';
 import FeaturedProductsCarousel from '../../components/FeaturedProductsCarousel';
 import HeritageStory from '../../components/HeritageStory';
@@ -58,8 +58,6 @@ const Home: React.FC = () => {
   const storyRight = useScrollReveal(0.1);
   const valuesTitle = useScrollReveal(0.15);
   const valuesGrid = useScrollReveal(0.08);
-  const testimTitle = useScrollReveal(0.15);
-  const testimGrid = useScrollReveal(0.08);
 
   return (
     <div className="min-h-screen bg-white overflow-x-hidden">
@@ -504,95 +502,23 @@ const Home: React.FC = () => {
       </section>
 
       {/* ═══════════════════════════════════════
-          6. TÉMOIGNAGES
+          6. ENGAGEMENTS (aucun avis client n'est affiché tant qu'il
+             n'est pas vérifié après un achat réel)
       ═══════════════════════════════════════ */}
-      <section className="py-8 sm:py-16 md:py-24 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          <h2
-            ref={testimTitle.ref}
-            className={`
-              text-center font-seasons text-[#4B2E05]
-              text-2xl sm:text-3xl md:text-5xl
-              mb-6 sm:mb-10 md:mb-14
-              transition-all duration-700 ease-out
-              ${testimTitle.isVisible
-                ? 'opacity-100 translate-y-0'
-                : 'opacity-0 translate-y-10'}
-            `}
-          >
-            Ce que disent nos clients
+      <section className="py-10 sm:py-16 md:py-20 bg-[#F5F2EA]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <p className="font-seasons uppercase tracking-[0.25em] text-[#357A32] text-[10px] sm:text-xs mb-3">
+            Notre engagement
+          </p>
+          <h2 className="font-seasons text-[#4B2E05] text-2xl sm:text-3xl md:text-4xl mb-4">
+            Des produits du terroir, sans détour
           </h2>
-
-          <div
-            ref={testimGrid.ref}
-            className="
-              grid gap-4 sm:gap-6 md:gap-8
-              grid-cols-1 md:grid-cols-3
-            "
-          >
-            {[
-              {
-                name: 'Fatima Z.',
-                stars: 5,
-                date: 'Il y a 2 jours',
-                text: "\"La meilleure mloukhia que j'ai goûtée depuis longtemps ! Le goût est authentique et la qualité irréprochable.\"",
-              },
-              {
-                name: 'Youssef B.',
-                stars: 4,
-                date: 'Il y a 5 jours',
-                text: "\"Livraison rapide et emballage soigné. J'ai commandé le coffret découverte, excellent rapport qualité-prix.\"",
-              },
-              {
-                name: 'Leila H.',
-                stars: 5,
-                date: 'Il y a 1 semaine',
-                text: '"Mes enfants adorent ! Enfin une mloukhia de qualité premium accessible."',
-              },
-            ].map((t, index) => (
-              <div
-                key={t.name}
-                className={`
-                  bg-white p-5 sm:p-6 md:p-8 rounded-xl shadow-lg
-                  hover:-translate-y-2 hover:shadow-2xl
-                  transition-all duration-500
-                  ${testimGrid.isVisible
-                    ? 'opacity-100 translate-y-0'
-                    : 'opacity-0 translate-y-16'}
-                `}
-                style={{
-                  transitionDelay: testimGrid.isVisible
-                    ? `${index * 180}ms`
-                    : '0ms',
-                  transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                }}
-              >
-                <div className="flex items-center mb-3 sm:mb-4">
-                  <div className="flex text-yellow-500">
-                    {[...Array(5)].map((_, i) => (
-                      <Star
-                        key={i}
-                        className={`h-4 w-4 sm:h-5 sm:w-5 ${i < t.stars ? 'fill-current' : ''
-                          }`}
-                      />
-                    ))}
-                  </div>
-                  <p className="text-[10px] sm:text-sm text-gray-500 ml-2 sm:ml-3 font-seasons">
-                    {t.date}
-                  </p>
-                </div>
-                <div className="mb-2 sm:mb-4">
-                  <div className="font-seasons text-gray-900 text-sm sm:text-base">
-                    {t.name}
-                  </div>
-                </div>
-                <p className="font-seasons text-xs sm:text-sm md:text-base lg:text-xl text-gray-700">
-                  {t.text}
-                </p>
-              </div>
-            ))}
-          </div>
+          <p className="font-seasons text-[#4B2E05]/70 text-sm sm:text-base md:text-lg leading-relaxed">
+            Nous ne publions pas d'avis avant d'avoir une commande réelle à
+            vérifier. Chaque produit est décrit avec son origine, son poids et
+            ses ingrédients — et rien d'autre. Les retours de nos clientes et
+            clients apparaîtront ici, signés, dès les premières commandes.
+          </p>
         </div>
       </section>
 

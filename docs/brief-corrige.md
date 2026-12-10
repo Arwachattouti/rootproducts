@@ -143,6 +143,18 @@ Question ouverte : les images statiques sont-elles réellement cassées, ou
 seulement illisibles par l'outil de vérification ? Les fichiers texte
 (`fonts.css`, `robots.txt`) sont bien servis. À trancher par un test navigateur.
 
+### 8 bis.0 bis — Ce qui n'était PAS cassé
+Le « 404 sur / » observé lors des vérifications était un **artefact de
+l'outil** : il suit la redirection vers `/index.html`, que le routeur React
+n'a pas encore résolu. Test avec `/?debug=1` : accueil complet, photos
+produits servies normalement. **Aucun incident réel** pour les visiteurs.
+
+En revanche, ce test a révélé un **vrai** problème éditorial : l'accueil
+affichait trois témoignages inventés (Fatima Z., Youssef B., Leila H.) avec
+des dates fictives et des produits absents du catalogue (mloukhia, coffret
+découverte). Supprimés et remplacés par un engagement factuel ; un test
+automatisé empêche leur retour.
+
 ### 8 bis.1 État de l'étape 1 (photos) — fait
 - `banadhej.jpg`, `huile-lentisque.jpg`, `laurier.jpg` créées dans `frontend/public/images/produits/`
   (1672×941, 232-259 Ko, palette ivoire/olive/bois, aucun texte, aucune personne identifiable).
