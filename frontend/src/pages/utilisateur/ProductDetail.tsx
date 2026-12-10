@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import {
   useGetProductDetailsQuery,
+  useGetProducerOfProductQuery,
   useUpdateCartMutation,
   useCreateProductReviewMutation,
 } from '../../state/apiService';
@@ -15,7 +16,6 @@ import { getSiteUrl } from '../../config/company';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../../state/slices/userSlice';
 import { Link } from 'react-router-dom';
-import { getProducerByProductId } from '../../config/producers';
 import toast from 'react-hot-toast';
 
 const ProductDetail: React.FC = () => {
@@ -25,6 +25,9 @@ const ProductDetail: React.FC = () => {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [selectedVariationIndex, setSelectedVariationIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
+
+  // Rattachement produit → producteur, lu depuis la base (pas de registre local).
+  const { data: producer } = useGetProducerOfProductQuery(id || '', { skip: !id });
 
   const [updateCart, { isLoading: isAdding }] = useUpdateCartMutation();
   const [createReview, { isLoading: isSubmittingReview }] = useCreateProductReviewMutation();
@@ -489,17 +492,14 @@ const ProductDetail: React.FC = () => {
                 >
                   {product.origin}
                 </span>
-                {(() => {
-                  const producer = product._id ? getProducerByProductId(product._id) : undefined;
-                  return producer ? (
-                    <Link
-                      to={`/producteurs/${producer.slug}`}
-                      className="block mt-1.5 text-[#357A32] hover:text-[#4B2E05] font-seasons font-medium text-xs sm:text-sm underline underline-offset-4 transition-colors"
-                    >
-                      Produit par {producer.name} · {producer.locality}
-                    </Link>
-                  ) : null;
-                })()}
+                {producer ? (
+                  <Link
+                    to={`/producteurs/${producer.slug}`}
+                    className="block mt-1.5 text-[#357A32] hover:text-[#4B2E05] font-seasons font-medium text-xs sm:text-sm underline underline-offset-4 transition-colors"
+                  >
+                    Produit par {producer.name} · {producer.locality}
+                  </Link>
+                ) : null}
               </div>
 
               {/* Bienfaits */}

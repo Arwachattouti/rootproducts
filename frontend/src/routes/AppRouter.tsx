@@ -26,6 +26,8 @@ import Contact from '../pages/utilisateur/Contact';
 import Carte from '../pages/utilisateur/Carte';
 import Producteurs from '../pages/utilisateur/Producteurs';
 import PortraitProducteur from '../pages/utilisateur/PortraitProducteur';
+import Ateliers from '../pages/utilisateur/Ateliers';
+import AtelierDetail from '../pages/utilisateur/AtelierDetail';
 import AtelierProducteurs from '../pages/utilisateur/AtelierProducteurs';
 
 import Blog from '../pages/utilisateur/Blog';
@@ -55,6 +57,8 @@ const AdminCRM = lazy(() => import('../pages/admin/AdminCRM'));
 // C-07 : pages inventaire et retours (existaient mais jamais routées)
 const AdminInventory = lazy(() => import('../pages/admin/AdminInventory'));
 const AdminReturns = lazy(() => import('../pages/admin/AdminReturns'));
+const AdminProducers = lazy(() => import('../pages/admin/AdminProducers'));
+const AdminWorkshops = lazy(() => import('../pages/admin/AdminWorkshops'));
 
 const AppRoutes = () => {
   usePageTracker(); // Active le suivi global ici, à l'intérieur du Router
@@ -85,6 +89,8 @@ const AppRoutes = () => {
           <Route path="crm" element={<AdminCRM />} />
           <Route path="inventory" element={<AdminInventory />} />
           <Route path="returns" element={<AdminReturns />} />
+          <Route path="producers" element={<AdminProducers />} />
+          <Route path="workshops" element={<AdminWorkshops />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>
         
@@ -102,6 +108,8 @@ const AppRoutes = () => {
                 <Route path="/carte" element={<Carte />} />
                 <Route path="/producteurs" element={<Producteurs />} />
                 <Route path="/producteurs/:slug" element={<PortraitProducteur />} />
+                <Route path="/ateliers" element={<Ateliers />} />
+                <Route path="/ateliers/:slug" element={<AtelierDetail />} />
                 <Route path="/atelier-producteurs" element={<AtelierProducteurs />} />
                 <Route path="/paiement" element={
                   <ProtectedRoute>

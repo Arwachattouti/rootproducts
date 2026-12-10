@@ -268,3 +268,101 @@ export interface Coupon {
 }
 
 
+
+// --------------------------- Producteurs partenaires ---------------------------
+
+/** Producteur tel que l'API publique le renvoie (champs snake→camel déjà convertis). */
+export interface Producer {
+  id: string;
+  _id?: string;
+  slug: string;
+  name: string;
+  locality: string;
+  specialty: string;
+  history: string;
+  season?: string | null;
+  photoUrl?: string | null;
+  photoAlt?: string | null;
+  /** Renseigné uniquement si le producteur a accepté d'être contacté. */
+  contactEmail?: string | null;
+  contactPublic?: boolean;
+  status: 'draft' | 'published';
+  displayOrder?: number;
+  productIds?: string[];
+}
+
+export interface ProducerPayload {
+  slug?: string;
+  name: string;
+  locality: string;
+  specialty: string;
+  history: string;
+  season?: string | null;
+  photoUrl?: string | null;
+  photoAlt?: string | null;
+  contactEmail?: string | null;
+  contactPublic?: boolean;
+  status?: 'draft' | 'published';
+  displayOrder?: number;
+  productIds?: string[];
+}
+
+// ------------------------------ Ateliers datés --------------------------------
+
+export interface Workshop {
+  id: string;
+  _id?: string;
+  slug: string;
+  title: string;
+  summary?: string | null;
+  description?: string | null;
+  photoUrl?: string | null;
+  photoAlt?: string | null;
+  location: string;
+  durationMinutes: number;
+  price: number;
+  startsAt: string;
+  capacity: number;
+  producerId?: string | null;
+  producer?: Pick<Producer, 'id' | 'slug' | 'name' | 'locality' | 'specialty'> | null;
+  status: 'draft' | 'published' | 'cancelled';
+  seatsTaken: number;
+  seatsLeft: number;
+}
+
+export interface WorkshopPayload {
+  slug?: string;
+  title: string;
+  summary?: string;
+  description?: string;
+  photoUrl?: string | null;
+  photoAlt?: string | null;
+  location: string;
+  durationMinutes: number;
+  price: number;
+  startsAt: string;
+  capacity: number;
+  producerId?: string | null;
+  status?: 'draft' | 'published' | 'cancelled';
+}
+
+export interface WorkshopBooking {
+  id: string;
+  workshopId: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  seats: number;
+  message?: string | null;
+  status: 'pending' | 'confirmed' | 'cancelled';
+  createdAt?: string;
+  workshop?: Pick<Workshop, 'id' | 'slug' | 'title' | 'startsAt' | 'capacity' | 'price'> | null;
+}
+
+export interface BookingPayload {
+  name: string;
+  email: string;
+  phone?: string;
+  seats: number;
+  message?: string;
+}

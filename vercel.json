@@ -61,6 +61,14 @@
       "destination": "frontend/index.html"
     },
     {
+      "source": "/ateliers",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/ateliers/:slug",
+      "destination": "frontend/index.html"
+    },
+    {
       "source": "/atelier-producteurs",
       "destination": "frontend/index.html"
     },
