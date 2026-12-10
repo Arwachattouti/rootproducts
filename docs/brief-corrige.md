@@ -13,7 +13,7 @@
 | « Je te fournis le code d'origine » | Le code est déjà dans ce dépôt Git, déployé en production | On travaille **dans** le dépôt ; aucun code à recoller |
 | « Producteurs » et « Atelier » n'ont pas le même style | **Faux pour Producteurs** (mêmes couleurs `#4B2E05`, `#357A32`, `#F5F2EA`, `#FDFCF9`, `font-seasons`). **Vrai pour l'Atelier** : palette propre `#556B2F` / `#4A5303` / `#FAF5E9` / `#3E2F16`, boutons `rounded-full` alors que le site utilise `rounded-lg/xl` | Harmoniser **uniquement l'Atelier** ; ne pas retoucher les pages déjà conformes |
 | « Terminer toutes les pages incomplètes » | Presque tout existe : 24 pages publiques + 11 pages admin (blog, coupons, clients, réglages, messages ont un CRUD complet) | Cibler les **vrais** manques listés au §2 |
-| « Partie Admin entièrement fonctionnelle » | **Fait** : connexion, logout, garde admin, dashboard sur données réelles, 14 + 48 tests. **Manque** : CRUD produits (bouton « + Add Product » inerte), CRUD producteurs (inexistant), gestion des photos produits (URL manuelle, aucun upload) | Se limiter aux manques du §3 |
+| « Partie Admin entièrement fonctionnelle » | **Fait** : connexion, logout, garde admin, dashboard sur données réelles, 151 + 194 tests. **Manque** : CRUD produits (bouton « + Add Product » inerte), CRUD producteurs (inexistant), gestion des photos produits (URL manuelle, aucun upload) | Se limiter aux manques du §3 |
 | « Producteurs : liste, filtres, fiche détaillée » | **Partiellement fait** : annuaire `/producteurs`, fiche `/producteurs/:slug`, lien depuis la fiche produit. **Manque** : recherche/filtres, contact, et surtout **aucun producteur n'est publié** (registre code vide) | Passer les producteurs en **base de données** + CRUD admin (voir §4) |
 | « Atelier producteurs : liste avec date, durée, lieu, prix, places, réservation » | **Contresens** : l'« Atelier producteurs » actuel est une **démonstration localStorage** (« Carnets de terroir ») : portraits de producteurs, sans date/prix/places. Il n'existe **aucun** modèle d'atelier/événement, **aucune** table `workshops` | Décision produit requise (voir §5) — deux options, ne pas mélanger les deux |
 | « Remplace les textes provisoires » | Les pages légales sont **volontairement masquées** tant que `config/company.ts` contient `[À COMPLÉTER]` (décision antérieure) ; les mentions « Exemple fourni / Exemple fictif » de l'atelier sont **obligatoires** (exigence précédente) | Ne pas réactiver les pages légales, ne pas retirer les mentions d'exemple |
@@ -101,8 +101,8 @@ Dans les deux cas : ne pas mélanger les deux concepts dans la même URL (`/atel
 ## 7. Qualité et vérification (exigences de livraison)
 
 1. **Tests automatisés verts** avant toute livraison :
-   - `cd backend && npm test` (14 tests actuels + nouveaux tests API producteurs/ateliers/CRUD produits)
-   - `cd frontend && npm test` (48 tests actuels + parcours des nouveaux écrans)
+   - `cd backend && npm test` (151 tests actuels + nouveaux tests API producteurs/ateliers/CRUD produits)
+   - `cd frontend && npm test` (194 tests actuels + parcours des nouveaux écrans)
    - `npm run build` dans `backend` et `frontend`.
 2. **Test manuel** de chaque parcours modifié sur https://rootproducts.vercel.app après déploiement (connexion admin, création → publication → visible côté public, suppression).
 3. **Aucune régression** : produits publics, carte, panier, checkout, newsletter, blog, SEO.
@@ -218,7 +218,7 @@ automatisé empêche leur retour.
   ni navigateur exécutable (Chromium téléchargé depuis npm, mais `libnss3` absent et
   `apt` hors réseau) ni accès aux CDN de navigateurs. Case volontairement décochée._
 - [x] Tests backend + frontend verts, builds verts.
-  _60 tests backend, 191 tests frontend, `tsc` et `vite build` sans erreur (voir §4 de
+  _151 tests backend, 194 tests frontend, `tsc` et `vite build` sans erreur (voir §4 de
   `docs/producteurs-et-ateliers.md`)._
 - [x] Production vérifiée après déploiement (routes `/producteurs`, `/ateliers`, `/admin/producers`, `/admin/workshops`).
   _Déploiements Vercel `success` ; `/producteurs` et `/ateliers` servent leur état
