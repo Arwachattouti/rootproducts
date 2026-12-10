@@ -7,8 +7,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        // On ajoute la police ici pour pouvoir utiliser la classe 'font-seasons'
-        seasons: ['"The Seasons"', 'serif'],
+        // Police éditoriale des titres : Lora (SIL Open Font License), auto-hébergée
+        // via @fontsource dans src/index.css. L'ancienne police de titrage était une
+        // police commerciale dont les fichiers n'ont jamais été livrés.
+        seasons: ['Lora', 'ui-serif', 'Georgia', 'Cambria', 'Times New Roman', 'serif'],
       },
     },
   },

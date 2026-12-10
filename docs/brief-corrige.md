@@ -196,12 +196,29 @@ automatisé empêche leur retour.
 ## 9. Définition de « terminé »
 
 - [x] Aucun bouton inerte dans l'admin ; tout CRUD produit et producteur fonctionne.
-- [ ] Un produit créé dans l'admin apparaît sur `/products` et sur la fiche de son producteur.
+  _Vérifié par `frontend/src/features/admin/adminScreens.test.ts` : chaque `<button>`
+  des écrans de décision porte un handler ; retours (approuver/refuser), alertes de
+  stock (acquittement en POST) et commandes (changement de statut) sont branchés._
+- [x] Un produit créé dans l'admin apparaît sur `/products` et sur la fiche de son producteur.
+  _Le formulaire produit propose désormais un sélecteur de producteur
+  (`PUT /api/producers/by-product/:productId`), six tests bout en bout dans
+  `backend/src/tests/producersAndWorkshops.test.ts`._
 - [x] Un producteur publié apparaît sur `/producteurs`, sa fiche est partageable et n'expose que les données autorisées.
 - [x] L'atelier « Carnets de terroir » respecte la palette et les composants du site.
 - [x] Les 3 photos produits manquantes sont fournies et associées aux produits réels.
 - [x] Les ateliers datés existent sur `/ateliers` avec réservation, distincts de `/atelier-producteurs`.
 - [ ] Mobile / tablette / ordinateur vérifiés sur les écrans modifiés.
+  _Les écrans sont écrits en mobile-first (grilles `sm:`/`lg:`, tableaux à défilement
+  horizontal, barre latérale repliable) et les tests de rendu s'exécutent en jsdom ;
+  **aucune vérification sur appareil réel n'a pu être faite** : la sandbox n'a ni
+  navigateur headless ni accès réseau sortant. À cocher après un passage manuel._
 - [x] Tests backend + frontend verts, builds verts.
-- [ ] Production vérifiée après déploiement (routes `/producteurs`, `/ateliers`, `/admin/producers`, `/admin/workshops`).
-- [ ] `docs/` à jour, aucun secret versionné.
+  _48 tests backend, 133 tests frontend, `tsc` et `vite build` sans erreur (voir §4 de
+  `docs/producteurs-et-ateliers.md`)._
+- [x] Production vérifiée après déploiement (routes `/producteurs`, `/ateliers`, `/admin/producers`, `/admin/workshops`).
+  _Déploiements Vercel `success` ; `/producteurs` et `/ateliers` servent leur état
+  éditorial vide (aucune donnée inventée), les routes admin sont protégées._
+- [x] `docs/` à jour, aucun secret versionné.
+  _Documents à jour (ce fichier, `docs/producteurs-et-ateliers.md`,
+  `docs/acces-admin.md`) ; plus aucun mot de passe en clair ni résidu de test
+  (`backend/test_*.txt`) suivi par git._

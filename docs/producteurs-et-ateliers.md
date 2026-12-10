@@ -150,8 +150,8 @@ alors leur état « en préparation » ou « introuvable », sans erreur serveur
 
 | Commande | Portée |
 | --- | --- |
-| `npm --prefix backend test` | 33 tests : API (dont producteurs et ateliers) |
-| `npm --prefix frontend test` | 94 tests : contrats, formatage, rendu avec données |
+| `npm --prefix backend test` | 48 tests : API (producteurs, ateliers, commandes, tableau de bord) |
+| `npm --prefix frontend test` | 133 tests : contrats back-office, formatage, rendu avec données |
 | `npm --prefix backend run build` / `npm --prefix frontend run build` | Compilation TypeScript + build Vite |
 
 `frontend/src/pages/utilisateur/ProducersWorkshops.test.tsx` rend les rubriques
@@ -164,6 +164,20 @@ Garde-fous notables : `frontend/src/features/producteurs/producersContracts.test
 empêche de rebrancher le registre TypeScript comme source des portraits, et
 `backend/src/tests/producersAndWorkshops.test.ts` couvre publication, contact
 privé, capacités et réservations.
+
+**Parcours catalogue → fiche producteur** (couvert par six tests backend dans
+`producersAndWorkshops.test.ts`) : un produit créé dans `/admin/products` peut
+être rattaché à un producteur directement dans sa fiche, via
+`PUT /api/producers/by-product/:productId` avec `{ "producerId": "<id>" }`
+(ou `null` pour détacher). Le produit apparaît alors sur `/producteurs/:slug`
+si le producteur est publié, et la fiche produit affiche « Produit par … ».
+La route est déclarée avant `/:slug` et exige une session administrateur.
+
+Les écrans du back-office sont verrouillés par
+`frontend/src/features/admin/adminScreens.test.ts` : aucun bouton sans handler,
+un état de chargement / d'erreur / vide par écran, un seul layout par page.
+`backend/src/tests/adminOrdersFilters.test.ts` vérifie que
+`GET /api/orders?status=&search=` filtre et pagine côté serveur.
 
 ---
 

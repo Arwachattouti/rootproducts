@@ -52,6 +52,9 @@ export interface Product {
   reviews?: Review[];
   rating: number;
   reviewCount: number;
+  /** Producteur auquel la fiche est rattachée (renseigné par le back-office). */
+  producerId?: string | null;
+  isDemo?: boolean;
 }
 
 export interface CartItem {

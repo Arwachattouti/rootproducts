@@ -10,9 +10,15 @@ import { streamInvoicePDF } from '../utils/invoiceService';
 import { deleteRows, selectOne, selectRows } from '../db/supabaseRest';
 import { getRouteParam } from '../utils/RouteParams';
 
+const ORDER_STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'] as const;
+
 export const getAllOrders = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     const { page, limit } = getPaginationParams(req);
-    const { orders, total } = await orderService.getAllOrders(page, limit);
+    const rawStatus = String(req.query.status || '').trim();
+    const status = (ORDER_STATUSES as readonly string[]).includes(rawStatus) ? rawStatus : undefined;
+    const search = String(req.query.search || '').trim().slice(0, 80) || undefined;
+
+    const { orders, total } = await orderService.getAllOrders(page, limit, { status, search });
     res.status(200).json(formatPaginatedResponse(orders, total, page, limit));
 };
 

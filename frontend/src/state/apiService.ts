@@ -400,6 +400,17 @@ export const apiService = createApi({
             transformResponse: (response: Producer[] | { data: Producer[] }) => unwrapList<Producer>(response),
             providesTags: ['Producer'],
         }),
+        setProducerForProduct: builder.mutation<
+            { success: boolean; data?: { productId: string; producerIds: string[] } },
+            { productId: string; producerId: string | null }
+        >({
+            query: ({ productId, producerId }) => ({
+                url: `producers/by-product/${productId}`,
+                method: 'PUT',
+                body: { producerId },
+            }),
+            invalidatesTags: ['Producer', 'Product'],
+        }),
         createProducer: builder.mutation<{ success: boolean; data: Producer }, ProducerPayload>({
             query: (body) => ({ url: 'producers', method: 'POST', body }),
             invalidatesTags: ['Producer'],
@@ -543,6 +554,7 @@ export const {
     useGetProducerBySlugQuery,
     useGetProducerOfProductQuery,
     useGetAdminProducersQuery,
+    useSetProducerForProductMutation,
     useCreateProducerMutation,
     useUpdateProducerMutation,
     useDeleteProducerMutation,

@@ -219,6 +219,44 @@ export const updateProducer = async (id: string, input: Partial<ProducerInput> &
   return getProducerById(String(id));
 };
 
+/**
+ * Rattacher un produit à un producteur depuis la fiche produit.
+ *
+ * Jusqu'ici le lien ne pouvait être créé que depuis le formulaire producteur :
+ * un produit créé dans le catalogue n'apparaissait donc sur aucune fiche
+ * producteur tant qu'on n'était pas retourné éditer celle-ci.
+ *
+ * `producerId` vide détache explicitement le produit de son producteur.
+ * Un brouillon est accepté (le lien est posé, la fiche restera invisible au
+ * public tant que le producteur n'est pas publié).
+ */
+export const setProducerForProduct = async (productId: string, producerId: string | null) => {
+  const product = await selectOne('products', { id: productId }, 'id');
+  if (!product) throw new ProducerError('Produit introuvable.', 404, 'PRODUCT_NOT_FOUND');
+
+  const existing = await selectRows('producer_products', { filters: { productId }, limit: 10 });
+
+  if (!producerId) {
+    if (existing.length > 0) await deleteRows('producer_products', { productId });
+    return { productId, producerIds: [] as string[] };
+  }
+
+  const producer = await selectOne('producers', { id: producerId }, 'id,status');
+  if (!producer) throw new ProducerError('Producteur introuvable.', 404, 'PRODUCER_NOT_FOUND');
+
+  // Un produit n'appartient qu'à un seul producteur (contrainte de la fiche produit).
+  for (const link of existing) {
+    if (String(link.producerId) !== String(producerId)) {
+      await deleteRows('producer_products', { productId, producerId: String(link.producerId) });
+    }
+  }
+  if (!existing.some((link) => String(link.producerId) === String(producerId))) {
+    await insertRow('producer_products', { producerId: String(producerId), productId: String(productId) });
+  }
+
+  return { productId, producerIds: [String(producerId)], producerStatus: producer.status };
+};
+
 export const deleteProducer = async (id: string) => {
   const producer = await selectOne('producers', { id }, 'id');
   if (!producer) throw new ProducerError('Producteur introuvable.', 404, 'PRODUCER_NOT_FOUND');

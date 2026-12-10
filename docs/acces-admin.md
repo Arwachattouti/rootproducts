@@ -29,7 +29,10 @@ par leur domaine `@demo.roothistory.tn` et leurs commandes `is_demo = true`
 | `youssef@demo.roothistory.tn` | client | 1 (confirmée) |
 | `leila@demo.roothistory.tn` | client | 1 (expédiée) |
 
-Le mot de passe de ces trois comptes est le même : `ClientDemo!2026`.
+Ces trois comptes partagent un mot de passe de démonstration, communiqué
+hors dépôt (il n'est volontairement écrit nulle part ici). Pour le
+redéfinir : `node backend/scripts/create-admin.js` ou une mise à jour
+manuelle du hash bcrypt côté base.
 
 ## Supprimer toutes les données de démonstration
 
