@@ -203,3 +203,18 @@ perte de champs lors d'une modification.
 - **Pas de paiement en ligne** pour les ateliers (décision propriétaire).
 - Les pages légales restent masquées tant que `frontend/src/config/company.ts`
   contient `[À COMPLÉTER]`.
+
+## 6. Ce qu'il reste à fournir par le propriétaire
+
+Ces éléments ne peuvent pas être inventés (raison sociale, immatriculation, adresse
+du siège, hébergeur, médiateur de la consommation, zones et frais de livraison).
+Ils sont regroupés dans **un seul fichier**, `frontend/src/config/company.ts` :
+tant qu'une valeur vaut `[À COMPLÉTER]`, la page qui en dépend (mentions légales,
+CGV, livraison et retours) reste masquée et le lien correspondant n'est pas
+affiché — aucun texte juridique faux n'est donc publié.
+
+Pour activer les pages légales : remplacer les 18 valeurs du fichier, puis réactiver
+leurs routes dans `frontend/src/routes/AppRouter.tsx` (les composants `Legal`,
+`Privacy`, `Terms`, `FAQ` et `DeliveryReturns` sont déjà écrits, simplement non
+montés ; leurs imports et leurs routes sont regroupés en commentaire à l'endroit
+prévu).
