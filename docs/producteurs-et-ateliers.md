@@ -151,7 +151,7 @@ alors leur état « en préparation » ou « introuvable », sans erreur serveur
 | Commande | Portée |
 | --- | --- |
 | `npm --prefix backend test` | 60 tests : API (producteurs, ateliers, catalogue, commandes, tableau de bord) |
-| `npm --prefix frontend test` | 137 tests : contrats back-office, formatage, rendu avec données |
+| `npm --prefix frontend test` | 152 tests : contrats back-office, navigation, formatage, rendu avec données |
 | `npm --prefix backend run build` / `npm --prefix frontend run build` | Compilation TypeScript + build Vite |
 
 `frontend/src/pages/utilisateur/ProducersWorkshops.test.tsx` rend les rubriques
@@ -175,7 +175,10 @@ La route est déclarée avant `/:slug` et exige une session administrateur.
 
 Les écrans du back-office sont verrouillés par
 `frontend/src/features/admin/adminScreens.test.ts` : aucun bouton sans handler,
-un état de chargement / d'erreur / vide par écran, un seul layout par page.
+un état de chargement / d'erreur / vide par écran, un seul layout par page, et
+**parité routes ↔ menu** (chaque route enfant de `/admin` est atteignable depuis
+la barre latérale ; aucun lien du menu ne pointe vers une page supprimée —
+c'est ce qui a révélé `/admin/inventory` et `/admin/returns` inaccessibles).
 `backend/src/tests/adminOrdersFilters.test.ts` vérifie que
 `GET /api/orders?status=&search=` filtre et pagine côté serveur.
 

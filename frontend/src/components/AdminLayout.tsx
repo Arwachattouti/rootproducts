@@ -3,7 +3,8 @@ import { Link, useLocation, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Package, ShoppingCart, Users, Settings, 
   LogOut, Menu, X, Home, Bell, Search, User, ChevronRight,
-  HelpCircle, BookOpen, LineChart, Mail, Sprout, CalendarDays
+  HelpCircle, BookOpen, LineChart, Mail, Sprout, CalendarDays,
+  Boxes, Undo2, Ticket
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -23,13 +24,16 @@ const AdminLayout: React.FC = () => {
     { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
     { name: 'Produits', href: '/admin/products', icon: Package },
     { name: 'Commandes', href: '/admin/orders', icon: ShoppingCart },
+    { name: 'Inventaire', href: '/admin/inventory', icon: Boxes },
+    { name: 'Retours', href: '/admin/returns', icon: Undo2 },
     { name: 'Clients', href: '/admin/customers', icon: Users },
     { name: 'Producteurs', href: '/admin/producers', icon: Sprout },
     { name: 'Ateliers & réservations', href: '/admin/workshops', icon: CalendarDays },
     { name: 'Blog & Recettes', href: '/admin/blog', icon: BookOpen },
-    { name: 'Codes Promo', href: '/admin/coupons', icon: ShoppingCart }, // Ideally Ticket, but ShoppingCart is already imported
+    { name: 'Codes Promo', href: '/admin/coupons', icon: Ticket },
     { name: 'Analytiques', href: '/admin/analytics', icon: LineChart },
     { name: 'CRM / Messages', href: '/admin/crm', icon: Mail },
+    { name: 'Configuration', href: '/admin/settings', icon: Settings },
   ];
 
   const handleLogout = async () => {
@@ -81,15 +85,6 @@ const AdminLayout: React.FC = () => {
 
         <div className="pt-8">
           <p className="px-4 text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-4">Administration</p>
-          <Link
-            to="/admin/settings"
-            onClick={() => setSidebarOpen(false)}
-            className={`group flex items-center px-4 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${location.pathname === '/admin/settings' ? 'bg-green-600/10 text-green-400 border-l-4 border-green-500' : 'hover:bg-gray-800/50 hover:text-white'
-              }`}
-          >
-            <Settings className="mr-4 h-5 w-5 text-gray-500" />
-            Configuration
-          </Link>
           <Link
             to="/"
             className="group flex items-center px-4 py-3 text-sm font-semibold rounded-xl text-gray-400 hover:bg-gray-800/50 hover:text-white transition-all mt-2"

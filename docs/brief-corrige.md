@@ -213,7 +213,7 @@ automatisé empêche leur retour.
   **aucune vérification sur appareil réel n'a pu être faite** : la sandbox n'a ni
   navigateur headless ni accès réseau sortant. À cocher après un passage manuel._
 - [x] Tests backend + frontend verts, builds verts.
-  _60 tests backend, 137 tests frontend, `tsc` et `vite build` sans erreur (voir §4 de
+  _60 tests backend, 152 tests frontend, `tsc` et `vite build` sans erreur (voir §4 de
   `docs/producteurs-et-ateliers.md`)._
 - [x] Production vérifiée après déploiement (routes `/producteurs`, `/ateliers`, `/admin/producers`, `/admin/workshops`).
   _Déploiements Vercel `success` ; `/producteurs` et `/ateliers` servent leur état
