@@ -129,6 +129,20 @@ Dans les deux cas : ne pas mélanger les deux concepts dans la même URL (`/atel
 | Producteurs | **En base + CRUD admin** | Tables `producers` + `product_producers`, publication/dépublication, recherche/filtres publics, contact par formulaire. Le registre TypeScript devient un simple repli (drapeau), plus la source. |
 | Ordre de travail | **1. Photos → 2. Producteurs → 3. Ateliers** | Les photos manquantes sont traitées d'abord, puis la rubrique producteurs, puis les ateliers/réservations. |
 
+### 8 bis.0 Tentative de correction du routage — ANNULÉE
+Un passage de `builds + rewrites` à `routes` avec `{"handle": "filesystem"}`
+a été tenté pour servir les fichiers statiques par le CDN. Résultat en
+production : **accueil et pages publiques en 404**. Révert immédiat.
+
+⚠️ Ne pas refaire ce changement à l'aveugle : ce projet Vercel utilise `builds`,
+et `routes` ne s'y comporte pas comme attendu. Toute modification de routage
+doit être validée sur une prévisualisation **non protégée par SSO** avant merge,
+en contrôlant `/`, une page profonde (`/producteurs`) et une image.
+
+Question ouverte : les images statiques sont-elles réellement cassées, ou
+seulement illisibles par l'outil de vérification ? Les fichiers texte
+(`fonts.css`, `robots.txt`) sont bien servis. À trancher par un test navigateur.
+
 ### 8 bis.1 État de l'étape 1 (photos) — fait
 - `banadhej.jpg`, `huile-lentisque.jpg`, `laurier.jpg` créées dans `frontend/public/images/produits/`
   (1672×941, 232-259 Ko, palette ivoire/olive/bois, aucun texte, aucune personne identifiable).
