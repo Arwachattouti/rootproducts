@@ -115,6 +115,14 @@ describe('back-office : catalogue réellement modifiable', () => {
     }
   });
 
+  it('les écritures directes passent par les en-têtes CSRF', () => {
+    const page = read('src/pages/admin/AdminProducts.tsx');
+    expect(page).toMatch(/writeHeaders/);
+    const helper = read('src/utils/csrf.ts');
+    expect(helper).toMatch(/x-csrf-token/);
+    expect(helper).toMatch(/csrf-token/);
+  });
+
   it('les images sont envoyées sous forme de tableau, jamais de texte brut', () => {
     const page = read('src/pages/admin/AdminProducts.tsx');
     expect(page).toMatch(/images: splitList\(form\.images\)/);

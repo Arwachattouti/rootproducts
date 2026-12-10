@@ -189,11 +189,13 @@ automatisé empêche leur retour.
   produit → producteur passe par la base.
 - **Atelier éditorial** : palette unifiée sur `#556B2F` / `#4A5303` / `#FAF5E9` / `#3E2F16`,
   mentions « Exemple » conservées, toujours séparé de `/ateliers`.
-- **Tests** : backend 33, frontend 80, builds verts. Détails : `docs/producteurs-et-ateliers.md`.
+- **Back-office produits** : `/admin/products` n'est plus une table en lecture seule ; création,
+  modification et suppression passent par `/api/products` avec jeton CSRF et validation backend.
+- **Tests** : backend 33, frontend 84, builds verts. Détails : `docs/producteurs-et-ateliers.md`.
 
 ## 9. Définition de « terminé »
 
-- [ ] Aucun bouton inerte dans l'admin ; tout CRUD produit et producteur fonctionne.
+- [x] Aucun bouton inerte dans l'admin ; tout CRUD produit et producteur fonctionne.
 - [ ] Un produit créé dans l'admin apparaît sur `/products` et sur la fiche de son producteur.
 - [x] Un producteur publié apparaît sur `/producteurs`, sa fiche est partageable et n'expose que les données autorisées.
 - [x] L'atelier « Carnets de terroir » respecte la palette et les composants du site.

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import AdminLayout from '../../components/AdminLayout';
 import { useGetProductsQuery } from '../../state/apiService';
+import { writeHeaders } from '../../utils/csrf';
 import type { Product } from '../../types';
 
 /**
@@ -133,10 +134,7 @@ const AdminProducts: React.FC = () => {
       const response = await fetch(isNew ? '/api/products' : `/api/products/${editing}`, {
         method: isNew ? 'POST' : 'PUT',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
-        },
+        headers: await writeHeaders(),
         body: JSON.stringify(payload),
       });
       const body = await response.json().catch(() => ({}));
@@ -162,7 +160,7 @@ const AdminProducts: React.FC = () => {
       const response = await fetch(`/api/products/${product._id}`, {
         method: 'DELETE',
         credentials: 'include',
-        headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
+        headers: await writeHeaders(),
       });
       if (!response.ok) throw new Error('Suppression impossible.');
       setFeedback({ type: 'ok', text: 'Produit supprimé.' });
