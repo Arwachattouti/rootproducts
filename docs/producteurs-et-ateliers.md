@@ -151,7 +151,7 @@ alors leur état « en préparation » ou « introuvable », sans erreur serveur
 | Commande | Portée |
 | --- | --- |
 | `npm --prefix backend test` | 60 tests : API (producteurs, ateliers, catalogue, commandes, tableau de bord) |
-| `npm --prefix frontend test` | 152 tests : contrats back-office, navigation, formatage, rendu avec données |
+| `npm --prefix frontend test` | 191 tests : contrats back-office, navigation, mise en page, formatage, rendu |
 | `npm --prefix backend run build` / `npm --prefix frontend run build` | Compilation TypeScript + build Vite |
 
 `frontend/src/pages/utilisateur/ProducersWorkshops.test.tsx` rend les rubriques
@@ -181,6 +181,12 @@ la barre latérale ; aucun lien du menu ne pointe vers une page supprimée —
 c'est ce qui a révélé `/admin/inventory` et `/admin/returns` inaccessibles).
 `backend/src/tests/adminOrdersFilters.test.ts` vérifie que
 `GET /api/orders?status=&search=` filtre et pagine côté serveur.
+
+**Mise en page** : `frontend/src/features/admin/adminLayout.test.ts` (39 tests) vérifie,
+faute de navigateur exécutable dans l'environnement de développement, les causes classiques
+de casse responsive : tableau large sans conteneur `overflow-x-auto`, largeur fixe en pixels
+non conditionnée, grille à plusieurs colonnes sur téléphone, barre latérale non repliable.
+Trois défauts réels y ont été trouvés et corrigés.
 
 **Catalogue** : `backend/src/tests/productCatalog.test.ts` (12 tests) verrouille ce que
 l'admin enregistre réellement — slug généré, `isDemo` forcé à `false`, **SKU conservé**

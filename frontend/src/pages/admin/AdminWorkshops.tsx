@@ -213,7 +213,7 @@ const AdminWorkshops: React.FC = () => {
               <p className="font-seasons text-[#4B2E05]">Aucun atelier. Créez la première date.</p>
             </div>
           ) : (
-            <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-hidden mb-12">
+            <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-x-auto mb-12">
               <table className="w-full text-left">
                 <thead className="bg-[#F5F2EA] text-[#4B2E05]/70 text-xs uppercase tracking-wider">
                   <tr>
@@ -316,7 +316,7 @@ const AdminWorkshops: React.FC = () => {
               <p className="font-seasons text-[#4B2E05]">Aucune réservation pour le moment.</p>
             </div>
           ) : (
-            <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-hidden">
+            <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-x-auto">
               <table className="w-full text-left">
                 <thead className="bg-[#F5F2EA] text-[#4B2E05]/70 text-xs uppercase tracking-wider">
                   <tr>

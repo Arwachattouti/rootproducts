@@ -221,7 +221,7 @@ const AdminProducers: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-hidden">
+            <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-x-auto">
               <table className="w-full text-left">
                 <thead className="bg-[#F5F2EA] text-[#4B2E05]/70 text-xs uppercase tracking-wider">
                   <tr>

@@ -183,7 +183,7 @@ const AdminCRM: React.FC = () => {
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-4 mb-8">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
                                     <div className="p-4 bg-gray-50 rounded-2xl">
                                         <div className="flex items-center gap-2 text-gray-400 text-xs mb-1">
                                             <Tag size={12} />

@@ -208,12 +208,17 @@ automatisé empêche leur retour.
 - [x] Les 3 photos produits manquantes sont fournies et associées aux produits réels.
 - [x] Les ateliers datés existent sur `/ateliers` avec réservation, distincts de `/atelier-producteurs`.
 - [ ] Mobile / tablette / ordinateur vérifiés sur les écrans modifiés.
-  _Les écrans sont écrits en mobile-first (grilles `sm:`/`lg:`, tableaux à défilement
-  horizontal, barre latérale repliable) et les tests de rendu s'exécutent en jsdom ;
-  **aucune vérification sur appareil réel n'a pu être faite** : la sandbox n'a ni
-  navigateur headless ni accès réseau sortant. À cocher après un passage manuel._
+  _Vérification automatisée ajoutée (`frontend/src/features/admin/adminLayout.test.ts`,
+  39 tests) : chaque tableau est encadré par un conteneur à défilement horizontal,
+  aucune largeur fixe supérieure à 320 px n'est imposée sans point de rupture, les
+  grilles démarrent à une colonne, la barre latérale n'existe qu'à la demande sur
+  mobile. Trois défauts réels ont été corrigés grâce à ces tests (`AdminProducers` et
+  `AdminWorkshops` sans défilement, `AdminCRM` et `AdminCoupons` en deux colonnes
+  forcées). **Il reste à faire un passage visuel sur appareil réel** : la sandbox n'a
+  ni navigateur exécutable (Chromium téléchargé depuis npm, mais `libnss3` absent et
+  `apt` hors réseau) ni accès aux CDN de navigateurs. Case volontairement décochée._
 - [x] Tests backend + frontend verts, builds verts.
-  _60 tests backend, 152 tests frontend, `tsc` et `vite build` sans erreur (voir §4 de
+  _60 tests backend, 191 tests frontend, `tsc` et `vite build` sans erreur (voir §4 de
   `docs/producteurs-et-ateliers.md`)._
 - [x] Production vérifiée après déploiement (routes `/producteurs`, `/ateliers`, `/admin/producers`, `/admin/workshops`).
   _Déploiements Vercel `success` ; `/producteurs` et `/ateliers` servent leur état
