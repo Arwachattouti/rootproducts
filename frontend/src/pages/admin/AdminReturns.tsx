@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, RefreshCw, X } from 'lucide-react';
-import AdminLayout from '../../components/AdminLayout';
+import { AdminShell } from '../../components/AdminLayout';
 import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
 import { writeHeaders } from '../../utils/csrf';
@@ -91,19 +91,30 @@ const AdminReturns: React.FC = () => {
     const id = item.id || item._id;
     if (!id) return;
     const label = decision === 'approve' ? 'approuvé' : 'refusé';
-    if (
-      decision === 'approve' &&
-      !window.confirm('Approuver ce retour ? Le remboursement est déclenché et la décision est définitive.')
-    ) {
-      return;
+
+    let rejectionReason = '';
+    if (decision === 'approve') {
+      if (!window.confirm('Approuver ce retour ? Le remboursement est déclenché et la décision est définitive.')) {
+        return;
+      }
+    } else {
+      // Le motif est obligatoire côté API : sans lui la décision est refusée (400).
+      const reason = window.prompt('Motif du refus (visible en interne) :');
+      if (reason === null) return;
+      rejectionReason = reason.trim();
+      if (!rejectionReason) {
+        setNotice({ type: 'error', text: 'Indiquez le motif du refus : il est obligatoire.' });
+        return;
+      }
     }
+
     setPendingId(id);
     try {
       const response = await fetch(`/api/returns/${id}/${decision}`, {
         method: 'PUT',
         credentials: 'include',
         headers: await writeHeaders(),
-        body: JSON.stringify({}),
+        body: JSON.stringify(decision === 'reject' ? { rejectionReason } : {}),
       });
       if (!response.ok) {
         const friendly = await errorFromResponse(response, `Le retour n’a pas pu être ${label}.`);
@@ -129,7 +140,7 @@ const AdminReturns: React.FC = () => {
     Number(item.refundAmount ?? item.refund?.amount ?? 0);
 
   return (
-    <AdminLayout>
+    <AdminShell>
       <div className="space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -254,7 +265,7 @@ const AdminReturns: React.FC = () => {
           </div>
         )}
       </div>
-    </AdminLayout>
+    </AdminShell>
   );
 };
 

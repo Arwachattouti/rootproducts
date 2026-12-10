@@ -28,6 +28,14 @@ const asNumber = (value: unknown): number => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
+/**
+ * `visits` n'expose pas `created_at` mais `visited_at` (aliasée `visitedAt`
+ * par toApiRow). On tolère les trois graphies pour ne jamais comparer des
+ * dates invalides (NaN) et afficher silencieusement zéro visiteur.
+ */
+const visitTimestamp = (visit: Record<string, any>): number =>
+  new Date(String(visit.visitedAt ?? visit.visited_at ?? visit.createdAt ?? 0)).getTime();
+
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 const growth = (current: number, previous: number): number =>
@@ -56,11 +64,20 @@ const aggregateSoldProducts = (orders: Record<string, any>[], days: number) => {
  */
 export const getAdminDashboardStats = async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
+    // Les noms de colonnes sont ceux du schéma Postgres (`alert_threshold`,
+    // documenté dans supabase/migrations). Une colonne inexistante faisait
+    // échouer la requête PostgREST, donc tout le tableau de bord en 500.
+    //
+    // Les tables secondaires sont tolérantes : si l'une manque (base plus
+    // ancienne, migration non jouée), le dashboard s'affiche quand même avec
+    // ses chiffres de vente, au lieu de renvoyer une erreur globale.
     const [orders, products, users, visits] = await Promise.all([
       selectRows('orders', { limit: 2000 }),
-      selectRows('products', { limit: 1000, select: 'id,name,count_in_stock,low_stock_threshold,variations,is_demo' }),
-      selectRows('app_users', { filters: { role: 'customer' }, limit: 2000, select: 'id,created_at,is_active' }),
-      selectRows('visits', { limit: 2000, order: 'created_at.desc' }).catch(() => []),
+      selectRows('products', { limit: 1000, select: 'id,name,count_in_stock,alert_threshold,variations,is_demo' })
+        .catch(() => []),
+      selectRows('app_users', { filters: { role: 'customer' }, limit: 2000, select: 'id,created_at,is_active' })
+        .catch(() => []),
+      selectRows('visits', { limit: 2000, order: 'visited_at.desc' }).catch(() => []),
     ]);
 
     const today = startOfDay().getTime();
@@ -89,8 +106,8 @@ export const getAdminDashboardStats = async (_req: AuthenticatedRequest, res: Re
     const totalRevenue = revenue(validOrders);
     const averageOrderValue = validOrders.length ? totalRevenue / validOrders.length : 0;
 
-    const visitorsToday = visits.filter((visit) => new Date(String(visit.createdAt)).getTime() >= today).length;
-    const visitorsWeek = visits.filter((visit) => new Date(String(visit.createdAt)).getTime() >= week).length;
+    const visitorsToday = visits.filter((visit) => visitTimestamp(visit) >= today).length;
+    const visitorsWeek = visits.filter((visit) => visitTimestamp(visit) >= week).length;
     // Plafonné : le suivi des visites démarre avec le site, un ratio brut
     // supérieur à 100 % serait trompeur.
     const conversionRate = visitorsWeek > 0 ? Math.min(100, (ordersWeek.length / visitorsWeek) * 100) : 0;
@@ -177,7 +194,7 @@ export const getAdminDashboardStats = async (_req: AuthenticatedRequest, res: Re
         const stock = variations.length
           ? variations.reduce((sum: number, v: any) => sum + asNumber(v.countInStock), 0)
           : asNumber(product.countInStock);
-        const threshold = asNumber(product.lowStockThreshold) || 5;
+        const threshold = asNumber(product.alertThreshold ?? product.alert_threshold ?? product.lowStockThreshold) || 5;
         return stock <= threshold;
       }).length,
       publishedProducts: products.filter((product) => !product.isDemo).length,
@@ -195,7 +212,7 @@ export const getAdminAnalytics = async (req: AuthenticatedRequest, res: Response
   try {
     const days = Math.min(Math.max(parseInt(String(req.query.days || '30'), 10) || 30, 1), 365);
     const orders = await selectRows('orders', { limit: 2000 });
-    const visits = await selectRows('visits', { limit: 2000, order: 'created_at.desc' }).catch(() => []);
+    const visits = await selectRows('visits', { limit: 2000, order: 'visited_at.desc' }).catch(() => []);
 
     const since = startOfDay(days).getTime();
     const periodOrders = orders.filter((order) => new Date(String(order.createdAt)).getTime() >= since);
@@ -204,7 +221,7 @@ export const getAdminAnalytics = async (req: AuthenticatedRequest, res: Response
 
     const uniqueVisitors = new Set(
       visits
-        .filter((visit) => new Date(String(visit.createdAt)).getTime() >= since)
+        .filter((visit) => visitTimestamp(visit) >= since)
         .map((visit) => String(visit.visitorId || visit.id)),
     ).size;
 
@@ -239,7 +256,7 @@ export const getAdminInventoryAlerts = async (_req: AuthenticatedRequest, res: R
   try {
     const products = await selectRows('products', { limit: 1000 });
     const alerts = products.flatMap((product: Record<string, any>) => {
-      const threshold = asNumber(product.lowStockThreshold) || 10;
+      const threshold = asNumber(product.alertThreshold ?? product.alert_threshold ?? product.lowStockThreshold) || 10;
       const variations = Array.isArray(product.variations) ? product.variations : [];
       const stock = variations.length
         ? variations.reduce((sum: number, variation: any) => sum + asNumber(variation.countInStock), 0)

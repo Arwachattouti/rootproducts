@@ -216,4 +216,18 @@ const AdminLayout: React.FC = () => {
   );
 };
 
+/**
+ * Enveloppe de page du back-office.
+ *
+ * La route `/admin` monte `AdminLayout` (barre latérale + en-tête + `<Outlet />`).
+ * Une page enfant ne doit donc PAS rendre `AdminLayout` : elle rend `AdminShell`,
+ * sinon la barre latérale et l'en-tête apparaissent deux fois (bug constaté sur
+ * toutes les pages du menu). `AdminShell` n'est qu'un conteneur de contenu.
+ */
+export const AdminShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="p-4 lg:p-8">
+    <div className="max-w-7xl mx-auto">{children}</div>
+  </div>
+);
+
 export default AdminLayout;

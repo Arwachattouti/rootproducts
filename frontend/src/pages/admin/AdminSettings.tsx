@@ -20,7 +20,7 @@ import toast from 'react-hot-toast';
 import { useGetSettingsQuery, useUpdateSettingsMutation } from '../../state/apiService';
 import { Settings } from '../../types';
 import { company } from '../../config/company';
-import AdminLayout from '../../components/AdminLayout';
+import { AdminShell } from '../../components/AdminLayout';
 import { AdminLoading } from '../../components/admin/AdminState';
 
 declare global {
@@ -156,14 +156,14 @@ const AdminSettings: React.FC = () => {
 
   if (isLoading) {
     return (
-      <AdminLayout>
+      <AdminShell>
         <AdminLoading label="Chargement des réglages…" />
-      </AdminLayout>
+      </AdminShell>
     );
   }
 
   return (
-    <AdminLayout>
+    <AdminShell>
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
         {/* Header */}
@@ -717,7 +717,7 @@ const AdminSettings: React.FC = () => {
         </div>
       </div>
     </div>
-    </AdminLayout>
+    </AdminShell>
   );
 };
 

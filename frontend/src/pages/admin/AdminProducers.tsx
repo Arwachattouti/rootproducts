@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
-import AdminLayout from '../../components/AdminLayout';
+import { AdminShell } from '../../components/AdminLayout';
 import {
   useCreateProducerMutation,
   useDeleteProducerMutation,
@@ -162,7 +162,7 @@ const AdminProducers: React.FC = () => {
   const panelOpen = isNew || Boolean(editing);
 
   return (
-    <AdminLayout>
+    <AdminShell>
       <div className="p-6 lg:p-10 bg-[#F5F2EA] min-h-screen">
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
@@ -482,7 +482,7 @@ const AdminProducers: React.FC = () => {
           </p>
         </div>
       </div>
-    </AdminLayout>
+    </AdminShell>
   );
 };
 
