@@ -90,6 +90,21 @@ confirme ou annule depuis l'administration. Le règlement se fait sur place.
 
 ---
 
+## 2 bis. Catalogue produits (`/admin/products`)
+
+L'écran pilote directement `/api/products` (POST / PUT / DELETE) :
+
+- champs alignés sur `backend/src/validations/ProductValidation.ts` : nom, prix
+  (TND), description, images (une URL par ligne → tableau), catégorie, stock,
+  poids/format, ingrédients, bienfaits, origine, référence ;
+- une fiche sans image ou sans description valide est refusée, avec le message
+  exact renvoyé par l'API ;
+- les produits démo (`is_demo`) restent invisibles côté public et hors de cet
+  écran ; cet écran ne pilote que le catalogue réellement vendu ;
+- les écritures passent par `frontend/src/utils/csrf.ts` : dès qu'un cookie de
+  session existe, le jeton CSRF (`/api/csrf-token` + en-tête `x-csrf-token`)
+  est ajouté, sinon l'API répondrait 403.
+
 ## 3. Base de données
 
 Migration versionnée : `backend/supabase/migrations/202612100001_producers_and_workshops.sql`
@@ -133,7 +148,7 @@ alors leur état « en préparation » ou « introuvable », sans erreur serveur
 | Commande | Portée |
 | --- | --- |
 | `npm --prefix backend test` | 33 tests : API (dont producteurs et ateliers) |
-| `npm --prefix frontend test` | 80 tests : contrats, formatage, anti-régression |
+| `npm --prefix frontend test` | 84 tests : contrats, formatage, anti-régression |
 | `npm --prefix backend run build` / `npm --prefix frontend run build` | Compilation TypeScript + build Vite |
 
 Garde-fous notables : `frontend/src/features/producteurs/producersContracts.test.ts`
