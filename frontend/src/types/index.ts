@@ -30,6 +30,8 @@ export interface Review {
 
 export interface Product {
   _id: string;
+  /** Référence interne (facultative) — utilisée par le back-office. */
+  sku?: string;
   name: string;
   description: string;
   price?: number;
