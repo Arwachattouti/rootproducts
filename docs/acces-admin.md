@@ -76,6 +76,6 @@ le mot de passe en clair (hash bcrypt coût 12).
 ## Vérifications automatiques
 
 ```bash
-cd backend  && npm test   # 14 tests : auth complète + calculs du dashboard
-cd frontend && npm test   # 48 tests : parcours atelier + contrats back-office
+cd backend  && npm test   # 151 tests : auth, dashboard, retours, contrats d'URL, schéma SQL
+cd frontend && npm test   # 194 tests : parcours atelier, contrats et mise en page du back-office
 ```

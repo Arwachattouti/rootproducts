@@ -150,8 +150,8 @@ alors leur état « en préparation » ou « introuvable », sans erreur serveur
 
 | Commande | Portée |
 | --- | --- |
-| `npm --prefix backend test` | 60 tests : API (producteurs, ateliers, catalogue, commandes, tableau de bord) |
-| `npm --prefix frontend test` | 191 tests : contrats back-office, navigation, mise en page, formatage, rendu |
+| `npm --prefix backend test` | 151 tests : API (producteurs, ateliers, catalogue, commandes, tableau de bord, retours), contrats d'URL et cohérence avec le schéma SQL |
+| `npm --prefix frontend test` | 194 tests : contrats back-office, navigation, mise en page, formatage, rendu |
 | `npm --prefix backend run build` / `npm --prefix frontend run build` | Compilation TypeScript + build Vite |
 
 `frontend/src/pages/utilisateur/ProducersWorkshops.test.tsx` rend les rubriques
