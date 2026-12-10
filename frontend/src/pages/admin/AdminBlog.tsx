@@ -1,21 +1,59 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { BookOpen, Edit, Image as ImageIcon, Plus, Save, Search, Trash2, Upload } from 'lucide-react';
 import {
-  Plus, Search, Edit, Trash2, Save, X, Loader2,
-  AlertCircle, CheckCircle2, BookOpen, Image as ImageIcon,
-  Calendar, User, Tag, ArrowRight, Upload
-} from 'lucide-react';
-import {
-  useGetBlogsQuery,
   useCreateBlogMutation,
+  useDeleteBlogMutation,
+  useGetBlogsQuery,
   useUpdateBlogMutation,
-  useDeleteBlogMutation
 } from '../../state/apiService';
 import { AdminShell } from '../../components/AdminLayout';
-import { AdminError, AdminLoading } from '../../components/admin/AdminState';
-import { BlogPost } from '../../types';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
+import {
+  AdminBadge,
+  AdminButton,
+  AdminCard,
+  AdminField,
+  AdminModal,
+  AdminPageHeader,
+  AdminSearch,
+  AdminSelect,
+  AdminStatCard,
+  AdminStatGrid,
+  AdminToolbar,
+  ADMIN_ICON_BUTTON,
+  INPUT,
+  SURFACE,
+} from '../../components/admin/ui';
+import type { BlogPost } from '../../types';
 import toast from 'react-hot-toast';
 
+const CATEGORIES = ['Nutrition', 'Culture', 'Jardinage', 'Cuisine', 'Technique'];
+
+const EMPTY_FORM: Partial<BlogPost> = {
+  title: '',
+  category: 'Nutrition',
+  author: 'Admin RootProducts',
+  content: '',
+  excerpt: '',
+  image: '',
+  tags: [],
+};
+
+const date = (value?: string) => {
+  if (!value) return 'Date inconnue';
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? 'Date inconnue'
+    : parsed.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+};
+
+/**
+ * Gestion éditoriale du blog.
+ *
+ * Mise en page harmonisée avec les autres écrans : en-tête, cartes de
+ * statistiques réelles, recherche + filtre, grille de cartes (pas de tableau,
+ * l'aperçu visuel fait partie du contenu) et une modale unique d'édition.
+ */
 const AdminBlog: React.FC = () => {
   const { data: blogs = [], isLoading, isError, refetch } = useGetBlogsQuery();
   const [createBlog, { isLoading: isCreating }] = useCreateBlogMutation();
@@ -26,26 +64,21 @@ const AdminBlog: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [showModal, setShowModal] = useState(false);
   const [editingBlog, setEditingBlog] = useState<BlogPost | null>(null);
-  const [formData, setFormData] = useState<Partial<BlogPost>>({
-    title: '',
-    category: 'Nutrition',
-    author: 'Admin RootProducts',
-    content: '',
-    excerpt: '',
-    image: '',
-    tags: []
-  });
+  const [formData, setFormData] = useState<Partial<BlogPost>>(EMPTY_FORM);
+  const [toDelete, setToDelete] = useState<BlogPost | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  const categories = ['Nutrition', 'Culture', 'Jardinage', 'Cuisine', 'Technique'];
-
-  const filteredBlogs = blogs.filter(blog => {
-    const title = blog.title || '';
-    const excerpt = blog.excerpt || '';
-    const matchesSearch = title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         excerpt.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = categoryFilter === 'all' || blog.category === categoryFilter;
-    return matchesSearch && matchesCategory;
-  });
+  const filteredBlogs = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return blogs.filter((blog) => {
+      const matchesCategory = categoryFilter === 'all' || blog.category === categoryFilter;
+      const matchesSearch =
+        !term ||
+        (blog.title || '').toLowerCase().includes(term) ||
+        (blog.excerpt || '').toLowerCase().includes(term);
+      return matchesCategory && matchesSearch;
+    });
+  }, [blogs, searchTerm, categoryFilter]);
 
   const openModal = (blog?: BlogPost) => {
     if (blog) {
@@ -54,44 +87,42 @@ const AdminBlog: React.FC = () => {
     } else {
       setEditingBlog(null);
       setFormData({
-        title: '',
-        category: 'Nutrition',
-        author: 'Admin RootProducts',
-        content: '',
-        excerpt: '',
-        image: '',
-        tags: [],
+        ...EMPTY_FORM,
         date: new Date().toISOString(),
-        readTime: '5 min'
+        readTime: '5 min',
       });
     }
     setShowModal(true);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     try {
       if (editingBlog) {
         await updateBlog({ id: editingBlog._id, ...formData }).unwrap();
-        toast.success('Article mis à jour !');
+        toast.success('Article mis à jour.');
       } else {
         await createBlog(formData).unwrap();
-        toast.success('Article publié avec succès !');
+        toast.success('Article publié.');
       }
       setShowModal(false);
-    } catch (err) {
-      toast.error('Une erreur est survenue');
+    } catch {
+      toast.error('Article non enregistré : vérifiez les champs obligatoires.');
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Supprimer cet article définitivement ?')) {
-      try {
-        await deleteBlog(id).unwrap();
-        toast.success('Article supprimé');
-      } catch (err) {
-        toast.error('Erreur lors de la suppression');
-      }
+  const handleDelete = async () => {
+    if (!toDelete) return;
+    setDeleting(true);
+    try {
+      await deleteBlog(toDelete._id).unwrap();
+      toast.success('Article supprimé.');
+      setToDelete(null);
+    } catch {
+      toast.error('Suppression impossible.');
+      setToDelete(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -107,11 +138,13 @@ const AdminBlog: React.FC = () => {
         },
         (error: any, result: any) => {
           if (!error && result && result.event === 'success') {
-            setFormData(prev => ({ ...prev, image: result.info.secure_url }));
+            setFormData((prev) => ({ ...prev, image: result.info.secure_url }));
           }
-        }
+        },
       );
       widget.open();
+    } else {
+      toast.error('Téléversement indisponible : collez plutôt une URL d’image.');
     }
   };
 
@@ -134,218 +167,255 @@ const AdminBlog: React.FC = () => {
     );
   }
 
+  const withImage = blogs.filter((blog) => Boolean(blog.image)).length;
+  const categories = new Set(blogs.map((blog) => blog.category).filter(Boolean)).size;
+
   return (
     <AdminShell>
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Gestion du Blog</h1>
-          <p className="text-gray-500 font-bold uppercase text-xs tracking-widest mt-1">Édition & SEO Editorial</p>
-        </div>
-        <button
-          onClick={() => openModal()}
-          className="bg-gray-900 text-white px-8 py-4 rounded-2xl font-black text-sm tracking-widest hover:bg-black transition-all flex items-center justify-center gap-2 shadow-xl active:scale-95"
-        >
-          <Plus size={18} /> NOUVEL ARTICLE
-        </button>
-      </div>
+      <div className="space-y-6">
+        <AdminPageHeader
+          title="Blog & Recettes"
+          description="Édition des articles publiés sur la rubrique publique /blog."
+          actions={
+            <AdminButton onClick={() => openModal()} icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+              Nouvel article
+            </AdminButton>
+          }
+        />
 
-      {/* Filters */}
-      <div className="flex flex-col md:flex-row gap-4">
-        <div className="relative flex-1 group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-green-600 transition-colors" size={20} />
-          <input
-            type="text"
-            placeholder="Rechercher un article..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-12 pr-4 py-4 bg-white border border-gray-100 rounded-2xl shadow-sm outline-none focus:ring-4 focus:ring-green-500/10 transition-all font-bold"
+        <AdminStatGrid>
+          <AdminStatCard
+            label="Articles"
+            value={blogs.length}
+            hint="Tous statuts confondus"
+            icon={<BookOpen className="h-4 w-4" aria-hidden="true" />}
           />
-        </div>
-        <select
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          className="bg-white border border-gray-100 rounded-2xl px-6 py-4 shadow-sm outline-none font-black text-xs uppercase tracking-widest cursor-pointer hover:bg-gray-50 transition-all"
-        >
-          <option value="all">Toutes les catégories</option>
-          {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
-        </select>
-      </div>
+          <AdminStatCard label="Avec couverture" value={withImage} hint="Image de couverture renseignée" />
+          <AdminStatCard label="Catégories utilisées" value={categories} hint={`Sur ${CATEGORIES.length} disponibles`} />
+          <AdminStatCard
+            label="Résultats affichés"
+            value={filteredBlogs.length}
+            hint="Après recherche et filtre"
+            icon={<Search className="h-4 w-4" aria-hidden="true" />}
+          />
+        </AdminStatGrid>
 
-      {/* Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-        {filteredBlogs.map(blog => (
-          <motion.div
-            layout
-            key={blog._id}
-            className="group bg-white rounded-[2rem] border border-gray-100 overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500"
+        <AdminToolbar>
+          <AdminSearch
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder="Rechercher un article…"
+            icon={<Search className="h-4 w-4" aria-hidden="true" />}
+            label="Rechercher un article"
+          />
+          <AdminSelect
+            label="Filtrer par catégorie"
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
           >
-            <div className="relative h-56 overflow-hidden">
-              <img
-                src={blog.image || 'https://via.placeholder.com/800x400'}
-                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                alt={blog.title}
-              />
-              <div className="absolute top-4 left-4">
-                <span className="px-4 py-1.5 bg-white/90 backdrop-blur rounded-full text-[10px] font-black uppercase tracking-widest text-gray-900 shadow-sm">
-                  {blog.category}
-                </span>
-              </div>
-            </div>
-            <div className="p-8">
-              <div className="flex items-center gap-4 text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4">
-                <span className="flex items-center gap-1.5">
-                  <Calendar size={12} /> {blog.date ? new Date(blog.date).toLocaleDateString() : 'Date inconnue'}
-                </span>
-                <span className="flex items-center gap-1.5"><User size={12} /> {blog.author || 'Anonyme'}</span>
-              </div>
-              <h3 className="text-xl font-black text-gray-900 leading-tight mb-3 group-hover:text-green-600 transition-colors line-clamp-2">
-                {blog.title}
-              </h3>
-              <p className="text-gray-500 text-sm font-medium line-clamp-3 mb-6 leading-relaxed">
-                {blog.excerpt}
-              </p>
-              <div className="flex items-center justify-between pt-6 border-t border-gray-50">
-                <div className="flex gap-2">
-                  <button onClick={() => openModal(blog)} className="p-3 bg-gray-50 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all">
-                    <Edit size={18} />
-                  </button>
-                  <button onClick={() => handleDelete(blog._id)} className="p-3 bg-gray-50 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all">
-                    <Trash2 size={18} />
-                  </button>
-                </div>
-                <button className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-green-600 hover:gap-3 transition-all">
-                  VOIR L'ARTICLE <ArrowRight size={14} />
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        ))}
-      </div>
+            <option value="all">Toutes les catégories</option>
+            {CATEGORIES.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </AdminSelect>
+        </AdminToolbar>
 
-      {/* Empty State */}
-      {filteredBlogs.length === 0 && (
-        <div className="text-center py-20 bg-white rounded-[3rem] border border-dashed border-gray-200">
-          <BookOpen className="mx-auto h-12 w-12 text-gray-200 mb-4" />
-          <p className="text-gray-400 font-black uppercase tracking-[0.2em]">Aucun article trouvé</p>
-        </div>
-      )}
-
-      {/* Modal */}
-      <AnimatePresence>
-        {showModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"
-              onClick={() => setShowModal(false)}
+        {filteredBlogs.length === 0 ? (
+          <AdminCard flush>
+            <AdminEmpty
+              title={blogs.length === 0 ? 'Aucun article publié' : 'Aucun article ne correspond'}
+              description={
+                blogs.length === 0
+                  ? 'Rédigez le premier article : il apparaîtra sur /blog dès sa publication.'
+                  : 'Effacez la recherche ou changez de catégorie.'
+              }
+              action={
+                <AdminButton onClick={() => openModal()} icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+                  Nouvel article
+                </AdminButton>
+              }
             />
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative w-full max-w-4xl bg-white rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-            >
-              <div className="p-8 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-                <div>
-                  <h2 className="text-2xl font-black text-gray-900 tracking-tight">
-                    {editingBlog ? 'Modifier l\'article' : 'Nouvel Article'}
-                  </h2>
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Éditeur de contenu pro</p>
-                </div>
-                <button onClick={() => setShowModal(false)} className="p-2 hover:bg-white rounded-full transition-colors text-gray-400">
-                  <X />
-                </button>
-              </div>
-
-              <form onSubmit={handleSubmit} className="p-8 overflow-y-auto space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Titre de l'article</label>
-                    <input
-                      required
-                      value={formData.title || ''}
-                      onChange={e => setFormData({ ...formData, title: e.target.value })}
-                      className="w-full px-6 py-4 bg-gray-50 border-none rounded-2xl font-bold outline-none focus:bg-white focus:ring-4 focus:ring-green-500/10 transition-all"
+          </AdminCard>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {filteredBlogs.map((blog) => (
+              <article key={blog._id} className={`${SURFACE} group flex flex-col overflow-hidden`}>
+                <div className="relative h-40 overflow-hidden bg-gray-50">
+                  {blog.image ? (
+                    <img
+                      src={blog.image}
+                      alt=""
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Catégorie</label>
-                    <select
-                      value={formData.category || 'Nutrition'}
-                      onChange={e => setFormData({ ...formData, category: e.target.value as any })}
-                      className="w-full px-6 py-4 bg-gray-50 border-none rounded-2xl font-black text-xs uppercase tracking-widest outline-none appearance-none cursor-pointer focus:bg-white focus:ring-4 focus:ring-green-500/10 transition-all"
+                  ) : (
+                    <div className="flex h-full items-center justify-center">
+                      <ImageIcon className="h-8 w-8 text-gray-200" aria-hidden="true" />
+                    </div>
+                  )}
+                  <span className="absolute left-3 top-3">
+                    <AdminBadge tone="dark">{blog.category}</AdminBadge>
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col p-4">
+                  <h3 className="line-clamp-2 text-sm font-black text-gray-900">{blog.title}</h3>
+                  <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-gray-500">{blog.excerpt}</p>
+                  <p className="mt-3 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                    {date(blog.date)} · {blog.author || 'Auteur inconnu'}
+                  </p>
+                  <div className="mt-3 flex justify-end gap-2 border-t border-gray-50 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => openModal(blog)}
+                      className={ADMIN_ICON_BUTTON}
+                      aria-label="Modifier l’article"
+                      title="Modifier"
                     >
-                      {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
-                    </select>
+                      <Edit className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setToDelete(blog)}
+                      className={`${ADMIN_ICON_BUTTON} hover:bg-rose-600`}
+                      aria-label="Supprimer l’article"
+                      title="Supprimer"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
-
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Image de couverture</label>
-                  <div 
-                    onClick={openCloudinaryWidget}
-                    className="relative h-48 rounded-2xl bg-gray-50 border-2 border-dashed border-gray-200 flex flex-col items-center justify-center cursor-pointer hover:border-green-400 group transition-all overflow-hidden"
-                  >
-                    {formData.image ? (
-                      <>
-                        <img src={formData.image} className="w-full h-full object-cover" />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                          <span className="text-white font-black text-[10px] uppercase tracking-widest">Changer l'image</span>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="text-gray-300 mb-2 group-hover:text-green-500 transition-colors" />
-                        <span className="text-gray-400 font-bold text-xs">Uploader via Cloudinary</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Résumé (Excerpt)</label>
-                  <textarea
-                    required
-                    rows={2}
-                    value={formData.excerpt || ''}
-                    onChange={e => setFormData({ ...formData, excerpt: e.target.value })}
-                    className="w-full px-6 py-4 bg-gray-50 border-none rounded-2xl font-medium text-sm outline-none focus:bg-white focus:ring-4 focus:ring-green-500/10 transition-all resize-none"
-                    placeholder="Un court résumé pour les cartes d'aperçu..."
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Contenu de l'article</label>
-                  <textarea
-                    required
-                    rows={10}
-                    value={formData.content || ''}
-                    onChange={e => setFormData({ ...formData, content: e.target.value })}
-                    className="w-full px-6 py-4 bg-gray-50 border-none rounded-2xl font-medium text-sm outline-none focus:bg-white focus:ring-4 focus:ring-green-500/10 transition-all min-h-[300px]"
-                    placeholder="Écrivez votre article ici..."
-                  />
-                </div>
-
-                <div className="pt-4">
-                  <button
-                    disabled={isCreating || isUpdating}
-                    type="submit"
-                    className="w-full bg-gray-900 text-white py-5 rounded-2xl font-black text-sm tracking-[0.2em] hover:bg-black transition-all shadow-xl flex items-center justify-center gap-3 disabled:opacity-50"
-                  >
-                    {(isCreating || isUpdating) ? <Loader2 className="animate-spin" /> : <Save size={20} />}
-                    {editingBlog ? 'METTRE À JOUR L\'ARTICLE' : 'PUBLIER L\'ARTICLE'}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
+              </article>
+            ))}
           </div>
         )}
-      </AnimatePresence>
-    </div>
+      </div>
+
+      {/* Éditeur */}
+      <AdminModal
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={editingBlog ? 'Modifier l’article' : 'Nouvel article'}
+        description="Le résumé s’affiche sur les cartes de la rubrique /blog."
+        size="xl"
+        footer={
+          <>
+            <AdminButton variant="secondary" onClick={() => setShowModal(false)}>
+              Annuler
+            </AdminButton>
+            <AdminButton
+              type="submit"
+              form="admin-blog-form"
+              disabled={isCreating || isUpdating}
+              icon={<Save className="h-4 w-4" aria-hidden="true" />}
+            >
+              {isCreating || isUpdating ? 'Enregistrement…' : editingBlog ? 'Mettre à jour' : 'Publier'}
+            </AdminButton>
+          </>
+        }
+      >
+        <form id="admin-blog-form" onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+          <AdminField label="Titre" required className="sm:col-span-2">
+            <input
+              required
+              value={formData.title || ''}
+              onChange={(event) => setFormData({ ...formData, title: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Catégorie">
+            <select
+              value={formData.category || 'Nutrition'}
+              onChange={(event) => setFormData({ ...formData, category: event.target.value as any })}
+              className={INPUT}
+            >
+              {CATEGORIES.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </AdminField>
+          <AdminField label="Auteur">
+            <input
+              value={formData.author || ''}
+              onChange={(event) => setFormData({ ...formData, author: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+
+          <AdminField
+            label="Image de couverture"
+            hint="Téléverser via Cloudinary, ou coller une URL"
+            className="sm:col-span-2"
+          >
+            <div className="space-y-2">
+              <div
+                onClick={openCloudinaryWidget}
+                className="flex h-32 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-200 bg-gray-50 transition-colors hover:border-gray-400"
+              >
+                {formData.image ? (
+                  <img src={formData.image} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <>
+                    <Upload className="mb-1 h-5 w-5 text-gray-300" aria-hidden="true" />
+                    <span className="text-xs font-medium text-gray-400">Téléverser une image</span>
+                  </>
+                )}
+              </div>
+              <input
+                value={formData.image || ''}
+                onChange={(event) => setFormData({ ...formData, image: event.target.value })}
+                placeholder="https://res.cloudinary.com/…/article.jpg"
+                className={INPUT}
+              />
+            </div>
+          </AdminField>
+
+          <AdminField label="Résumé" required className="sm:col-span-2">
+            <textarea
+              required
+              rows={2}
+              value={formData.excerpt || ''}
+              onChange={(event) => setFormData({ ...formData, excerpt: event.target.value })}
+              placeholder="Un court résumé pour les cartes d’aperçu…"
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Contenu de l’article" required className="sm:col-span-2">
+            <textarea
+              required
+              rows={10}
+              value={formData.content || ''}
+              onChange={(event) => setFormData({ ...formData, content: event.target.value })}
+              placeholder="Écrivez votre article ici…"
+              className={INPUT}
+            />
+          </AdminField>
+        </form>
+      </AdminModal>
+
+      {/* Confirmation de suppression */}
+      <AdminModal
+        open={Boolean(toDelete)}
+        onClose={() => setToDelete(null)}
+        size="md"
+        title="Supprimer cet article ?"
+        footer={
+          <>
+            <AdminButton variant="secondary" onClick={() => setToDelete(null)}>
+              Annuler
+            </AdminButton>
+            <AdminButton variant="danger" onClick={handleDelete} disabled={deleting}>
+              {deleting ? 'Suppression…' : 'Supprimer définitivement'}
+            </AdminButton>
+          </>
+        }
+      >
+        <p className="text-sm text-gray-600">
+          « <strong>{toDelete?.title}</strong> » sera retiré du blog. Cette action est définitive.
+        </p>
+      </AdminModal>
     </AdminShell>
   );
 };

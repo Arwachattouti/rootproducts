@@ -19,22 +19,36 @@ const page = (name: string) => read(`src/pages/admin/${name}.tsx`);
 const SCREENS_WITH_ACTIONS = ['AdminReturns', 'AdminInventory', 'AdminOrders'];
 
 describe('back-office : aucun bouton de décision inerte', () => {
+  /**
+   * Depuis l'harmonisation, les actions passent par `AdminButton` (qui rend
+   * toujours un `<button>` avec `type`). Le contrôle porte donc sur les deux
+   * formes : un `<button>` littéral et un `<AdminButton>` sans handler.
+   */
   it.each(SCREENS_WITH_ACTIONS)('%s donne un handler à chaque bouton', (screen) => {
     const source = page(screen);
-    // Tous les <button> du fichier doivent porter un onClick ou un type="submit".
     const buttons = source.match(/<button[\s\S]*?>/g) || [];
-    expect(buttons.length).toBeGreaterThan(0);
+    const adminButtons = source.match(/<AdminButton[\s\S]*?>/g) || [];
+    expect(buttons.length + adminButtons.length).toBeGreaterThan(0);
+
     for (const button of buttons) {
       const hasHandler = /onClick=/.test(button) || /type="submit"/.test(button);
+      expect(hasHandler, `bouton sans action : ${button.slice(0, 80).replace(/\s+/g, ' ')}`).toBe(true);
+    }
+    for (const button of adminButtons) {
+      const hasHandler =
+        /onClick=/.test(button) || /type="submit"/.test(button) || /form="/.test(button);
       expect(hasHandler, `bouton sans action : ${button.slice(0, 80).replace(/\s+/g, ' ')}`).toBe(true);
     }
   });
 
   it('les décisions de retour appellent les routes d’approbation et de refus', () => {
     const source = page('AdminReturns');
-    expect(source).toMatch(/\/api\/returns\/\$\{id\}\/\$\{decision\}/);
+    // La décision est choisie dans la modale (`kind`), plus via window.prompt.
+    expect(source).toMatch(/\/api\/returns\/\$\{id\}\/\$\{kind\}/);
+    expect(source).toMatch(/kind: 'approve' \| 'reject'/);
     expect(source).toMatch(/'approve'/);
     expect(source).toMatch(/'reject'/);
+    expect(source).not.toMatch(/window\.prompt/);
   });
 
   it('l’acquittement d’une alerte de stock utilise bien un POST', () => {

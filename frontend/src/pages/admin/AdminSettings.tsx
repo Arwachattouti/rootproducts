@@ -3,16 +3,12 @@ import {
   Save,
   Upload,
   Globe,
-  Mail,
   Bell,
   Shield,
-  Palette,
   Database,
   Truck,
   CreditCard,
   Settings as SettingsIcon,
-  Menu,
-  X,
   ChevronDown,
   Loader2,
 } from 'lucide-react';
@@ -22,6 +18,7 @@ import { Settings } from '../../types';
 import { company } from '../../config/company';
 import { AdminShell } from '../../components/AdminLayout';
 import { AdminLoading } from '../../components/admin/AdminState';
+import { AdminButton, AdminPageHeader } from '../../components/admin/ui';
 
 declare global {
   interface Window {
@@ -150,7 +147,7 @@ const AdminSettings: React.FC = () => {
         onChange={(e) => onChange(e.target.checked)}
         className="sr-only peer"
       />
-      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
+      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-gray-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gray-900"></div>
     </label>
   );
 
@@ -164,32 +161,28 @@ const AdminSettings: React.FC = () => {
 
   return (
     <AdminShell>
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
-        {/* Header */}
+    <div className="space-y-6">
+        {/* En-tête normalisé (identique aux autres écrans du back-office) */}
         <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-4">
-            <div>
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">
-                Paramètres
-              </h1>
-              <p className="text-sm sm:text-base text-gray-600 mt-0.5">
-                Configurez votre boutique en ligne
-              </p>
-            </div>
-            <button
-              onClick={handleSave}
-              disabled={isUpdating || isLoading}
-              className={`flex items-center justify-center ${isUpdating || isLoading ? 'bg-green-400' : 'bg-green-600 hover:bg-green-700'} text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg text-sm sm:text-base transition-colors w-full sm:w-auto`}
-            >
-              {isUpdating ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4 mr-2" />
-              )}
-              {isUpdating ? 'Sauvegarde...' : 'Sauvegarder'}
-            </button>
-          </div>
+          <AdminPageHeader
+            title="Paramètres"
+            description="Configurez votre boutique en ligne : identité, livraison, paiement, SEO et sécurité."
+            actions={
+              <AdminButton
+                onClick={handleSave}
+                disabled={isUpdating || isLoading}
+                icon={
+                  isUpdating ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                  )
+                }
+              >
+                {isUpdating ? 'Sauvegarde…' : 'Sauvegarder'}
+              </AdminButton>
+            }
+          />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
@@ -197,11 +190,11 @@ const AdminSettings: React.FC = () => {
           <div className="lg:hidden">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="w-full flex items-center justify-between bg-white rounded-lg shadow px-4 py-3 text-left"
+              className="w-full flex items-center justify-between bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3 text-left"
             >
               <div className="flex items-center">
                 {activeTabData && (
-                  <activeTabData.icon className="h-5 w-5 mr-3 text-green-600" />
+                  <activeTabData.icon className="h-5 w-5 mr-3 text-gray-900" />
                 )}
                 <span className="font-medium text-gray-900 text-sm sm:text-base">
                   {activeTabData?.name}
@@ -216,14 +209,14 @@ const AdminSettings: React.FC = () => {
 
             {/* Mobile Dropdown */}
             {mobileMenuOpen && (
-              <div className="mt-2 bg-white rounded-lg shadow-lg overflow-hidden border border-gray-100">
+              <div className="mt-2 bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100">
                 {tabs.map((tab) => (
                   <button
                     key={tab.id}
                     onClick={() => handleTabChange(tab.id)}
                     className={`w-full flex items-center px-4 py-3 text-left text-sm sm:text-base transition-colors ${
                       activeTab === tab.id
-                        ? 'bg-green-50 text-green-700 border-l-4 border-green-600'
+                        ? 'bg-gray-900 text-white border-l-4 border-gray-900'
                         : 'text-gray-700 hover:bg-gray-50 border-l-4 border-transparent'
                     }`}
                   >
@@ -237,7 +230,7 @@ const AdminSettings: React.FC = () => {
 
           {/* Desktop Sidebar (visible >= lg) */}
           <div className="hidden lg:block lg:col-span-1">
-            <div className="bg-white rounded-lg shadow p-4 xl:p-6 sticky top-8">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 xl:p-6 sticky top-8">
               <nav className="space-y-1.5">
                 {tabs.map((tab) => (
                   <button
@@ -245,8 +238,8 @@ const AdminSettings: React.FC = () => {
                     onClick={() => setActiveTab(tab.id)}
                     className={`w-full flex items-center px-3 xl:px-4 py-2.5 xl:py-3 text-left rounded-lg transition-colors text-sm xl:text-base ${
                       activeTab === tab.id
-                        ? 'bg-green-100 text-green-700 font-medium'
-                        : 'text-gray-700 hover:bg-gray-100'
+                        ? 'bg-gray-900 text-white font-semibold'
+                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                     }`}
                   >
                     <tab.icon className="h-4 w-4 xl:h-5 xl:w-5 mr-2.5 xl:mr-3 shrink-0" />
@@ -259,7 +252,7 @@ const AdminSettings: React.FC = () => {
 
           {/* Content */}
           <div className="lg:col-span-3">
-            <div className="bg-white rounded-lg shadow p-4 sm:p-5 md:p-6">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-6">
               {/* General Settings */}
               {activeTab === 'general' && (
                 <div>
@@ -278,7 +271,7 @@ const AdminSettings: React.FC = () => {
                           onChange={(e) =>
                             handleInputChange('siteName', e.target.value)
                           }
-                          className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                          className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                         />
                       </div>
                       <div>
@@ -291,7 +284,7 @@ const AdminSettings: React.FC = () => {
                           onChange={(e) =>
                             handleInputChange('contactEmail', e.target.value)
                           }
-                          className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                          className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                         />
                       </div>
                     </div>
@@ -306,7 +299,7 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) =>
                           handleInputChange('siteDescription', e.target.value)
                         }
-                        className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                       />
                     </div>
 
@@ -321,7 +314,7 @@ const AdminSettings: React.FC = () => {
                           onChange={(e) =>
                             handleInputChange('contactPhone', e.target.value)
                           }
-                          className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                          className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                         />
                       </div>
                       <div>
@@ -329,8 +322,8 @@ const AdminSettings: React.FC = () => {
                           Logo du site
                         </label>
                         <div className="flex items-center space-x-3 sm:space-x-4">
-                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-green-100 rounded-lg flex items-center justify-center shrink-0">
-                            <span className="text-green-700 font-bold text-sm sm:text-base">
+                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gray-100 rounded-xl flex items-center justify-center shrink-0">
+                            <span className="text-gray-900 font-bold text-sm sm:text-base">
                               R
                             </span>
                           </div>
@@ -355,7 +348,7 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) =>
                           handleInputChange('address', e.target.value)
                         }
-                        className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -467,7 +460,7 @@ const AdminSettings: React.FC = () => {
                               parseFloat(e.target.value)
                             )
                           }
-                          className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                          className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                         />
                       </div>
                       <div>
@@ -483,7 +476,7 @@ const AdminSettings: React.FC = () => {
                               parseFloat(e.target.value)
                             )
                           }
-                          className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                          className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                         />
                       </div>
                       <div className="sm:col-span-2 md:col-span-1">
@@ -499,7 +492,7 @@ const AdminSettings: React.FC = () => {
                               parseFloat(e.target.value)
                             )
                           }
-                          className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                          className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                         />
                       </div>
                     </div>
@@ -538,7 +531,7 @@ const AdminSettings: React.FC = () => {
 
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center min-w-0">
-                        <div className="h-4 w-4 sm:h-5 sm:w-5 bg-blue-500 rounded mr-2 sm:mr-3 shrink-0"></div>
+                        <div className="h-4 w-4 sm:h-5 sm:w-5 bg-gray-900 rounded mr-2 sm:mr-3 shrink-0"></div>
                         <div className="min-w-0">
                           <h3 className="text-xs sm:text-sm font-medium text-gray-900">
                             PayPal
@@ -598,7 +591,7 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) =>
                           handleInputChange('metaTitle', e.target.value)
                         }
-                        className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                       />
                       <p className="text-[10px] sm:text-xs text-gray-500 mt-1">
                         Recommandé : 50-60 caractères
@@ -615,7 +608,7 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) =>
                           handleInputChange('metaDescription', e.target.value)
                         }
-                        className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                       />
                       <p className="text-[10px] sm:text-xs text-gray-500 mt-1">
                         Recommandé : 150-160 caractères
@@ -632,7 +625,7 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) =>
                           handleInputChange('metaKeywords', e.target.value)
                         }
-                        className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                       />
                       <p className="text-[10px] sm:text-xs text-gray-500 mt-1">
                         Séparez les mots-clés par des virgules
@@ -680,7 +673,7 @@ const AdminSettings: React.FC = () => {
                             parseInt(e.target.value)
                           )
                         }
-                        className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
+                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all bg-white"
                       >
                         <option value={15}>15 minutes</option>
                         <option value={30}>30 minutes</option>
@@ -698,7 +691,7 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) =>
                           handleInputChange('passwordPolicy', e.target.value)
                         }
-                        className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
+                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all bg-white"
                       >
                         <option value="low">Faible (6 caractères min)</option>
                         <option value="medium">
@@ -716,7 +709,6 @@ const AdminSettings: React.FC = () => {
           </div>
         </div>
       </div>
-    </div>
     </AdminShell>
   );
 };

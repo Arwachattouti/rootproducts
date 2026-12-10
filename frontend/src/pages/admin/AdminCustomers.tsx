@@ -1,8 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import {
-  Search, Eye, Edit, UserPlus, Mail, MapPin, Download, Lock, Unlock,
-  Loader2, AlertCircle, Trash2, ShieldCheck, X
-} from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Search, Eye, Mail, MapPin, Download, Lock, Unlock, AlertCircle, Trash2, ShieldCheck, X } from 'lucide-react';
 import { User } from '../../types';
 import {
   useGetAllUsersQuery,
@@ -10,6 +8,7 @@ import {
   useDeleteUserMutation
 } from '../../state/apiService';
 import { toast } from 'react-hot-toast';
+import { ADMIN_ICON_BUTTON } from '../../components/admin/ui';
 import { AdminShell } from '../../components/AdminLayout';
 import { AdminError, AdminLoading } from '../../components/admin/AdminState';
 
@@ -18,7 +17,8 @@ const AdminCustomers: React.FC = () => {
   const [updateUser] = useUpdateUserMutation();
   const [deleteUser] = useDeleteUserMutation();
 
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchParams] = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get('q') || '');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedCustomer, setSelectedCustomer] = useState<User | null>(null);
   const [showModal, setShowModal] = useState(false);
@@ -115,7 +115,7 @@ const AdminCustomers: React.FC = () => {
 
   return (
     <AdminShell>
-    <div className="min-h-screen bg-[#F8FAFC] pb-10 sm:pb-12">
+    <div className="space-y-6 pb-10">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-10">
 
         {/* ════════ Header ════════ */}
@@ -126,14 +126,15 @@ const AdminCustomers: React.FC = () => {
             </h1>
             <p className="text-sm sm:text-base text-gray-500 font-medium">
               Gérez vos{' '}
-              <span className="text-green-600 font-bold">{customers.length} utilisateurs</span>{' '}
+              <span className="font-bold text-gray-900">{customers.length} utilisateurs</span>{' '}
               et leurs accès.
             </p>
           </div>
           <div className="flex gap-2 sm:gap-3 self-start sm:self-auto">
             <button
+              type="button"
               onClick={exportCustomers}
-              className="flex items-center bg-white border border-gray-200 text-gray-700 px-3 sm:px-5 lg:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl shadow-sm hover:bg-gray-50 transition-all font-bold text-xs sm:text-sm"
+              className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-xs font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 sm:px-5 sm:py-3 sm:text-sm"
             >
               <Download size={16} className="sm:mr-2" />
               <span className="hidden sm:inline">Exporter</span>
@@ -148,13 +149,13 @@ const AdminCustomers: React.FC = () => {
             <input
               type="text"
               placeholder="Rechercher par nom ou email..."
-              className="w-full pl-10 sm:pl-12 pr-4 py-3 sm:py-4 bg-white border-none rounded-xl sm:rounded-2xl shadow-sm focus:ring-2 focus:ring-green-500 transition-all outline-none text-sm font-medium"
+              className="w-full pl-10 sm:pl-12 pr-4 py-3 sm:py-4 bg-white border-none rounded-xl sm:rounded-2xl shadow-sm focus:ring-4 focus:ring-gray-900/5 focus:border-gray-300 transition-all outline-none text-sm font-medium"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           <select
-            className="bg-white border-none rounded-xl sm:rounded-2xl shadow-sm px-4 sm:px-6 py-3 sm:py-4 outline-none focus:ring-2 focus:ring-green-500 text-sm font-bold text-gray-600 cursor-pointer"
+            className="bg-white border-none rounded-xl sm:rounded-2xl shadow-sm px-4 sm:px-6 py-3 sm:py-4 outline-none focus:ring-4 focus:ring-gray-900/5 text-sm font-bold text-gray-600 cursor-pointer"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
@@ -182,7 +183,7 @@ const AdminCustomers: React.FC = () => {
                   {/* Top: avatar + name + status */}
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-green-500 to-emerald-700 flex items-center justify-center text-white font-black text-sm shadow-md flex-shrink-0">
+                      <div className="h-10 w-10 rounded-xl bg-gray-900 flex items-center justify-center text-white font-black text-sm shadow-md flex-shrink-0">
                         {customer.firstName?.[0]}
                         {customer.lastName?.[0]}
                       </div>
@@ -198,13 +199,13 @@ const AdminCustomers: React.FC = () => {
                     <span
                       className={`inline-flex items-center px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider flex-shrink-0 ${
                         customer.isActive
-                          ? 'bg-green-50 text-green-600'
+                          ? 'bg-emerald-50 text-emerald-700'
                           : 'bg-rose-50 text-rose-600'
                       }`}
                     >
                       <span
                         className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                          customer.isActive ? 'bg-green-500 animate-pulse' : 'bg-rose-500'
+                          customer.isActive ? 'bg-emerald-500' : 'bg-rose-500'
                         }`}
                       />
                       {customer.isActive ? 'Actif' : 'Bloqué'}
@@ -230,7 +231,8 @@ const AdminCustomers: React.FC = () => {
                         setSelectedCustomer(customer);
                         setShowModal(true);
                       }}
-                      className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-all"
+                      className={ADMIN_ICON_BUTTON}
+                      aria-label="Voir la fiche client"
                     >
                       <Eye size={16} strokeWidth={2.5} />
                     </button>
@@ -293,10 +295,10 @@ const AdminCustomers: React.FC = () => {
                   filteredCustomers.map((customer: any) => {
                     const userId = customer._id || customer.id;
                     return (
-                      <tr key={userId} className="hover:bg-green-50/20 transition-all group">
+                      <tr key={userId} className="hover:bg-gray-50/60 transition-all group">
                         <td className="px-6 xl:px-8 py-5">
                           <div className="flex items-center gap-4">
-                            <div className="h-11 w-11 xl:h-12 xl:w-12 rounded-xl xl:rounded-2xl bg-gradient-to-br from-green-500 to-emerald-700 flex items-center justify-center text-white font-black shadow-lg text-sm flex-shrink-0">
+                            <div className="h-11 w-11 xl:h-12 xl:w-12 rounded-xl xl:rounded-2xl bg-gray-900 flex items-center justify-center text-white font-black shadow-lg text-sm flex-shrink-0">
                               {customer.firstName?.[0]}
                               {customer.lastName?.[0]}
                             </div>
@@ -328,13 +330,13 @@ const AdminCustomers: React.FC = () => {
                           <span
                             className={`inline-flex items-center px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest whitespace-nowrap ${
                               customer.isActive
-                                ? 'bg-green-50 text-green-600'
+                                ? 'bg-emerald-50 text-emerald-700'
                                 : 'bg-rose-50 text-rose-600'
                             }`}
                           >
                             <span
                               className={`w-2 h-2 rounded-full mr-2 ${
-                                customer.isActive ? 'bg-green-500 animate-pulse' : 'bg-rose-500'
+                                customer.isActive ? 'bg-emerald-500' : 'bg-rose-500'
                               }`}
                             />
                             {customer.isActive ? 'Compte Actif' : 'Compte Bloqué'}
@@ -348,7 +350,8 @@ const AdminCustomers: React.FC = () => {
                                 setSelectedCustomer(customer);
                                 setShowModal(true);
                               }}
-                              className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-600 hover:text-white transition-all shadow-sm"
+                              className={ADMIN_ICON_BUTTON}
+                              aria-label="Voir la fiche client"
                             >
                               <Eye size={18} strokeWidth={2.5} />
                             </button>
@@ -394,30 +397,34 @@ const AdminCustomers: React.FC = () => {
       {/* ════════ Modal Detail ════════ */}
       {showModal && selectedCustomer && (
         <div
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 backdrop-blur-md bg-black/20"
+          className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-6"
           onClick={() => setShowModal(false)}
         >
+          <div className="absolute inset-0 bg-gray-900/40 backdrop-blur-sm" aria-hidden="true" />
           <div
-            className="bg-white rounded-t-3xl sm:rounded-[2rem] lg:rounded-[3rem] w-full sm:max-w-lg shadow-2xl relative overflow-hidden animate-in zoom-in duration-300"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Fiche client ${selectedCustomer.firstName || ''} ${selectedCustomer.lastName || ''}`.trim()}
+            className="relative z-10 w-full max-h-[92vh] overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:max-w-lg sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Close button */}
+            {/* En-tête uni (noir) : même gabarit que les autres modales */}
+            <div className="h-24 sm:h-28 bg-gray-900" />
             <button
+              type="button"
               onClick={() => setShowModal(false)}
-              className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 p-2 bg-white/20 hover:bg-white/40 rounded-full text-white transition-all"
+              aria-label="Fermer"
+              className="absolute top-4 right-4 z-20 rounded-xl bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
             >
               <X size={18} />
             </button>
 
-            {/* Gradient header */}
-            <div className="h-24 sm:h-32 bg-gradient-to-br from-green-600 to-emerald-900" />
-
             {/* Content */}
-            <div className="px-5 sm:px-8 lg:px-10 pb-6 sm:pb-8 lg:pb-10">
+            <div className="px-5 sm:px-8 pb-6 sm:pb-8">
               <div className="relative -top-12 sm:-top-16 flex flex-col items-center text-center">
                 {/* Avatar */}
                 <div className="h-20 w-20 sm:h-28 sm:w-28 lg:h-32 lg:w-32 rounded-2xl sm:rounded-[2rem] lg:rounded-[2.5rem] bg-white p-2 sm:p-3 shadow-2xl mb-3 sm:mb-6">
-                  <div className="w-full h-full rounded-xl sm:rounded-[1.5rem] lg:rounded-[2rem] bg-green-50 flex items-center justify-center text-2xl sm:text-3xl lg:text-4xl font-black text-green-600">
+                  <div className="w-full h-full rounded-xl sm:rounded-[1.5rem] lg:rounded-[2rem] bg-gray-50 flex items-center justify-center text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900">
                     {selectedCustomer.firstName?.[0]}
                     {selectedCustomer.lastName?.[0]}
                   </div>
@@ -427,7 +434,7 @@ const AdminCustomers: React.FC = () => {
                 <h2 className="text-xl sm:text-2xl lg:text-3xl font-[900] text-gray-900 truncate max-w-full px-2">
                   {selectedCustomer.firstName} {selectedCustomer.lastName}
                 </h2>
-                <p className="flex items-center gap-1.5 text-green-600 font-black uppercase tracking-widest text-[10px] sm:text-[11px] mt-1 italic">
+                <p className="flex items-center gap-1.5 text-gray-500 font-black uppercase tracking-widest text-[10px] sm:text-[11px] mt-1">
                   <ShieldCheck size={12} className="sm:w-[14px] sm:h-[14px]" /> Client Vérifié
                 </p>
               </div>
@@ -450,11 +457,11 @@ const AdminCustomers: React.FC = () => {
                     {selectedCustomer.address?.city || 'Tunis'}
                   </span>
                 </div>
-                <div className="p-4 sm:p-5 bg-green-50/30 rounded-xl sm:rounded-[1.5rem] border border-green-100">
-                  <span className="text-[10px] font-black text-green-600 uppercase block mb-1">
+                <div className="p-4 sm:p-5 bg-gray-50 rounded-xl sm:rounded-[1.5rem] border border-gray-100">
+                  <span className="text-[10px] font-black text-gray-400 uppercase block mb-1">
                     Dernière activité
                   </span>
-                  <span className="text-sm font-bold text-green-900 italic">
+                  <span className="text-sm font-bold text-gray-700">
                     Inscrit le{' '}
                     {new Date(selectedCustomer.createdAt).toLocaleDateString('fr-FR', {
                       day: 'numeric',

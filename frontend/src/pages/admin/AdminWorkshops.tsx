@@ -1,16 +1,31 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  AlertCircle,
-  CalendarDays,
-  CheckCircle2,
-  Loader2,
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { AlertCircle, CalendarDays, CheckCircle2, Mail, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
 import { AdminShell } from '../../components/AdminLayout';
+import { AdminEmpty } from '../../components/admin/AdminState';
+import {
+  AdminBadge,
+  AdminButton,
+  AdminCard,
+  AdminField,
+  AdminModal,
+  AdminPageHeader,
+  AdminSearch,
+  AdminSectionTitle,
+  AdminSelect,
+  AdminStatCard,
+  AdminStatGrid,
+  AdminTable,
+  AdminTd,
+  AdminTh,
+  AdminThead,
+  AdminToolbar,
+  ADMIN_ICON_BUTTON,
+  ADMIN_ROW,
+  INPUT,
+  SURFACE,
+  type BadgeTone,
+} from '../../components/admin/ui';
 import {
   useCreateWorkshopMutation,
   useDeleteWorkshopMutation,
@@ -63,6 +78,20 @@ const toForm = (workshop: Workshop): WorkshopPayload => ({
   status: workshop.status,
 });
 
+const WORKSHOP_STATUS: Record<string, { label: string; tone: BadgeTone }> = {
+  published: { label: 'Publié', tone: 'success' },
+  draft: { label: 'Brouillon', tone: 'neutral' },
+  cancelled: { label: 'Annulé', tone: 'danger' },
+};
+
+const BOOKING_STATUS: Record<WorkshopBooking['status'], { label: string; tone: BadgeTone }> = {
+  pending: { label: 'En attente', tone: 'warning' },
+  confirmed: { label: 'Confirmée', tone: 'success' },
+  cancelled: { label: 'Annulée', tone: 'danger' },
+};
+
+const money = (value: unknown) => `${Number(value || 0).toFixed(3)} TND`;
+
 /**
  * Administration des ateliers datés et des réservations.
  *
@@ -70,6 +99,10 @@ const toForm = (workshop: Workshop): WorkshopPayload => ({
  * l'équipe la confirme ou l'annule ici. L'API et la base refusent les
  * dépassements de capacité (garde-fous testés) ; l'écran affiche donc les
  * places restantes réelles.
+ *
+ * Mise en page harmonisée : deux statistiques de synthèse, deux tableaux
+ * (cartes sur téléphone), une modale unique pour créer/modifier et une
+ * confirmation de suppression.
  */
 const AdminWorkshops: React.FC = () => {
   const { data: workshops = [], isLoading } = useGetAdminWorkshopsQuery();
@@ -85,6 +118,11 @@ const AdminWorkshops: React.FC = () => {
   const [form, setForm] = useState<WorkshopPayload>(EMPTY);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
   const [bookingFilter, setBookingFilter] = useState<'all' | WorkshopBooking['status']>('all');
+  const [workshopFilter, setWorkshopFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const [workshopSearch, setWorkshopSearch] = useState('');
+  const [toDelete, setToDelete] = useState<Workshop | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!feedback) return;
@@ -94,10 +132,25 @@ const AdminWorkshops: React.FC = () => {
 
   const pendingCount = bookings.filter((booking) => booking.status === 'pending').length;
 
-  const filteredBookings = useMemo(
-    () => (bookingFilter === 'all' ? bookings : bookings.filter((booking) => booking.status === bookingFilter)),
-    [bookings, bookingFilter],
-  );
+  const visibleWorkshops = useMemo(() => {
+    const term = workshopSearch.trim().toLowerCase();
+    if (!term) return workshops;
+    return workshops.filter((workshop) => workshop.title.toLowerCase().includes(term));
+  }, [workshops, workshopSearch]);
+
+  const filteredBookings = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return bookings.filter((booking) => {
+      const matchesStatus = bookingFilter === 'all' || booking.status === bookingFilter;
+      const matchesWorkshop = workshopFilter === 'all' || booking.workshopId === workshopFilter;
+      const matchesSearch =
+        !term ||
+        [booking.name, booking.email, booking.workshop?.title, booking.phone]
+          .filter(Boolean)
+          .some((value) => String(value).toLowerCase().includes(term));
+      return matchesStatus && matchesWorkshop && matchesSearch;
+    });
+  }, [bookings, bookingFilter, workshopFilter, search]);
 
   const openNew = () => {
     setForm(EMPTY);
@@ -146,439 +199,542 @@ const AdminWorkshops: React.FC = () => {
     }
   };
 
-  const remove = async (workshop: Workshop) => {
-    if (!window.confirm(`Supprimer « ${workshop.title} » ? Les réservations liées seront perdues.`)) return;
+  const remove = async () => {
+    if (!toDelete) return;
+    setDeleting(true);
     try {
-      await deleteWorkshop(workshop.id).unwrap();
+      await deleteWorkshop(toDelete.id).unwrap();
       setFeedback({ type: 'ok', text: 'Atelier supprimé.' });
+      setToDelete(null);
     } catch (error: any) {
       setFeedback({ type: 'error', text: error?.data?.message || 'Suppression impossible.' });
+      setToDelete(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
   const changeBooking = async (booking: WorkshopBooking, status: WorkshopBooking['status']) => {
     try {
       await updateBookingStatus({ id: booking.id, status }).unwrap();
-      setFeedback({ type: 'ok', text: `Réservation de ${booking.name} : ${status === 'confirmed' ? 'confirmée' : status === 'cancelled' ? 'annulée' : 'remise en attente'}.` });
+      setFeedback({
+        type: 'ok',
+        text: `Réservation de ${booking.name} : ${
+          status === 'confirmed' ? 'confirmée' : status === 'cancelled' ? 'annulée' : 'remise en attente'
+        }.`,
+      });
     } catch (error: any) {
       setFeedback({ type: 'error', text: error?.data?.message || 'Mise à jour impossible.' });
     }
   };
 
+  const togglePublish = async (workshop: Workshop) => {
+    try {
+      await updateWorkshop({
+        id: workshop.id,
+        patch: { status: workshop.status === 'published' ? 'draft' : 'published' },
+      }).unwrap();
+      setFeedback({
+        type: 'ok',
+        text: workshop.status === 'published' ? 'Atelier retiré du site.' : 'Atelier publié.',
+      });
+    } catch (error: any) {
+      setFeedback({ type: 'error', text: error?.data?.message || 'Changement de statut impossible.' });
+    }
+  };
+
   const busy = isCreating || isUpdating;
+  const seatsBooked = workshops.reduce((sum, workshop) => sum + Number(workshop.seatsTaken || 0), 0);
+  const capacity = workshops.reduce((sum, workshop) => sum + Number(workshop.capacity || 0), 0);
+
+  const workshopActions = (workshop: Workshop) => (
+    <div className="flex flex-wrap justify-end gap-2">
+      <AdminButton size="sm" variant="secondary" onClick={() => togglePublish(workshop)}>
+        {workshop.status === 'published' ? 'Dépublier' : 'Publier'}
+      </AdminButton>
+      <button
+        type="button"
+        onClick={() => openEdit(workshop)}
+        className={ADMIN_ICON_BUTTON}
+        aria-label="Modifier"
+        title="Modifier"
+      >
+        <Pencil className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={() => setToDelete(workshop)}
+        className={`${ADMIN_ICON_BUTTON} hover:bg-rose-600`}
+        aria-label="Supprimer"
+        title="Supprimer"
+      >
+        <Trash2 className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+
+  const bookingActions = (booking: WorkshopBooking) => (
+    <div className="flex flex-wrap justify-end gap-2">
+      {booking.status !== 'confirmed' && (
+        <AdminButton size="sm" onClick={() => changeBooking(booking, 'confirmed')}>
+          Confirmer
+        </AdminButton>
+      )}
+      {booking.status !== 'cancelled' && (
+        <AdminButton size="sm" variant="danger" onClick={() => changeBooking(booking, 'cancelled')}>
+          Annuler
+        </AdminButton>
+      )}
+      {booking.status === 'cancelled' && (
+        <AdminButton size="sm" variant="secondary" onClick={() => changeBooking(booking, 'pending')}>
+          Remettre en attente
+        </AdminButton>
+      )}
+    </div>
+  );
 
   return (
     <AdminShell>
-      <div className="p-6 lg:p-10 bg-[#F5F2EA] min-h-screen">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-            <div>
-              <h1 className="font-seasons text-3xl text-[#4B2E05]">Ateliers & réservations</h1>
-              <p className="text-sm text-[#4B2E05]/60 mt-1">
-                Dates, capacités et demandes de réservation. Aucun paiement en ligne : la confirmation est manuelle.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={openNew}
-              className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-xl transition-colors"
-            >
-              <Plus className="h-4 w-4" /> Nouvel atelier
-            </button>
+      <div className="space-y-6">
+        <AdminPageHeader
+          title="Ateliers & réservations"
+          description="Dates, capacités et demandes de réservation. Aucun paiement en ligne : la confirmation est manuelle."
+          actions={
+            <AdminButton onClick={openNew} icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+              Nouvel atelier
+            </AdminButton>
+          }
+        />
+
+        {feedback && (
+          <div
+            role={feedback.type === 'error' ? 'alert' : 'status'}
+            className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
+              feedback.type === 'error'
+                ? 'border-rose-200 bg-rose-50 text-rose-800'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+            }`}
+          >
+            {feedback.type === 'error' ? (
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <p className="flex-1 font-medium">{feedback.text}</p>
           </div>
+        )}
 
-          {feedback && (
-            <div
-              role={feedback.type === 'error' ? 'alert' : 'status'}
-              className={`mb-6 flex items-start gap-3 rounded-xl border p-4 ${
-                feedback.type === 'error' ? 'bg-red-50 border-red-200' : 'bg-[#357A32]/10 border-[#357A32]/30'
-              }`}
-            >
-              {feedback.type === 'error' ? (
-                <AlertCircle className="h-5 w-5 text-red-600 mt-0.5" />
-              ) : (
-                <CheckCircle2 className="h-5 w-5 text-[#357A32] mt-0.5" />
-              )}
-              <p className="font-seasons text-[#4B2E05]">{feedback.text}</p>
-            </div>
-          )}
+        <AdminStatGrid>
+          <AdminStatCard
+            label="Ateliers"
+            value={workshops.length}
+            hint="Dates programmées"
+            icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
+          />
+          <AdminStatCard
+            label="Réservations en attente"
+            value={pendingCount}
+            hint={pendingCount > 0 ? 'À confirmer manuellement' : 'Aucune demande en attente'}
+            tone={pendingCount > 0 ? 'warning' : 'neutral'}
+            icon={<Users className="h-4 w-4" aria-hidden="true" />}
+          />
+          <AdminStatCard label="Places réservées" value={seatsBooked} hint={`Sur ${capacity} places ouvertes`} />
+          <AdminStatCard label="Confirmées" value={bookings.filter((b) => b.status === 'confirmed').length} hint="Participants attendus" tone="success" />
+        </AdminStatGrid>
 
-          <h2 className="font-seasons text-xl text-[#4B2E05] mb-3">Ateliers</h2>
+        {/* 3. Recherche : les ateliers se filtrent comme les réservations */}
+        <AdminToolbar>
+          <AdminSearch
+            value={workshopSearch}
+            onChange={setWorkshopSearch}
+            placeholder="Rechercher un atelier…"
+            icon={<Search className="h-4 w-4" aria-hidden="true" />}
+            label="Rechercher un atelier"
+          />
+        </AdminToolbar>
+
+        {/* 4. Ateliers */}
+        <section>
+          <AdminSectionTitle title="Ateliers" description="Dates programmées et places restantes." />
+
           {isLoading ? (
-            <div className="flex items-center gap-3 text-[#4B2E05]/70 py-10" role="status">
-              <Loader2 className="h-5 w-5 animate-spin" /> Chargement des ateliers…
-            </div>
+            <AdminCard flush>
+              <p className="p-10 text-center text-sm text-gray-500" role="status">
+                Chargement des ateliers…
+              </p>
+            </AdminCard>
           ) : workshops.length === 0 ? (
-            <div className="bg-white border border-[#4B2E05]/10 rounded-2xl p-10 text-center">
-              <p className="font-seasons text-[#4B2E05]">Aucun atelier. Créez la première date.</p>
-            </div>
+            <AdminCard flush>
+              <AdminEmpty
+                title="Aucun atelier programmé"
+                description="Créez la première date : elle apparaîtra sur /ateliers une fois publiée."
+                action={
+                  <AdminButton onClick={openNew} icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+                    Nouvel atelier
+                  </AdminButton>
+                }
+              />
+            </AdminCard>
           ) : (
-            <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-x-auto mb-12">
-              <table className="w-full text-left">
-                <thead className="bg-[#F5F2EA] text-[#4B2E05]/70 text-xs uppercase tracking-wider">
-                  <tr>
-                    <th className="px-4 py-3">Atelier</th>
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Places</th>
-                    <th className="px-4 py-3">Prix</th>
-                    <th className="px-4 py-3">Statut</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#4B2E05]/10">
-                  {workshops.map((workshop) => (
-                    <tr key={workshop.id} className="align-top">
-                      <td className="px-4 py-4">
-                        <p className="font-seasons text-[#4B2E05]">{workshop.title}</p>
-                        <p className="text-xs text-[#4B2E05]/50">/ateliers/{workshop.slug}</p>
-                      </td>
-                      <td className="px-4 py-4 text-sm text-[#4B2E05]/70">
-                        {formatWorkshopDate(workshop.startsAt) || '—'}
-                      </td>
-                      <td className="px-4 py-4 text-sm text-[#4B2E05]/70">
-                        {workshop.seatsTaken}/{workshop.capacity}
-                        <span className="block text-xs text-[#4B2E05]/45">{seatsLeft(workshop)} libre(s)</span>
-                      </td>
-                      <td className="px-4 py-4 text-sm text-[#4B2E05]/70">{Number(workshop.price).toFixed(3)} TND</td>
-                      <td className="px-4 py-4">
-                        <span
-                          className={`inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-full ${
-                            workshop.status === 'published'
-                              ? 'bg-[#357A32]/10 text-[#357A32]'
-                              : workshop.status === 'cancelled'
-                                ? 'bg-red-100 text-red-700'
-                                : 'bg-[#4B2E05]/10 text-[#4B2E05]/70'
-                          }`}
-                        >
-                          {workshop.status === 'published' ? 'Publié' : workshop.status === 'cancelled' ? 'Annulé' : 'Brouillon'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4">
-                        <div className="flex flex-wrap justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateWorkshop({
-                                id: workshop.id,
-                                patch: { status: workshop.status === 'published' ? 'draft' : 'published' },
-                              })
-                            }
-                            className="text-xs font-semibold px-3 py-2 rounded-lg border border-[#4B2E05]/20 hover:border-[#357A32] text-[#4B2E05] transition-colors"
-                          >
-                            {workshop.status === 'published' ? 'Dépublier' : 'Publier'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEdit(workshop)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg border border-[#4B2E05]/20 hover:border-[#357A32] text-[#4B2E05] transition-colors"
-                          >
-                            <Pencil className="h-3.5 w-3.5" /> Modifier
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => remove(workshop)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 transition-colors"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" /> Supprimer
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+            <>
+              <div className="space-y-3 lg:hidden">
+                {visibleWorkshops.map((workshop) => (
+                  <div key={workshop.id} className={`${SURFACE} p-4`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-black text-gray-900">{workshop.title}</p>
+                        <p className="text-xs text-gray-400">{formatWorkshopDate(workshop.startsAt) || '—'}</p>
+                      </div>
+                      <AdminBadge tone={WORKSHOP_STATUS[workshop.status]?.tone || 'neutral'} dot>
+                        {WORKSHOP_STATUS[workshop.status]?.label || workshop.status}
+                      </AdminBadge>
+                    </div>
+                    <p className="mt-2 text-xs text-gray-500">
+                      {workshop.seatsTaken}/{workshop.capacity} places · {seatsLeft(workshop)} libre(s) ·{' '}
+                      {money(workshop.price)}
+                    </p>
+                    <div className="mt-3 flex justify-end border-t border-gray-50 pt-3">{workshopActions(workshop)}</div>
+                  </div>
+                ))}
+              </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-3">
-            <h2 className="font-seasons text-xl text-[#4B2E05]">
-              Réservations
-              {pendingCount > 0 && (
-                <span className="ml-3 text-xs font-semibold px-2.5 py-1 rounded-full bg-[#4B2E05] text-white">
-                  {pendingCount} en attente
-                </span>
-              )}
-            </h2>
-            <select
+              <div className="hidden lg:block">
+                <AdminTable aria-label="Ateliers programmés">
+                  <AdminThead>
+                    <tr>
+                      <AdminTh>Atelier</AdminTh>
+                      <AdminTh>Date</AdminTh>
+                      <AdminTh>Places</AdminTh>
+                      <AdminTh>Prix</AdminTh>
+                      <AdminTh>Statut</AdminTh>
+                      <AdminTh align="right">Actions</AdminTh>
+                    </tr>
+                  </AdminThead>
+                  <tbody>
+                    {visibleWorkshops.map((workshop) => (
+                      <tr key={workshop.id} className={ADMIN_ROW}>
+                        <AdminTd>
+                          <p className="font-bold text-gray-900">{workshop.title}</p>
+                          <p className="text-xs text-gray-400">/ateliers/{workshop.slug}</p>
+                        </AdminTd>
+                        <AdminTd className="text-gray-500">{formatWorkshopDate(workshop.startsAt) || '—'}</AdminTd>
+                        <AdminTd>
+                          <span className="font-semibold text-gray-900">
+                            {workshop.seatsTaken}/{workshop.capacity}
+                          </span>
+                          <span className="block text-xs text-gray-400">{seatsLeft(workshop)} libre(s)</span>
+                        </AdminTd>
+                        <AdminTd className="font-semibold text-gray-900">{money(workshop.price)}</AdminTd>
+                        <AdminTd>
+                          <AdminBadge tone={WORKSHOP_STATUS[workshop.status]?.tone || 'neutral'} dot>
+                            {WORKSHOP_STATUS[workshop.status]?.label || workshop.status}
+                          </AdminBadge>
+                        </AdminTd>
+                        <AdminTd align="right">{workshopActions(workshop)}</AdminTd>
+                      </tr>
+                    ))}
+                  </tbody>
+                </AdminTable>
+              </div>
+            </>
+          )}
+        </section>
+
+        {/* Réservations */}
+        <section>
+          <AdminSectionTitle
+            title="Réservations"
+            description={
+              pendingCount > 0
+                ? `${pendingCount} demande(s) en attente de confirmation.`
+                : 'Demandes reçues, toutes traitées.'
+            }
+            actions={pendingCount > 0 ? <AdminBadge tone="warning">{pendingCount} en attente</AdminBadge> : undefined}
+          />
+
+          <AdminToolbar className="mb-4">
+            <AdminSearch
+              value={search}
+              onChange={setSearch}
+              placeholder="Nom, e-mail, atelier…"
+              icon={<Search className="h-4 w-4" aria-hidden="true" />}
+              label="Rechercher une réservation"
+            />
+            <AdminSelect
+              label="Filtrer par atelier"
+              value={workshopFilter}
+              onChange={(event) => setWorkshopFilter(event.target.value)}
+            >
+              <option value="all">Tous les ateliers</option>
+              {visibleWorkshops.map((workshop) => (
+                <option key={workshop.id} value={workshop.id}>
+                  {workshop.title}
+                </option>
+              ))}
+            </AdminSelect>
+            <AdminSelect
+              label="Filtrer par statut"
               value={bookingFilter}
               onChange={(event) => setBookingFilter(event.target.value as typeof bookingFilter)}
-              className="px-3 py-2 rounded-xl border border-[#4B2E05]/20 bg-white text-sm text-[#4B2E05]"
             >
-              <option value="all">Toutes</option>
+              <option value="all">Tous les statuts</option>
               <option value="pending">En attente</option>
               <option value="confirmed">Confirmées</option>
               <option value="cancelled">Annulées</option>
-            </select>
-          </div>
+            </AdminSelect>
+          </AdminToolbar>
 
           {filteredBookings.length === 0 ? (
-            <div className="bg-white border border-[#4B2E05]/10 rounded-2xl p-10 text-center">
-              <p className="font-seasons text-[#4B2E05]">Aucune réservation pour le moment.</p>
-            </div>
+            <AdminCard flush>
+              <AdminEmpty
+                title="Aucune réservation"
+                description={
+                  bookings.length === 0
+                    ? 'Les demandes déposées depuis /ateliers apparaîtront ici.'
+                    : 'Aucune réservation ne correspond à ces filtres.'
+                }
+              />
+            </AdminCard>
           ) : (
-            <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="bg-[#F5F2EA] text-[#4B2E05]/70 text-xs uppercase tracking-wider">
-                  <tr>
-                    <th className="px-4 py-3">Demandeur</th>
-                    <th className="px-4 py-3">Atelier</th>
-                    <th className="px-4 py-3">Places</th>
-                    <th className="px-4 py-3">Statut</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#4B2E05]/10">
-                  {filteredBookings.map((booking) => (
-                    <tr key={booking.id} className="align-top">
-                      <td className="px-4 py-4">
-                        <p className="font-seasons text-[#4B2E05]">{booking.name}</p>
-                        <a href={`mailto:${booking.email}`} className="text-xs text-[#357A32] hover:underline">
-                          {booking.email}
-                        </a>
-                        {booking.phone && <p className="text-xs text-[#4B2E05]/50">{booking.phone}</p>}
-                        {booking.message && (
-                          <p className="text-xs text-[#4B2E05]/60 mt-1 max-w-xs">{booking.message}</p>
-                        )}
-                      </td>
-                      <td className="px-4 py-4 text-sm text-[#4B2E05]/70">
-                        {booking.workshop?.title || '—'}
-                        <span className="block text-xs text-[#4B2E05]/45">
-                          {formatWorkshopDate(booking.workshop?.startsAt) || ''}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4 text-sm text-[#4B2E05]/70">{booking.seats}</td>
-                      <td className="px-4 py-4">
-                        <span
-                          className={`inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-full ${
-                            booking.status === 'confirmed'
-                              ? 'bg-[#357A32]/10 text-[#357A32]'
-                              : booking.status === 'cancelled'
-                                ? 'bg-red-100 text-red-700'
-                                : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {booking.status === 'confirmed' ? 'Confirmée' : booking.status === 'cancelled' ? 'Annulée' : 'En attente'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4">
-                        <div className="flex flex-wrap justify-end gap-2">
-                          {booking.status !== 'confirmed' && (
-                            <button
-                              type="button"
-                              onClick={() => changeBooking(booking, 'confirmed')}
-                              className="text-xs font-semibold px-3 py-2 rounded-lg bg-[#357A32] text-white hover:bg-[#4B2E05] transition-colors"
-                            >
-                              Confirmer
-                            </button>
-                          )}
-                          {booking.status !== 'cancelled' && (
-                            <button
-                              type="button"
-                              onClick={() => changeBooking(booking, 'cancelled')}
-                              className="text-xs font-semibold px-3 py-2 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 transition-colors"
-                            >
-                              Annuler
-                            </button>
-                          )}
-                          {booking.status === 'cancelled' && (
-                            <button
-                              type="button"
-                              onClick={() => changeBooking(booking, 'pending')}
-                              className="text-xs font-semibold px-3 py-2 rounded-lg border border-[#4B2E05]/20 text-[#4B2E05] hover:border-[#357A32] transition-colors"
-                            >
-                              Remettre en attente
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+            <>
+              <div className="space-y-3 lg:hidden">
+                {filteredBookings.map((booking) => (
+                  <div key={booking.id} className={`${SURFACE} p-4`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-black text-gray-900">{booking.name}</p>
+                        <p className="truncate text-xs text-gray-400">{booking.email}</p>
+                      </div>
+                      <AdminBadge tone={BOOKING_STATUS[booking.status]?.tone || 'neutral'} dot>
+                        {BOOKING_STATUS[booking.status]?.label || booking.status}
+                      </AdminBadge>
+                    </div>
+                    <p className="mt-2 text-xs text-gray-500">
+                      {booking.workshop?.title || '—'} · {booking.seats} place(s)
+                    </p>
+                    {booking.message && <p className="mt-1 text-xs text-gray-400">{booking.message}</p>}
+                    <div className="mt-3 flex justify-end border-t border-gray-50 pt-3">{bookingActions(booking)}</div>
+                  </div>
+                ))}
+              </div>
 
-          <p className="text-xs text-[#4B2E05]/50 mt-8">
-            Rubrique publique :{' '}
-            <Link to="/ateliers" className="text-[#357A32] underline">
-              /ateliers
-            </Link>
-            . L’atelier éditorial « Carnets de terroir » (/atelier-producteurs) reste une démonstration locale et ne
-            dépend pas de cette page.
-          </p>
-        </div>
+              <div className="hidden lg:block">
+                <AdminTable aria-label="Réservations d’ateliers">
+                  <AdminThead>
+                    <tr>
+                      <AdminTh>Demandeur</AdminTh>
+                      <AdminTh>Atelier</AdminTh>
+                      <AdminTh>Places</AdminTh>
+                      <AdminTh>Statut</AdminTh>
+                      <AdminTh align="right">Actions</AdminTh>
+                    </tr>
+                  </AdminThead>
+                  <tbody>
+                    {filteredBookings.map((booking) => (
+                      <tr key={booking.id} className={ADMIN_ROW}>
+                        <AdminTd>
+                          <p className="font-bold text-gray-900">{booking.name}</p>
+                          <a href={`mailto:${booking.email}`} className="text-xs text-gray-500 hover:underline">
+                            {booking.email}
+                          </a>
+                          {booking.phone && <p className="text-xs text-gray-400">{booking.phone}</p>}
+                          {booking.message && <p className="mt-1 max-w-xs text-xs text-gray-400">{booking.message}</p>}
+                        </AdminTd>
+                        <AdminTd>
+                          <p className="text-gray-700">{booking.workshop?.title || '—'}</p>
+                          <p className="text-xs text-gray-400">{formatWorkshopDate(booking.workshop?.startsAt) || ''}</p>
+                        </AdminTd>
+                        <AdminTd className="font-semibold text-gray-900">{booking.seats}</AdminTd>
+                        <AdminTd>
+                          <AdminBadge tone={BOOKING_STATUS[booking.status]?.tone || 'neutral'} dot>
+                            {BOOKING_STATUS[booking.status]?.label || booking.status}
+                          </AdminBadge>
+                        </AdminTd>
+                        <AdminTd align="right">{bookingActions(booking)}</AdminTd>
+                      </tr>
+                    ))}
+                  </tbody>
+                </AdminTable>
+              </div>
+            </>
+          )}
+        </section>
+
+        <p className="flex flex-wrap items-center gap-2 text-xs text-gray-400">
+          <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+          Rubrique publique :{' '}
+          <Link to="/ateliers" className="font-semibold text-gray-600 underline">
+            /ateliers
+          </Link>
+          . L’atelier éditorial « Carnets de terroir » (/atelier-producteurs) reste une démonstration locale et ne dépend
+          pas de cette page.
+        </p>
       </div>
 
-      {(isNew || editing) && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center overflow-y-auto p-4">
-          <form onSubmit={submit} className="bg-white rounded-2xl w-full max-w-3xl my-8 p-6 sm:p-8 shadow-2xl">
-            <div className="flex items-start justify-between mb-6">
-              <h2 className="font-seasons text-2xl text-[#4B2E05]">
-                {isNew ? 'Nouvel atelier' : 'Modifier l’atelier'}
-              </h2>
-              <button type="button" onClick={closePanel} aria-label="Fermer" className="text-[#4B2E05]/50 hover:text-[#4B2E05]">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      {/* Formulaire atelier */}
+      <AdminModal
+        open={isNew || Boolean(editing)}
+        onClose={closePanel}
+        title={isNew ? 'Nouvel atelier' : 'Modifier l’atelier'}
+        description="Aucun paiement en ligne : la réservation est une demande confirmée à la main."
+        size="xl"
+        footer={
+          <>
+            <AdminButton variant="secondary" onClick={closePanel}>
+              Annuler
+            </AdminButton>
+            <AdminButton type="submit" form="admin-workshop-form" disabled={busy}>
+              {busy ? 'Enregistrement…' : 'Enregistrer'}
+            </AdminButton>
+          </>
+        }
+      >
+        <form id="admin-workshop-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+          <AdminField label="Titre" required className="sm:col-span-2">
+            <input
+              required
+              minLength={3}
+              value={form.title}
+              onChange={(event) => setForm({ ...form, title: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Date et heure" required>
+            <input
+              required
+              type="datetime-local"
+              value={form.startsAt}
+              onChange={(event) => setForm({ ...form, startsAt: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Lieu" required>
+            <input
+              required
+              value={form.location}
+              onChange={(event) => setForm({ ...form, location: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Capacité (places)" required>
+            <input
+              required
+              type="number"
+              min={1}
+              max={500}
+              value={form.capacity}
+              onChange={(event) => setForm({ ...form, capacity: Number(event.target.value) })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Durée (minutes)" required>
+            <input
+              required
+              type="number"
+              min={15}
+              max={1440}
+              value={form.durationMinutes}
+              onChange={(event) => setForm({ ...form, durationMinutes: Number(event.target.value) })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Prix par personne (TND)" hint="0 = gratuit. Aucun paiement en ligne.">
+            <input
+              type="number"
+              min={0}
+              step="0.001"
+              value={form.price}
+              onChange={(event) => setForm({ ...form, price: Number(event.target.value) })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Statut">
+            <select
+              value={form.status || 'draft'}
+              onChange={(event) => setForm({ ...form, status: event.target.value as WorkshopPayload['status'] })}
+              className={INPUT}
+            >
+              <option value="draft">Brouillon (non visible)</option>
+              <option value="published">Publié</option>
+              <option value="cancelled">Annulé</option>
+            </select>
+          </AdminField>
+          <AdminField label="Producteur associé (facultatif)" className="sm:col-span-2">
+            <select
+              value={form.producerId || ''}
+              onChange={(event) => setForm({ ...form, producerId: event.target.value || null })}
+              className={INPUT}
+            >
+              <option value="">Aucun</option>
+              {producers.map((producer) => (
+                <option key={producer.id} value={producer.id}>
+                  {producer.name} — {producer.locality}
+                </option>
+              ))}
+            </select>
+          </AdminField>
+          <AdminField label="Résumé (carte publique)" className="sm:col-span-2">
+            <textarea
+              rows={2}
+              value={form.summary || ''}
+              onChange={(event) => setForm({ ...form, summary: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Déroulé complet" className="sm:col-span-2">
+            <textarea
+              rows={4}
+              value={form.description || ''}
+              onChange={(event) => setForm({ ...form, description: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Photo" hint="URL ou /images/…">
+            <input
+              value={form.photoUrl || ''}
+              onChange={(event) => setForm({ ...form, photoUrl: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Texte alternatif de la photo">
+            <input
+              value={form.photoAlt || ''}
+              onChange={(event) => setForm({ ...form, photoAlt: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Identifiant d’URL (slug)" hint="Généré depuis le titre si laissé vide" className="sm:col-span-2">
+            <input
+              value={form.slug || ''}
+              onChange={(event) => setForm({ ...form, slug: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+        </form>
+      </AdminModal>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block sm:col-span-2">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Titre *</span>
-                <input
-                  required
-                  minLength={3}
-                  value={form.title}
-                  onChange={(event) => setForm({ ...form, title: event.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Date et heure *</span>
-                <input
-                  required
-                  type="datetime-local"
-                  value={form.startsAt}
-                  onChange={(event) => setForm({ ...form, startsAt: event.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Lieu *</span>
-                <input
-                  required
-                  value={form.location}
-                  onChange={(event) => setForm({ ...form, location: event.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Capacité (places) *</span>
-                <input
-                  required
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={form.capacity}
-                  onChange={(event) => setForm({ ...form, capacity: Number(event.target.value) })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Durée (minutes) *</span>
-                <input
-                  required
-                  type="number"
-                  min={15}
-                  max={1440}
-                  value={form.durationMinutes}
-                  onChange={(event) => setForm({ ...form, durationMinutes: Number(event.target.value) })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Prix par personne (TND)</span>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.001"
-                  value={form.price}
-                  onChange={(event) => setForm({ ...form, price: Number(event.target.value) })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                />
-                <span className="text-xs text-[#4B2E05]/50">0 = gratuit. Aucun paiement en ligne.</span>
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Statut</span>
-                <select
-                  value={form.status || 'draft'}
-                  onChange={(event) => setForm({ ...form, status: event.target.value as WorkshopPayload['status'] })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                >
-                  <option value="draft">Brouillon (non visible)</option>
-                  <option value="published">Publié</option>
-                  <option value="cancelled">Annulé</option>
-                </select>
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Producteur associé (facultatif)</span>
-                <select
-                  value={form.producerId || ''}
-                  onChange={(event) => setForm({ ...form, producerId: event.target.value || null })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                >
-                  <option value="">Aucun</option>
-                  {producers.map((producer) => (
-                    <option key={producer.id} value={producer.id}>
-                      {producer.name} — {producer.locality}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Résumé (carte publique)</span>
-                <textarea
-                  rows={2}
-                  value={form.summary || ''}
-                  onChange={(event) => setForm({ ...form, summary: event.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                />
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Déroulé complet</span>
-                <textarea
-                  rows={4}
-                  value={form.description || ''}
-                  onChange={(event) => setForm({ ...form, description: event.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Photo (URL ou /images/…)</span>
-                <input
-                  value={form.photoUrl || ''}
-                  onChange={(event) => setForm({ ...form, photoUrl: event.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Texte alternatif de la photo</span>
-                <input
-                  value={form.photoAlt || ''}
-                  onChange={(event) => setForm({ ...form, photoAlt: event.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                />
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Identifiant d’URL (slug)</span>
-                <input
-                  value={form.slug || ''}
-                  onChange={(event) => setForm({ ...form, slug: event.target.value })}
-                  placeholder="Généré depuis le titre si laissé vide"
-                  className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                />
-              </label>
-            </div>
-
-            <div className="flex flex-wrap justify-end gap-3 mt-8">
-              <button
-                type="button"
-                onClick={closePanel}
-                className="px-5 py-3 rounded-xl border border-[#4B2E05]/20 text-[#4B2E05] font-seasons hover:border-[#357A32] transition-colors"
-              >
-                Annuler
-              </button>
-              <button
-                type="submit"
-                disabled={busy}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#357A32] hover:bg-[#4B2E05] disabled:opacity-60 text-white font-seasons transition-colors"
-              >
-                {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                Enregistrer
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      {/* Confirmation de suppression */}
+      <AdminModal
+        open={Boolean(toDelete)}
+        onClose={() => setToDelete(null)}
+        size="md"
+        title="Supprimer cet atelier ?"
+        footer={
+          <>
+            <AdminButton variant="secondary" onClick={() => setToDelete(null)}>
+              Annuler
+            </AdminButton>
+            <AdminButton variant="danger" onClick={remove} disabled={deleting}>
+              {deleting ? 'Suppression…' : 'Supprimer définitivement'}
+            </AdminButton>
+          </>
+        }
+      >
+        <p className="text-sm text-gray-600">
+          « <strong>{toDelete?.title}</strong> » sera supprimé et les réservations liées seront perdues. Pour le retirer
+          temporairement du site, préférez « Dépublier ».
+        </p>
+      </AdminModal>
     </AdminShell>
   );
 };

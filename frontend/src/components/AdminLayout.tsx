@@ -45,18 +45,39 @@ const AdminLayout: React.FC = () => {
     }
   };
 
-  const SidebarContent = () => (
-    <div className="flex flex-col h-full bg-[#111827] text-gray-300 w-full">
+  const SidebarContent = ({ mobile = false }: { mobile?: boolean }) => (
+    <div
+      className={`flex h-full w-full flex-col ${
+        mobile ? 'bg-white text-gray-700' : 'bg-gray-950 text-gray-300'
+      }`}
+    >
       {/* Brand Section */}
-      <div className="px-8 py-8 flex items-center justify-between border-b border-gray-800/50">
+      <div
+        className={`flex items-center justify-between border-b px-6 py-6 sm:px-8 ${
+          mobile ? 'border-gray-100' : 'border-gray-800/50'
+        }`}
+      >
         <Link to="/admin" className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-green-500 rounded-xl flex items-center justify-center font-black text-white text-xl shadow-lg shadow-green-500/20">
+          <div
+            className={`flex h-10 w-10 items-center justify-center rounded-xl text-xl font-black ${
+              mobile ? 'bg-gray-900 text-white' : 'bg-white text-gray-900'
+            }`}
+          >
             R
           </div>
-          <span className="text-xl font-black text-white tracking-tight">ROOT<span className="text-green-500 text-xs italic">ADMIN</span></span>
+          <span className={`text-xl font-black tracking-tight ${mobile ? 'text-gray-900' : 'text-white'}`}>
+            ROOT<span className="text-xs italic tracking-[0.2em] text-gray-400">ADMIN</span>
+          </span>
         </Link>
-        <button className="lg:hidden p-2 text-gray-400 hover:text-white" onClick={() => setSidebarOpen(false)}>
-          <X className="w-6 h-6" />
+        <button
+          type="button"
+          aria-label="Fermer le menu"
+          className={`rounded-xl p-2 transition-colors lg:hidden ${
+            mobile ? 'text-gray-500 hover:bg-gray-100 hover:text-gray-900' : 'text-gray-400 hover:text-white'
+          }`}
+          onClick={() => setSidebarOpen(false)}
+        >
+          <X className="h-6 w-6" aria-hidden="true" />
         </button>
       </div>
 
@@ -71,12 +92,18 @@ const AdminLayout: React.FC = () => {
               key={item.name}
               to={item.href}
               onClick={() => setSidebarOpen(false)}
-              className={`group flex items-center px-4 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${isActive
-                ? 'bg-green-600/10 text-green-400 border-l-4 border-green-500'
-                : 'hover:bg-gray-800/50 hover:text-white'
-                }`}
+              aria-current={isActive ? 'page' : undefined}
+              className={`group flex items-center rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-200 ${
+                isActive
+                  ? mobile
+                    ? 'bg-gray-100 text-gray-900'
+                    : 'bg-white text-gray-900 shadow-sm'
+                  : mobile
+                    ? 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                    : 'text-gray-400 hover:bg-white/5 hover:text-white'
+              }`}
             >
-              <item.icon className={`mr-4 h-5 w-5 ${isActive ? 'text-green-400' : 'text-gray-500 group-hover:text-gray-300'}`} />
+              <item.icon className={`mr-4 h-5 w-5 ${isActive ? 'text-gray-900' : 'text-gray-500 group-hover:text-gray-300'}`} />
               {item.name}
               {isActive && <ChevronRight className="ml-auto w-4 h-4 opacity-50" />}
             </Link>
@@ -87,31 +114,43 @@ const AdminLayout: React.FC = () => {
           <p className="px-4 text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-4">Administration</p>
           <Link
             to="/"
-            className="group flex items-center px-4 py-3 text-sm font-semibold rounded-xl text-gray-400 hover:bg-gray-800/50 hover:text-white transition-all mt-2"
+            className="group flex items-center px-4 py-3 text-sm font-semibold rounded-xl text-gray-400 hover:bg-white/5 hover:text-white transition-all mt-2"
           >
-            <Home className="mr-4 h-5 w-5 opacity-50" />
+            <Home className={`mr-4 h-5 w-5 opacity-50`} />
             Retour au site
           </Link>
         </div>
       </nav>
 
-      {/* Footer Profile */}
-      <div className="p-4 border-t border-gray-800/50">
-        <div className="bg-gray-800/30 rounded-2xl p-4 border border-gray-700/30">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-green-500 to-emerald-600 flex items-center justify-center text-white text-xs font-bold shadow-lg shadow-green-500/10">
-              {authState.user?.firstName?.charAt(0)}{authState.user?.lastName?.charAt(0)}
+      {/* Pied du menu : identité et déconnexion */}
+      <div className={mobile ? 'border-t border-gray-100 p-4' : 'border-t border-gray-800/50 p-4'}>
+        <div className={mobile ? 'rounded-2xl border border-gray-100 bg-gray-50 p-4' : 'rounded-2xl border border-gray-700/30 bg-gray-800/30 p-4'}>
+          <div className="mb-4 flex items-center gap-3">
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-xl text-xs font-black ${
+                mobile ? 'bg-gray-900 text-white' : 'bg-white text-gray-900'
+              }`}
+            >
+              {authState.user?.firstName?.charAt(0)}
+              {authState.user?.lastName?.charAt(0)}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-white truncate">{authState.user?.firstName}</p>
-              <p className="text-[10px] text-green-500 font-bold uppercase tracking-widest">Premium Admin</p>
+              <p className={`truncate text-sm font-bold ${mobile ? 'text-gray-900' : 'text-white'}`}>
+                {authState.user?.firstName}
+              </p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Administrateur</p>
             </div>
           </div>
-          <button 
+          <button
+            type="button"
             onClick={handleLogout}
-            className="w-full flex items-center justify-center py-2.5 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded-xl text-xs font-bold transition-all gap-2"
+            className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-all ${
+              mobile
+                ? 'border border-gray-200 bg-white text-gray-700 hover:bg-rose-50 hover:text-rose-700'
+                : 'bg-white/5 text-gray-300 hover:bg-rose-500 hover:text-white'
+            }`}
           >
-            <LogOut className="w-4 h-4" /> DÉCONNEXION
+            <LogOut className="h-4 w-4" aria-hidden="true" /> DÉCONNEXION
           </button>
         </div>
       </div>
@@ -119,7 +158,7 @@ const AdminLayout: React.FC = () => {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F9FAFB]">
+    <div className="flex min-h-screen bg-gray-50">
       {/* desktop sidebar */}
       <aside className="hidden lg:flex lg:w-72 lg:flex-shrink-0 sticky top-0 h-screen">
         <SidebarContent />
@@ -139,23 +178,42 @@ const AdminLayout: React.FC = () => {
             </button>
             <div className="relative max-w-md w-full hidden sm:block">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input 
-                type="text" 
-                placeholder="Rechercher une commande, un client..."
+              <input
+                type="search"
+                placeholder="Rechercher une commande, un client…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-11 pr-4 py-2.5 bg-gray-100/50 border-transparent focus:bg-white focus:border-green-500 focus:ring-4 focus:ring-green-500/10 rounded-xl text-sm transition-all"
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' || !searchQuery.trim()) return;
+                  // L'en-tête est commun à tous les écrans : on ouvre la liste
+                  // concernée avec le terme déjà saisi.
+                  const target = ['/admin/orders', '/admin/customers', '/admin/products'].find((path) =>
+                    location.pathname.startsWith(path),
+                  );
+                  const base = target ?? '/admin/orders';
+                  navigate(`${base}?q=${encodeURIComponent(searchQuery.trim())}`);
+                }}
+                aria-label="Recherche globale"
+                className="w-full pl-11 pr-4 py-2.5 bg-gray-50 border border-transparent rounded-xl text-sm transition-all focus:border-gray-300 focus:bg-white focus:ring-4 focus:ring-gray-900/5 outline-none"
               />
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
-            <button className="p-2.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-xl transition-all relative">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 border-2 border-white rounded-full"></span>
+            <button
+              type="button"
+              aria-label="Notifications"
+              className="relative p-2.5 text-gray-400 hover:text-gray-900 hover:bg-gray-50 rounded-xl transition-all"
+            >
+              <Bell className="w-5 h-5" aria-hidden="true" />
+              <span className="absolute top-2 right-2 w-2 h-2 bg-gray-900 border-2 border-white rounded-full" />
             </button>
-            <button className="hidden sm:flex p-2.5 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-xl transition-all">
-              <HelpCircle className="w-5 h-5" />
+            <button
+              type="button"
+              aria-label="Aide"
+              className="hidden sm:flex p-2.5 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-xl transition-all"
+            >
+              <HelpCircle className="w-5 h-5" aria-hidden="true" />
             </button>
             <div className="h-10 w-[1px] bg-gray-100 mx-1 hidden sm:block"></div>
             <div className="flex items-center gap-3 pl-1">
@@ -178,10 +236,16 @@ const AdminLayout: React.FC = () => {
             className="max-w-7xl mx-auto"
           >
             {/* simple breadcrumb indicator */}
-            <div className="flex items-center text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-8 bg-white/50 w-fit px-3 py-1.5 rounded-full border border-gray-100">
-               Pages <span className="mx-2 text-gray-300">/</span> 
-               <span className="text-gray-900">{location.pathname.split('/').pop() || 'Dashboard'}</span>
-            </div>
+            <nav
+              aria-label="Fil d’Ariane"
+              className="mb-6 flex w-fit items-center rounded-full border border-gray-100 bg-white/50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 sm:mb-8"
+            >
+              Administration <span className="mx-2 text-gray-300">/</span>
+              <span className="text-gray-900">
+                {navigation.find((item) => item.href === location.pathname)?.name ||
+                  (location.pathname === '/admin' ? 'Tableau de bord' : 'Page')}
+              </span>
+            </nav>
             
             <Outlet />
           </motion.div>
@@ -207,7 +271,7 @@ const AdminLayout: React.FC = () => {
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
               className="absolute left-0 top-0 bottom-0 w-72 bg-white shadow-2xl"
             >
-              <SidebarContent />
+              <SidebarContent mobile />
             </motion.div>
           </div>
         )}

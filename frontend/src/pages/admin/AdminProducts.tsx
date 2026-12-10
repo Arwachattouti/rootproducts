@@ -1,6 +1,29 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { AdminShell } from '../../components/AdminLayout';
+import { AdminEmpty } from '../../components/admin/AdminState';
+import {
+  AdminBadge,
+  AdminButton,
+  AdminCard,
+  AdminField,
+  AdminModal,
+  AdminPageHeader,
+  AdminSearch,
+  AdminSelect,
+  AdminStatCard,
+  AdminStatGrid,
+  AdminTable,
+  AdminTd,
+  AdminTh,
+  AdminThead,
+  AdminToolbar,
+  ADMIN_ICON_BUTTON,
+  ADMIN_ROW,
+  INPUT,
+  SURFACE,
+  type BadgeTone,
+} from '../../components/admin/ui';
 import {
   useGetAdminProducersQuery,
   useGetProductsQuery,
@@ -14,12 +37,13 @@ import type { Product } from '../../types';
  *
  * La publication et la visibilité des produits démo sont décidées par l'API
  * (seuls les produits non démo sortent de `GET /api/products`). Cet écran
- * crée, modifie et supprime donc les vraies fiches : nom, prix, stock,
- * catégorie, images, description, poids, ingrédients et bienfaits.
+ * crée, modifie et supprime les vraies fiches : nom, prix, stock, catégorie,
+ * images, description, poids, ingrédients et bienfaits.
  *
  * Les champs envoyés correspondent exactement au schéma de validation du
  * backend (`validateProduct`) : une fiche incomplète est refusée des deux
- * côtés, avec le message d'erreur renvoyé par l'API.
+ * côtés, avec le message d'erreur renvoyé par l'API. La suppression passe par
+ * une modale de confirmation au lieu de `window.confirm`.
  */
 
 type ProductForm = {
@@ -70,6 +94,11 @@ const toForm = (product: Product): ProductForm => ({
   sku: product.sku || '',
 });
 
+const money = (value: unknown) => `${Number(value || 0).toFixed(3)} TND`;
+
+const stockTone = (stock: number, threshold = 10): BadgeTone =>
+  stock <= 0 ? 'danger' : stock < threshold ? 'warning' : 'success';
+
 const AdminProducts: React.FC = () => {
   const { data: products = [], isLoading, refetch } = useGetProductsQuery();
   const { data: producers = [] } = useGetAdminProducersQuery();
@@ -77,11 +106,15 @@ const AdminProducts: React.FC = () => {
   // Producteur choisi dans le formulaire ('' = aucun rattachement).
   const [producerId, setProducerId] = useState('');
   const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [editing, setEditing] = useState<string | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [form, setForm] = useState<ProductForm>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
+  // Confirmation de suppression dans une modale identique aux autres écrans.
+  const [toDelete, setToDelete] = useState<Product | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!feedback) return;
@@ -90,19 +123,21 @@ const AdminProducts: React.FC = () => {
   }, [feedback]);
 
   const categories = useMemo(
-    () => Array.from(new Set(products.map((product) => product.category).filter(Boolean))).sort(),
+    () => Array.from(new Set(products.map((product) => product.category).filter(Boolean))).sort() as string[],
     [products],
   );
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return products;
-    return products.filter((product) =>
-      [product.name, product.category, product.sku, product.origin]
+    return products.filter((product) => {
+      const matchesCategory = categoryFilter === 'all' || product.category === categoryFilter;
+      if (!matchesCategory) return false;
+      if (!term) return true;
+      return [product.name, product.category, product.sku, product.origin]
         .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(term)),
-    );
-  }, [products, search]);
+        .some((value) => String(value).toLowerCase().includes(term));
+    });
+  }, [products, search, categoryFilter]);
 
   const openNew = () => {
     setForm(EMPTY);
@@ -186,305 +221,371 @@ const AdminProducts: React.FC = () => {
     }
   };
 
-  const remove = async (product: Product) => {
-    if (!window.confirm(`Supprimer « ${product.name} » du catalogue ? Cette action est définitive.`)) return;
+  const remove = async () => {
+    if (!toDelete) return;
+    setDeleting(true);
     try {
-      const response = await fetch(`/api/products/${product._id}`, {
+      const response = await fetch(`/api/products/${toDelete._id}`, {
         method: 'DELETE',
         credentials: 'include',
         headers: await writeHeaders(),
       });
       if (!response.ok) throw new Error('Suppression impossible.');
       setFeedback({ type: 'ok', text: 'Produit supprimé.' });
+      setToDelete(null);
       refetch();
     } catch (error: any) {
       setFeedback({ type: 'error', text: error?.message || 'Suppression impossible.' });
+      setToDelete(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
-  const inputClass =
-    'w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05] focus:outline-none focus:ring-2 focus:ring-[#357A32]/40';
+  const lowStock = products.filter((product) => Number(product.countInStock) < 10).length;
+  const outOfStock = products.filter((product) => Number(product.countInStock) <= 0).length;
+  const catalogueValue = products.reduce(
+    (sum, product) => sum + Number(product.price || 0) * Number(product.countInStock || 0),
+    0,
+  );
 
   return (
     <AdminShell>
-      <div className="p-6 lg:p-10 bg-[#F5F2EA] min-h-screen">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-            <div>
-              <h1 className="font-seasons text-3xl text-[#4B2E05]">Catalogue</h1>
-              <p className="text-sm text-[#4B2E05]/60 mt-1">
-                Créer, modifier et retirer les fiches produits réelles. Les produits démo restent masqués.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={openNew}
-              className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-xl transition-colors"
-            >
-              <Plus className="h-4 w-4" /> Nouveau produit
-            </button>
-          </div>
+      <div className="space-y-6">
+        <AdminPageHeader
+          title="Catalogue"
+          description="Créer, modifier et retirer les fiches produits réelles. Les produits démo restent masqués."
+          actions={
+            <AdminButton onClick={openNew} icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+              Nouveau produit
+            </AdminButton>
+          }
+        />
 
-          {feedback && (
-            <div
-              role={feedback.type === 'error' ? 'alert' : 'status'}
-              className={`mb-6 flex items-start gap-3 rounded-xl border p-4 ${
-                feedback.type === 'error' ? 'bg-red-50 border-red-200' : 'bg-[#357A32]/10 border-[#357A32]/30'
-              }`}
-            >
-              {feedback.type === 'error' ? (
-                <AlertCircle className="h-5 w-5 text-red-600 mt-0.5" />
-              ) : (
-                <CheckCircle2 className="h-5 w-5 text-[#357A32] mt-0.5" />
-              )}
-              <p className="font-seasons text-[#4B2E05]">{feedback.text}</p>
-            </div>
-          )}
-
-          <div className="max-w-md mb-6">
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Rechercher un produit…"
-              className={inputClass}
-            />
-          </div>
-
-          <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-hidden">
-            {isLoading ? (
-              <div className="flex items-center gap-3 p-8 text-[#4B2E05]/70" role="status">
-                <Loader2 className="h-5 w-5 animate-spin" /> Chargement du catalogue…
-              </div>
-            ) : filtered.length === 0 ? (
-              <p className="p-10 text-center font-seasons text-[#4B2E05]">
-                {products.length === 0 ? 'Aucun produit dans le catalogue.' : 'Aucun produit ne correspond.'}
-              </p>
+        {feedback && (
+          <div
+            role={feedback.type === 'error' ? 'alert' : 'status'}
+            className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
+              feedback.type === 'error'
+                ? 'border-rose-200 bg-rose-50 text-rose-800'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+            }`}
+          >
+            {feedback.type === 'error' ? (
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead className="bg-[#F5F2EA] text-[#4B2E05]/70 text-xs uppercase tracking-wider">
-                    <tr>
-                      <th className="px-4 py-3">Produit</th>
-                      <th className="px-4 py-3">Catégorie</th>
-                      <th className="px-4 py-3">Prix</th>
-                      <th className="px-4 py-3">Stock</th>
-                      <th className="px-4 py-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#4B2E05]/10">
-                    {filtered.map((product) => (
-                      <tr key={product._id}>
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-3">
-                            {product.images?.[0] && (
-                              <img
-                                src={product.images[0]}
-                                alt=""
-                                className="h-10 w-10 rounded-lg object-cover border border-[#4B2E05]/10"
-                              />
-                            )}
-                            <div>
-                              <p className="font-seasons text-[#4B2E05]">{product.name}</p>
-                              <p className="text-xs text-[#4B2E05]/45">{product.sku || '—'}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 text-sm text-[#4B2E05]/70">{product.category}</td>
-                        <td className="px-4 py-4 text-sm font-semibold text-[#357A32]">
-                          {Number(product.price).toFixed(3)} TND
-                        </td>
-                        <td className="px-4 py-4">
-                          <span
-                            className={`inline-flex text-xs font-semibold px-2.5 py-1 rounded-full ${
-                              Number(product.countInStock) < 10
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-[#357A32]/10 text-[#357A32]'
-                            }`}
-                          >
-                            {product.countInStock} unité(s)
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
-                          <div className="flex flex-wrap justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() => openEdit(product)}
-                              className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg border border-[#4B2E05]/20 hover:border-[#357A32] text-[#4B2E05] transition-colors"
-                            >
-                              <Pencil className="h-3.5 w-3.5" /> Modifier
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => remove(product)}
-                              className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 transition-colors"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" /> Supprimer
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             )}
+            <p className="flex-1 font-medium">{feedback.text}</p>
           </div>
+        )}
 
-          <p className="text-xs text-[#4B2E05]/50 mt-6">
-            Les produits démo (masqués côté public) n'apparaissent pas ici : cet écran pilote le catalogue réellement
-            vendu.
-          </p>
-        </div>
+        <AdminStatGrid>
+          <AdminStatCard label="Produits réels" value={products.length} hint="Hors produits démo" />
+          <AdminStatCard
+            label="Stock faible"
+            value={lowStock}
+            hint="Moins de 10 unités"
+            tone={lowStock > 0 ? 'warning' : 'neutral'}
+          />
+          <AdminStatCard
+            label="En rupture"
+            value={outOfStock}
+            hint={outOfStock > 0 ? 'À réapprovisionner' : 'Aucune rupture'}
+            tone={outOfStock > 0 ? 'danger' : 'neutral'}
+          />
+          <AdminStatCard label="Valeur du stock" value={money(catalogueValue)} hint="Prix × quantités" />
+        </AdminStatGrid>
+
+        <AdminToolbar>
+          <AdminSearch
+            value={search}
+            onChange={setSearch}
+            placeholder="Rechercher un produit…"
+            icon={<Search className="h-4 w-4" aria-hidden="true" />}
+            label="Rechercher un produit"
+          />
+          <AdminSelect
+            label="Filtrer par catégorie"
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+          >
+            <option value="all">Toutes les catégories</option>
+            {categories.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </AdminSelect>
+        </AdminToolbar>
+
+        {isLoading ? (
+          <AdminCard flush>
+            <p className="p-10 text-center text-sm text-gray-500" role="status">
+              Chargement du catalogue…
+            </p>
+          </AdminCard>
+        ) : filtered.length === 0 ? (
+          <AdminCard flush>
+            <AdminEmpty
+              title={products.length === 0 ? 'Aucun produit dans le catalogue' : 'Aucun produit ne correspond'}
+              description={
+                products.length === 0
+                  ? 'Créez la première fiche produit pour la rendre visible en boutique.'
+                  : 'Effacez la recherche ou changez de catégorie.'
+              }
+              action={
+                <AdminButton onClick={openNew} icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+                  Nouveau produit
+                </AdminButton>
+              }
+            />
+          </AdminCard>
+        ) : (
+          <>
+            <div className="space-y-3 lg:hidden">
+              {filtered.map((product) => (
+                <div key={product._id} className={`${SURFACE} p-4`}>
+                  <div className="flex items-start gap-3">
+                    {product.images?.[0] && (
+                      <img src={product.images[0]} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-black text-gray-900">{product.name}</p>
+                      <p className="text-xs text-gray-400">
+                        {product.category || 'Sans catégorie'} · {product.sku || 'sans référence'}
+                      </p>
+                    </div>
+                    <AdminBadge tone={stockTone(Number(product.countInStock))}>{product.countInStock}</AdminBadge>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between">
+                    <span className="text-sm font-bold text-gray-900">{money(product.price)}</span>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => openEdit(product)} className={ADMIN_ICON_BUTTON} aria-label="Modifier">
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setToDelete(product)}
+                        className={`${ADMIN_ICON_BUTTON} hover:bg-rose-600`}
+                        aria-label="Supprimer"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden lg:block">
+              <AdminTable aria-label="Catalogue produits">
+                <AdminThead>
+                  <tr>
+                    <AdminTh>Produit</AdminTh>
+                    <AdminTh>Catégorie</AdminTh>
+                    <AdminTh>Prix</AdminTh>
+                    <AdminTh>Stock</AdminTh>
+                    <AdminTh align="right">Actions</AdminTh>
+                  </tr>
+                </AdminThead>
+                <tbody>
+                  {filtered.map((product) => (
+                    <tr key={product._id} className={ADMIN_ROW}>
+                      <AdminTd>
+                        <div className="flex items-center gap-3">
+                          {product.images?.[0] && (
+                            <img src={product.images[0]} alt="" className="h-10 w-10 rounded-xl object-cover" />
+                          )}
+                          <div>
+                            <p className="font-bold text-gray-900">{product.name}</p>
+                            <p className="text-xs text-gray-400">{product.sku || '—'}</p>
+                          </div>
+                        </div>
+                      </AdminTd>
+                      <AdminTd className="text-gray-500">{product.category || '—'}</AdminTd>
+                      <AdminTd className="font-semibold text-gray-900">{money(product.price)}</AdminTd>
+                      <AdminTd>
+                        <AdminBadge tone={stockTone(Number(product.countInStock))}>
+                          {product.countInStock} unité(s)
+                        </AdminBadge>
+                      </AdminTd>
+                      <AdminTd align="right">
+                        <div className="flex justify-end gap-2">
+                          <button type="button" onClick={() => openEdit(product)} className={ADMIN_ICON_BUTTON} aria-label="Modifier">
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setToDelete(product)}
+                            className={`${ADMIN_ICON_BUTTON} hover:bg-rose-600`}
+                            aria-label="Supprimer"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </AdminTd>
+                    </tr>
+                  ))}
+                </tbody>
+              </AdminTable>
+            </div>
+          </>
+        )}
+
+        <p className="text-xs text-gray-400">
+          Les produits démo (masqués côté public) n’apparaissent pas ici : cet écran pilote le catalogue réellement vendu.
+        </p>
       </div>
 
-      {(isNew || editing) && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center overflow-y-auto p-4">
-          <form onSubmit={submit} className="bg-white rounded-2xl w-full max-w-3xl my-8 p-6 sm:p-8 shadow-2xl">
-            <div className="flex items-start justify-between mb-6">
-              <h2 className="font-seasons text-2xl text-[#4B2E05]">
-                {isNew ? 'Nouveau produit' : 'Modifier le produit'}
-              </h2>
-              <button type="button" onClick={closePanel} aria-label="Fermer" className="text-[#4B2E05]/50 hover:text-[#4B2E05]">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      {/* Formulaire produit dans la modale commune */}
+      <AdminModal
+        open={isNew || Boolean(editing)}
+        onClose={closePanel}
+        title={isNew ? 'Nouveau produit' : 'Modifier le produit'}
+        description="Les champs marqués * sont exigés par l’API avant publication."
+        size="xl"
+        footer={
+          <>
+            <AdminButton variant="secondary" onClick={closePanel}>
+              Annuler
+            </AdminButton>
+            <AdminButton type="submit" form="admin-product-form" disabled={saving}>
+              {saving ? 'Enregistrement…' : 'Enregistrer'}
+            </AdminButton>
+          </>
+        }
+      >
+        <form id="admin-product-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+          <AdminField label="Nom" required hint="3 caractères minimum" className="sm:col-span-2">
+            <input
+              required
+              minLength={3}
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Prix (TND)" required>
+            <input
+              required
+              type="number"
+              min="0.001"
+              step="0.001"
+              value={form.price}
+              onChange={(event) => setForm({ ...form, price: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Stock (unités)">
+            <input
+              type="number"
+              min="0"
+              value={form.countInStock}
+              onChange={(event) => setForm({ ...form, countInStock: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Catégorie" required>
+            <input
+              required
+              list="admin-product-categories"
+              value={form.category}
+              onChange={(event) => setForm({ ...form, category: event.target.value })}
+              className={INPUT}
+            />
+            <datalist id="admin-product-categories">
+              {categories.map((category) => (
+                <option key={category} value={category} />
+              ))}
+            </datalist>
+          </AdminField>
+          <AdminField
+            label="Producteur"
+            hint="Le produit apparaîtra sur la fiche publique du producteur si celui-ci est publié."
+          >
+            <select value={producerId} onChange={(event) => setProducerId(event.target.value)} className={INPUT}>
+              <option value="">Aucun rattachement</option>
+              {producers.map((producer) => (
+                <option key={producer.id} value={producer.id}>
+                  {producer.name}
+                  {producer.status === 'published' ? '' : ' (brouillon)'}
+                </option>
+              ))}
+            </select>
+          </AdminField>
+          <AdminField label="Référence (SKU)">
+            <input value={form.sku} onChange={(event) => setForm({ ...form, sku: event.target.value })} className={INPUT} />
+          </AdminField>
+          <AdminField label="Description" required hint="10 caractères minimum" className="sm:col-span-2">
+            <textarea
+              required
+              minLength={10}
+              rows={4}
+              value={form.description}
+              onChange={(event) => setForm({ ...form, description: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Images" required hint="Une URL par ligne — au moins une image pour publier." className="sm:col-span-2">
+            <textarea
+              required
+              rows={2}
+              value={form.images}
+              onChange={(event) => setForm({ ...form, images: event.target.value })}
+              placeholder="https://res.cloudinary.com/…/photo.jpg"
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Poids / format">
+            <input
+              value={form.weight}
+              onChange={(event) => setForm({ ...form, weight: event.target.value })}
+              placeholder="500 g"
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Origine">
+            <input value={form.origin} onChange={(event) => setForm({ ...form, origin: event.target.value })} className={INPUT} />
+          </AdminField>
+          <AdminField label="Ingrédients" hint="Séparés par des virgules">
+            <input
+              value={form.ingredients}
+              onChange={(event) => setForm({ ...form, ingredients: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Bienfaits" hint="Séparés par des virgules">
+            <input
+              value={form.benefits}
+              onChange={(event) => setForm({ ...form, benefits: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+        </form>
+      </AdminModal>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block sm:col-span-2">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Nom * (3 caractères min.)</span>
-                <input required minLength={3} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className={inputClass} />
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Prix (TND) *</span>
-                <input
-                  required
-                  type="number"
-                  min="0.001"
-                  step="0.001"
-                  value={form.price}
-                  onChange={(event) => setForm({ ...form, price: event.target.value })}
-                  className={inputClass}
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Stock (unités)</span>
-                <input
-                  type="number"
-                  min="0"
-                  value={form.countInStock}
-                  onChange={(event) => setForm({ ...form, countInStock: event.target.value })}
-                  className={inputClass}
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Catégorie *</span>
-                <input
-                  required
-                  list="admin-product-categories"
-                  value={form.category}
-                  onChange={(event) => setForm({ ...form, category: event.target.value })}
-                  className={inputClass}
-                />
-                <datalist id="admin-product-categories">
-                  {categories.map((category) => (
-                    <option key={category} value={category} />
-                  ))}
-                </datalist>
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Producteur</span>
-                <select value={producerId} onChange={(event) => setProducerId(event.target.value)} className={inputClass}>
-                  <option value="">Aucun rattachement</option>
-                  {producers.map((producer) => (
-                    <option key={producer.id} value={producer.id}>
-                      {producer.name}
-                      {producer.status === 'published' ? '' : ' (brouillon)'}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-xs text-[#4B2E05]/50 mt-1 block">
-                  Le produit apparaîtra sur la fiche publique du producteur si celui-ci est publié.
-                </span>
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Référence (SKU)</span>
-                <input value={form.sku} onChange={(event) => setForm({ ...form, sku: event.target.value })} className={inputClass} />
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Description * (10 caractères min.)</span>
-                <textarea
-                  required
-                  minLength={10}
-                  rows={4}
-                  value={form.description}
-                  onChange={(event) => setForm({ ...form, description: event.target.value })}
-                  className={inputClass}
-                />
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Images * (une URL par ligne)</span>
-                <textarea
-                  required
-                  rows={2}
-                  value={form.images}
-                  onChange={(event) => setForm({ ...form, images: event.target.value })}
-                  placeholder="https://res.cloudinary.com/…/photo.jpg"
-                  className={inputClass}
-                />
-                <span className="text-xs text-[#4B2E05]/50">Au moins une image est obligatoire pour publier une fiche.</span>
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Poids / format</span>
-                <input
-                  value={form.weight}
-                  onChange={(event) => setForm({ ...form, weight: event.target.value })}
-                  placeholder="500 g"
-                  className={inputClass}
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Origine</span>
-                <input value={form.origin} onChange={(event) => setForm({ ...form, origin: event.target.value })} className={inputClass} />
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Ingrédients (séparés par des virgules)</span>
-                <input
-                  value={form.ingredients}
-                  onChange={(event) => setForm({ ...form, ingredients: event.target.value })}
-                  className={inputClass}
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm text-[#4B2E05] mb-1 block">Bienfaits (séparés par des virgules)</span>
-                <input
-                  value={form.benefits}
-                  onChange={(event) => setForm({ ...form, benefits: event.target.value })}
-                  className={inputClass}
-                />
-              </label>
-            </div>
-
-            <div className="flex flex-wrap justify-end gap-3 mt-8">
-              <button
-                type="button"
-                onClick={closePanel}
-                className="px-5 py-3 rounded-xl border border-[#4B2E05]/20 text-[#4B2E05] font-seasons hover:border-[#357A32] transition-colors"
-              >
-                Annuler
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#357A32] hover:bg-[#4B2E05] disabled:opacity-60 text-white font-seasons transition-colors"
-              >
-                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                Enregistrer
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      {/* Confirmation de suppression */}
+      <AdminModal
+        open={Boolean(toDelete)}
+        onClose={() => setToDelete(null)}
+        size="md"
+        title="Supprimer ce produit ?"
+        footer={
+          <>
+            <AdminButton variant="secondary" onClick={() => setToDelete(null)}>
+              Annuler
+            </AdminButton>
+            <AdminButton variant="danger" onClick={remove} disabled={deleting}>
+              {deleting ? 'Suppression…' : 'Supprimer définitivement'}
+            </AdminButton>
+          </>
+        }
+      >
+        <p className="text-sm text-gray-600">
+          « <strong>{toDelete?.name}</strong> » sera retiré du catalogue et du site public. Cette action est définitive.
+        </p>
+      </AdminModal>
     </AdminShell>
   );
 };

@@ -1,7 +1,29 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { AdminShell } from '../../components/AdminLayout';
+import { AdminEmpty } from '../../components/admin/AdminState';
+import {
+  AdminBadge,
+  AdminButton,
+  AdminCard,
+  AdminField,
+  AdminModal,
+  AdminPageHeader,
+  AdminSearch,
+  AdminSelect,
+  AdminStatCard,
+  AdminStatGrid,
+  AdminTable,
+  AdminTd,
+  AdminTh,
+  AdminThead,
+  AdminToolbar,
+  ADMIN_ICON_BUTTON,
+  ADMIN_ROW,
+  INPUT,
+  SURFACE,
+} from '../../components/admin/ui';
 import {
   useCreateProducerMutation,
   useDeleteProducerMutation,
@@ -49,6 +71,10 @@ const toForm = (producer: Producer): ProducerPayload => ({
  * visible dans /producteurs, le dépublier (statut « brouillon ») le retire du
  * site sans le supprimer. Les produits associés sont choisis dans le catalogue
  * réel — aucun prix ni stock n'est recopié côté producteur.
+ *
+ * Mise en page harmonisée avec le reste du back-office : en-tête, cartes de
+ * statistiques, barre de recherche, tableau (cartes sur téléphone), une seule
+ * modale pour le formulaire et la confirmation de suppression.
  */
 const AdminProducers: React.FC = () => {
   const { data: producers = [], isLoading } = useGetAdminProducersQuery();
@@ -58,10 +84,13 @@ const AdminProducers: React.FC = () => {
   const [deleteProducer] = useDeleteProducerMutation();
 
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
   const [editing, setEditing] = useState<string | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [form, setForm] = useState<ProducerPayload>(EMPTY);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
+  const [toDelete, setToDelete] = useState<Producer | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!feedback) return;
@@ -71,13 +100,15 @@ const AdminProducers: React.FC = () => {
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return producers;
-    return producers.filter((producer) =>
-      [producer.name, producer.locality, producer.specialty, producer.slug]
+    return producers.filter((producer) => {
+      const matchesStatus = statusFilter === 'all' || producer.status === statusFilter;
+      if (!matchesStatus) return false;
+      if (!term) return true;
+      return [producer.name, producer.locality, producer.specialty, producer.slug]
         .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(term)),
-    );
-  }, [producers, search]);
+        .some((value) => String(value).toLowerCase().includes(term));
+    });
+  }, [producers, search, statusFilter]);
 
   const openNew = () => {
     setForm(EMPTY);
@@ -138,13 +169,18 @@ const AdminProducers: React.FC = () => {
     }
   };
 
-  const remove = async (producer: Producer) => {
-    if (!window.confirm(`Supprimer définitivement « ${producer.name} » ? Le portrait disparaîtra du site.`)) return;
+  const remove = async () => {
+    if (!toDelete) return;
+    setDeleting(true);
     try {
-      await deleteProducer(producer.id).unwrap();
+      await deleteProducer(toDelete.id).unwrap();
       setFeedback({ type: 'ok', text: 'Producteur supprimé.' });
+      setToDelete(null);
     } catch (error: any) {
       setFeedback({ type: 'error', text: error?.data?.message || 'Suppression impossible.' });
+      setToDelete(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -152,336 +188,369 @@ const AdminProducers: React.FC = () => {
     const current = form.productIds || [];
     setForm({
       ...form,
-      productIds: current.includes(productId)
-        ? current.filter((id) => id !== productId)
-        : [...current, productId],
+      productIds: current.includes(productId) ? current.filter((id) => id !== productId) : [...current, productId],
     });
   };
 
   const busy = isCreating || isUpdating;
   const panelOpen = isNew || Boolean(editing);
+  const published = producers.filter((producer) => producer.status === 'published').length;
+  const drafts = producers.length - published;
+  const linkedProducts = new Set(producers.flatMap((producer) => producer.productIds || [])).size;
+
+  const actions = (producer: Producer) => (
+    <div className="flex flex-wrap justify-end gap-2">
+      <button
+        type="button"
+        onClick={() => toggleStatus(producer)}
+        className={ADMIN_ICON_BUTTON}
+        aria-label={producer.status === 'published' ? 'Dépublier' : 'Publier'}
+        title={producer.status === 'published' ? 'Dépublier' : 'Publier'}
+      >
+        {producer.status === 'published' ? (
+          <EyeOff className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <Eye className="h-4 w-4" aria-hidden="true" />
+        )}
+      </button>
+      <button
+        type="button"
+        onClick={() => openEdit(producer)}
+        className={ADMIN_ICON_BUTTON}
+        aria-label="Modifier"
+        title="Modifier"
+      >
+        <Pencil className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={() => setToDelete(producer)}
+        className={`${ADMIN_ICON_BUTTON} hover:bg-rose-600`}
+        aria-label="Supprimer"
+        title="Supprimer"
+      >
+        <Trash2 className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
 
   return (
     <AdminShell>
-      <div className="p-6 lg:p-10 bg-[#F5F2EA] min-h-screen">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-            <div>
-              <h1 className="font-seasons text-3xl text-[#4B2E05]">Producteurs partenaires</h1>
-              <p className="text-sm text-[#4B2E05]/60 mt-1">
-                Publier, dépublier et relier les produits réels du catalogue.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={openNew}
-              className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-xl transition-colors"
-            >
-              <Plus className="h-4 w-4" /> Nouveau producteur
-            </button>
+      <div className="space-y-6">
+        <AdminPageHeader
+          title="Producteurs partenaires"
+          description="Publier, dépublier et relier les produits réels du catalogue."
+          actions={
+            <AdminButton onClick={openNew} icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+              Nouveau producteur
+            </AdminButton>
+          }
+        />
+
+        {feedback && (
+          <div
+            role={feedback.type === 'error' ? 'alert' : 'status'}
+            className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
+              feedback.type === 'error'
+                ? 'border-rose-200 bg-rose-50 text-rose-800'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+            }`}
+          >
+            {feedback.type === 'error' ? (
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <p className="flex-1 font-medium">{feedback.text}</p>
           </div>
+        )}
 
-          {feedback && (
-            <div
-              role={feedback.type === 'error' ? 'alert' : 'status'}
-              className={`mb-6 flex items-start gap-3 rounded-xl border p-4 ${
-                feedback.type === 'error' ? 'bg-red-50 border-red-200' : 'bg-[#357A32]/10 border-[#357A32]/30'
-              }`}
-            >
-              {feedback.type === 'error' ? (
-                <AlertCircle className="h-5 w-5 text-red-600 mt-0.5" />
-              ) : (
-                <CheckCircle2 className="h-5 w-5 text-[#357A32] mt-0.5" />
-              )}
-              <p className="font-seasons text-[#4B2E05]">{feedback.text}</p>
-            </div>
-          )}
+        <AdminStatGrid>
+          <AdminStatCard label="Producteurs" value={producers.length} hint="Portraits enregistrés" />
+          <AdminStatCard label="Publiés" value={published} hint="Visibles sur /producteurs" tone="success" />
+          <AdminStatCard label="Brouillons" value={drafts} hint="Invisibles côté public" tone={drafts > 0 ? 'warning' : 'neutral'} />
+          <AdminStatCard label="Produits reliés" value={linkedProducts} hint="Sur le catalogue réel" />
+        </AdminStatGrid>
 
-          <div className="relative max-w-md mb-6">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#4B2E05]/40" />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Rechercher un producteur…"
-              className="w-full font-seasons pl-11 pr-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05] focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
+        <AdminToolbar>
+          <AdminSearch
+            value={search}
+            onChange={setSearch}
+            placeholder="Nom, localité, savoir-faire…"
+            icon={<Search className="h-4 w-4" aria-hidden="true" />}
+            label="Rechercher un producteur"
+          />
+          <AdminSelect
+            label="Filtrer par statut"
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
+          >
+            <option value="all">Tous les statuts</option>
+            <option value="published">Publiés</option>
+            <option value="draft">Brouillons</option>
+          </AdminSelect>
+        </AdminToolbar>
+
+        {isLoading ? (
+          <AdminCard flush>
+            <p className="p-10 text-center text-sm text-gray-500" role="status">
+              Chargement des producteurs…
+            </p>
+          </AdminCard>
+        ) : filtered.length === 0 ? (
+          <AdminCard flush>
+            <AdminEmpty
+              title={producers.length === 0 ? 'Aucun producteur pour le moment' : 'Aucun producteur ne correspond'}
+              description={
+                producers.length === 0
+                  ? 'Créez le premier portrait : il apparaîtra sur /producteurs une fois publié.'
+                  : 'Effacez la recherche ou changez de filtre.'
+              }
+              action={
+                <AdminButton onClick={openNew} icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+                  Nouveau producteur
+                </AdminButton>
+              }
             />
-          </div>
+          </AdminCard>
+        ) : (
+          <>
+            <div className="space-y-3 lg:hidden">
+              {filtered.map((producer) => (
+                <div key={producer.id} className={`${SURFACE} p-4`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-black text-gray-900">{producer.name}</p>
+                      <p className="text-xs text-gray-400">{producer.locality}</p>
+                    </div>
+                    <AdminBadge tone={producer.status === 'published' ? 'success' : 'neutral'} dot>
+                      {producer.status === 'published' ? 'Publié' : 'Brouillon'}
+                    </AdminBadge>
+                  </div>
+                  <p className="mt-2 text-xs text-gray-500">
+                    {producer.specialty} · {producer.productIds?.length || 0} produit(s)
+                  </p>
+                  <div className="mt-3 flex justify-end border-t border-gray-50 pt-3">{actions(producer)}</div>
+                </div>
+              ))}
+            </div>
 
-          {isLoading ? (
-            <div className="flex items-center gap-3 text-[#4B2E05]/70 py-10" role="status">
-              <Loader2 className="h-5 w-5 animate-spin" /> Chargement des producteurs…
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="bg-white border border-[#4B2E05]/10 rounded-2xl p-10 text-center">
-              <p className="font-seasons text-[#4B2E05]">
-                {producers.length === 0
-                  ? 'Aucun producteur pour le moment. Créez le premier portrait.'
-                  : 'Aucun producteur ne correspond à cette recherche.'}
-              </p>
-            </div>
-          ) : (
-            <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="bg-[#F5F2EA] text-[#4B2E05]/70 text-xs uppercase tracking-wider">
+            <div className="hidden lg:block">
+              <AdminTable aria-label="Producteurs partenaires">
+                <AdminThead>
                   <tr>
-                    <th className="px-4 py-3">Producteur</th>
-                    <th className="px-4 py-3">Localité</th>
-                    <th className="px-4 py-3">Savoir-faire</th>
-                    <th className="px-4 py-3">Produits</th>
-                    <th className="px-4 py-3">Statut</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <AdminTh>Producteur</AdminTh>
+                    <AdminTh>Localité</AdminTh>
+                    <AdminTh>Savoir-faire</AdminTh>
+                    <AdminTh>Produits</AdminTh>
+                    <AdminTh>Statut</AdminTh>
+                    <AdminTh align="right">Actions</AdminTh>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-[#4B2E05]/10">
+                </AdminThead>
+                <tbody>
                   {filtered.map((producer) => (
-                    <tr key={producer.id} className="align-top">
-                      <td className="px-4 py-4">
-                        <p className="font-seasons text-[#4B2E05]">{producer.name}</p>
-                        <p className="text-xs text-[#4B2E05]/50">/producteurs/{producer.slug}</p>
-                      </td>
-                      <td className="px-4 py-4 text-sm text-[#4B2E05]/70">{producer.locality}</td>
-                      <td className="px-4 py-4 text-sm text-[#4B2E05]/70">{producer.specialty}</td>
-                      <td className="px-4 py-4 text-sm text-[#4B2E05]/70">{producer.productIds?.length || 0}</td>
-                      <td className="px-4 py-4">
-                        <span
-                          className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${
-                            producer.status === 'published'
-                              ? 'bg-[#357A32]/10 text-[#357A32]'
-                              : 'bg-[#4B2E05]/10 text-[#4B2E05]/70'
-                          }`}
-                        >
+                    <tr key={producer.id} className={ADMIN_ROW}>
+                      <AdminTd>
+                        <p className="font-bold text-gray-900">{producer.name}</p>
+                        <p className="text-xs text-gray-400">/producteurs/{producer.slug}</p>
+                      </AdminTd>
+                      <AdminTd className="text-gray-500">{producer.locality}</AdminTd>
+                      <AdminTd className="text-gray-500">{producer.specialty}</AdminTd>
+                      <AdminTd className="text-gray-500">{producer.productIds?.length || 0}</AdminTd>
+                      <AdminTd>
+                        <AdminBadge tone={producer.status === 'published' ? 'success' : 'neutral'} dot>
                           {producer.status === 'published' ? 'Publié' : 'Brouillon'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4">
-                        <div className="flex flex-wrap justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => toggleStatus(producer)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg border border-[#4B2E05]/20 hover:border-[#357A32] text-[#4B2E05] transition-colors"
-                          >
-                            {producer.status === 'published' ? (
-                              <>
-                                <EyeOff className="h-3.5 w-3.5" /> Dépublier
-                              </>
-                            ) : (
-                              <>
-                                <Eye className="h-3.5 w-3.5" /> Publier
-                              </>
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEdit(producer)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg border border-[#4B2E05]/20 hover:border-[#357A32] text-[#4B2E05] transition-colors"
-                          >
-                            <Pencil className="h-3.5 w-3.5" /> Modifier
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => remove(producer)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 transition-colors"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" /> Supprimer
-                          </button>
-                        </div>
-                      </td>
+                        </AdminBadge>
+                      </AdminTd>
+                      <AdminTd align="right">{actions(producer)}</AdminTd>
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </AdminTable>
             </div>
-          )}
+          </>
+        )}
 
-          {panelOpen && (
-            <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center overflow-y-auto p-4">
-              <form
-                onSubmit={submit}
-                className="bg-white rounded-2xl w-full max-w-3xl my-8 p-6 sm:p-8 shadow-2xl"
-              >
-                <div className="flex items-start justify-between mb-6">
-                  <h2 className="font-seasons text-2xl text-[#4B2E05]">
-                    {isNew ? 'Nouveau producteur' : 'Modifier le producteur'}
-                  </h2>
-                  <button type="button" onClick={closePanel} aria-label="Fermer" className="text-[#4B2E05]/50 hover:text-[#4B2E05]">
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
+        <p className="text-xs text-gray-400">
+          Rubrique publique :{' '}
+          <Link to="/producteurs" className="font-semibold text-gray-600 underline">
+            /producteurs
+          </Link>
+          . Seuls les producteurs « publiés » y apparaissent ; l’atelier « Carnets de terroir » reste une démonstration
+          locale, séparée.
+        </p>
+      </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block">
-                    <span className="text-sm text-[#4B2E05] mb-1 block">Nom public *</span>
-                    <input
-                      required
-                      value={form.name}
-                      onChange={(event) => setForm({ ...form, name: event.target.value })}
-                      className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-sm text-[#4B2E05] mb-1 block">Localité *</span>
-                    <input
-                      required
-                      value={form.locality}
-                      onChange={(event) => setForm({ ...form, locality: event.target.value })}
-                      placeholder="Commune, gouvernorat — jamais d’adresse précise"
-                      className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-sm text-[#4B2E05] mb-1 block">Savoir-faire *</span>
-                    <input
-                      required
-                      value={form.specialty}
-                      onChange={(event) => setForm({ ...form, specialty: event.target.value })}
-                      className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-sm text-[#4B2E05] mb-1 block">Saison (facultatif)</span>
-                    <input
-                      value={form.season || ''}
-                      onChange={(event) => setForm({ ...form, season: event.target.value })}
-                      className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                    />
-                  </label>
-                </div>
+      {/* Formulaire producteur */}
+      <AdminModal
+        open={panelOpen}
+        onClose={closePanel}
+        title={isNew ? 'Nouveau producteur' : 'Modifier le producteur'}
+        description="Localité seulement, jamais d’adresse précise."
+        size="xl"
+        footer={
+          <>
+            <AdminButton variant="secondary" onClick={closePanel}>
+              Annuler
+            </AdminButton>
+            <AdminButton type="submit" form="admin-producer-form" disabled={busy}>
+              {busy ? 'Enregistrement…' : 'Enregistrer'}
+            </AdminButton>
+          </>
+        }
+      >
+        <form id="admin-producer-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+          <AdminField label="Nom public" required>
+            <input
+              required
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Localité" required hint="Commune, gouvernorat — jamais d’adresse précise">
+            <input
+              required
+              value={form.locality}
+              onChange={(event) => setForm({ ...form, locality: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Savoir-faire" required>
+            <input
+              required
+              value={form.specialty}
+              onChange={(event) => setForm({ ...form, specialty: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Saison (facultatif)">
+            <input
+              value={form.season || ''}
+              onChange={(event) => setForm({ ...form, season: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Histoire du producteur" required hint="20 caractères minimum" className="sm:col-span-2">
+            <textarea
+              required
+              minLength={20}
+              rows={4}
+              value={form.history}
+              onChange={(event) => setForm({ ...form, history: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Photo" hint="URL ou /images/…">
+            <input
+              value={form.photoUrl || ''}
+              onChange={(event) => setForm({ ...form, photoUrl: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Texte alternatif de la photo">
+            <input
+              value={form.photoAlt || ''}
+              onChange={(event) => setForm({ ...form, photoAlt: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="E-mail de contact (facultatif)">
+            <input
+              type="email"
+              value={form.contactEmail || ''}
+              onChange={(event) => setForm({ ...form, contactEmail: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+          <div className="flex items-start gap-3 pt-6 text-sm text-gray-700">
+            <input
+              id="producer-contact-public"
+              type="checkbox"
+              checked={Boolean(form.contactPublic)}
+              onChange={(event) => setForm({ ...form, contactPublic: event.target.checked })}
+              className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-gray-900"
+            />
+            <label htmlFor="producer-contact-public">Afficher cet e-mail sur le portrait public</label>
+          </div>
+          <AdminField label="Ordre d’affichage">
+            <input
+              type="number"
+              min={0}
+              value={form.displayOrder ?? 0}
+              onChange={(event) => setForm({ ...form, displayOrder: Number(event.target.value) })}
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Statut">
+            <select
+              value={form.status || 'draft'}
+              onChange={(event) => setForm({ ...form, status: event.target.value as ProducerPayload['status'] })}
+              className={INPUT}
+            >
+              <option value="draft">Brouillon (non visible)</option>
+              <option value="published">Publié</option>
+            </select>
+          </AdminField>
+          <AdminField label="Identifiant d’URL (slug)" hint="Généré depuis le nom si laissé vide" className="sm:col-span-2">
+            <input
+              value={form.slug || ''}
+              onChange={(event) => setForm({ ...form, slug: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
 
-                <label className="block mt-4">
-                  <span className="text-sm text-[#4B2E05] mb-1 block">Histoire du producteur * (20 caractères min.)</span>
-                  <textarea
-                    required
-                    minLength={20}
-                    rows={4}
-                    value={form.history}
-                    onChange={(event) => setForm({ ...form, history: event.target.value })}
-                    className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                  />
-                </label>
-
-                <div className="grid gap-4 sm:grid-cols-2 mt-4">
-                  <label className="block">
-                    <span className="text-sm text-[#4B2E05] mb-1 block">Photo (URL ou /images/…)</span>
-                    <input
-                      value={form.photoUrl || ''}
-                      onChange={(event) => setForm({ ...form, photoUrl: event.target.value })}
-                      className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-sm text-[#4B2E05] mb-1 block">Texte alternatif de la photo</span>
-                    <input
-                      value={form.photoAlt || ''}
-                      onChange={(event) => setForm({ ...form, photoAlt: event.target.value })}
-                      className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-sm text-[#4B2E05] mb-1 block">E-mail de contact (facultatif)</span>
-                    <input
-                      type="email"
-                      value={form.contactEmail || ''}
-                      onChange={(event) => setForm({ ...form, contactEmail: event.target.value })}
-                      className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                    />
-                  </label>
-                  <label className="flex items-start gap-3 mt-7 text-sm text-[#4B2E05]/80">
+          <fieldset className="sm:col-span-2">
+            <legend className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+              Produits réels associés ({form.productIds?.length || 0})
+            </legend>
+            <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-gray-200 p-3">
+              {products.length === 0 ? (
+                <p className="text-sm text-gray-400">Aucun produit dans le catalogue.</p>
+              ) : (
+                products.map((product) => (
+                  <label
+                    key={product._id}
+                    className="flex items-center gap-3 rounded-lg px-1 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+                  >
                     <input
                       type="checkbox"
-                      checked={Boolean(form.contactPublic)}
-                      onChange={(event) => setForm({ ...form, contactPublic: event.target.checked })}
-                      className="mt-0.5 h-4 w-4 accent-[#357A32]"
+                      checked={(form.productIds || []).includes(product._id || '')}
+                      onChange={() => toggleProduct(product._id || '')}
+                      className="h-4 w-4 rounded border-gray-300 accent-gray-900"
                     />
-                    <span>Afficher cet e-mail sur le portrait public</span>
+                    <span className="flex-1">{product.name}</span>
+                    <span className="text-xs text-gray-400">{Number(product.price).toFixed(3)} TND</span>
                   </label>
-                  <label className="block">
-                    <span className="text-sm text-[#4B2E05] mb-1 block">Ordre d’affichage</span>
-                    <input
-                      type="number"
-                      min={0}
-                      value={form.displayOrder ?? 0}
-                      onChange={(event) => setForm({ ...form, displayOrder: Number(event.target.value) })}
-                      className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-sm text-[#4B2E05] mb-1 block">Statut</span>
-                    <select
-                      value={form.status || 'draft'}
-                      onChange={(event) => setForm({ ...form, status: event.target.value as ProducerPayload['status'] })}
-                      className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                    >
-                      <option value="draft">Brouillon (non visible)</option>
-                      <option value="published">Publié</option>
-                    </select>
-                  </label>
-                  <label className="block sm:col-span-2">
-                    <span className="text-sm text-[#4B2E05] mb-1 block">Identifiant d’URL (slug)</span>
-                    <input
-                      value={form.slug || ''}
-                      onChange={(event) => setForm({ ...form, slug: event.target.value })}
-                      placeholder="Généré depuis le nom si laissé vide"
-                      className="w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-                    />
-                  </label>
-                </div>
-
-                <fieldset className="mt-6">
-                  <legend className="text-sm text-[#4B2E05] mb-2">
-                    Produits réels associés ({form.productIds?.length || 0})
-                  </legend>
-                  <div className="max-h-48 overflow-y-auto border border-[#4B2E05]/10 rounded-xl p-3 space-y-1">
-                    {products.length === 0 ? (
-                      <p className="text-sm text-[#4B2E05]/50">Aucun produit dans le catalogue.</p>
-                    ) : (
-                      products.map((product) => (
-                        <label key={product._id} className="flex items-center gap-3 text-sm text-[#4B2E05]/80 py-1">
-                          <input
-                            type="checkbox"
-                            checked={(form.productIds || []).includes(product._id || '')}
-                            onChange={() => toggleProduct(product._id || '')}
-                            className="h-4 w-4 accent-[#357A32]"
-                          />
-                          <span className="flex-1">{product.name}</span>
-                          <span className="text-[#4B2E05]/40 text-xs">{Number(product.price).toFixed(3)} TND</span>
-                        </label>
-                      ))
-                    )}
-                  </div>
-                </fieldset>
-
-                <div className="flex flex-wrap justify-end gap-3 mt-8">
-                  <button
-                    type="button"
-                    onClick={closePanel}
-                    className="px-5 py-3 rounded-xl border border-[#4B2E05]/20 text-[#4B2E05] font-seasons hover:border-[#357A32] transition-colors"
-                  >
-                    Annuler
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#357A32] hover:bg-[#4B2E05] disabled:opacity-60 text-white font-seasons transition-colors"
-                  >
-                    {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Enregistrer
-                  </button>
-                </div>
-              </form>
+                ))
+              )}
             </div>
-          )}
+          </fieldset>
+        </form>
+      </AdminModal>
 
-          <p className="text-xs text-[#4B2E05]/50 mt-8">
-            Rubrique publique :{' '}
-            <Link to="/producteurs" className="text-[#357A32] underline">
-              /producteurs
-            </Link>
-            . Seuls les producteurs « publiés » y apparaissent ; l’atelier « Carnets de terroir » reste une
-            démonstration locale, séparée.
-          </p>
-        </div>
-      </div>
+      {/* Confirmation de suppression */}
+      <AdminModal
+        open={Boolean(toDelete)}
+        onClose={() => setToDelete(null)}
+        size="md"
+        title="Supprimer ce producteur ?"
+        footer={
+          <>
+            <AdminButton variant="secondary" onClick={() => setToDelete(null)}>
+              Annuler
+            </AdminButton>
+            <AdminButton variant="danger" onClick={remove} disabled={deleting}>
+              {deleting ? 'Suppression…' : 'Supprimer définitivement'}
+            </AdminButton>
+          </>
+        }
+      >
+        <p className="text-sm text-gray-600">
+          « <strong>{toDelete?.name}</strong> » sera supprimé et son portrait disparaîtra du site. Envisagez plutôt de le
+          dépublier : les données et le rattachement des produits seraient perdus.
+        </p>
+      </AdminModal>
     </AdminShell>
   );
 };

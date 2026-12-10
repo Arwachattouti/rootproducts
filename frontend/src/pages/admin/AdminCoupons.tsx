@@ -1,61 +1,151 @@
-import React, { useState } from 'react';
-import { useGetCouponsQuery, useCreateCouponMutation, useDeleteCouponMutation } from '../../state/apiService';
+import React, { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Ticket, Plus, Trash2, Loader2, Calendar, ShoppingBag, X } from 'lucide-react';
+import { Calendar, CreditCard, Loader2, Plus, Search, Ticket, Trash2 } from 'lucide-react';
+import { useGetCouponsQuery, useCreateCouponMutation, useDeleteCouponMutation } from '../../state/apiService';
 import { Coupon } from '../../types';
-import { motion, AnimatePresence } from 'framer-motion';
 import { AdminShell } from '../../components/AdminLayout';
-import { AdminError, AdminLoading } from '../../components/admin/AdminState';
+import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
+import {
+  ADMIN_ROW,
+  AdminBadge,
+  AdminButton,
+  AdminDataPair,
+  AdminField,
+  AdminMobileCard,
+  AdminMobileList,
+  AdminModal,
+  AdminPageHeader,
+  AdminPagination,
+  AdminSearch,
+  AdminStatCard,
+  AdminStatGrid,
+  AdminTable,
+  AdminTd,
+  AdminTh,
+  AdminThead,
+  AdminToolbar,
+  INPUT,
+} from '../../components/admin/ui';
+
+/**
+ * Codes promo.
+ *
+ * Réécrit sur le système de design commun (noir / blanc / gris) : l'ancienne
+ * version empilait ses propres rayons (`rounded-[2.5rem]`), sa propre modale
+ * animée et un `window.confirm` pour la suppression.
+ *
+ * Deux fonctions qui manquaient réellement ont été ajoutées :
+ *  - le plafond d'utilisation (`maxUses`), jusqu'ici absent du formulaire alors
+ *    que le type `Coupon` et la carte de progression l'attendaient ;
+ *  - la pagination, absente alors que la liste peut grandir sans limite.
+ */
+
+const PAGE_SIZE = 10;
+
+const emptyForm = {
+  code: '',
+  discountType: 'percentage' as 'percentage' | 'fixed',
+  discountValue: 0,
+  minOrderValue: 0,
+  maxUses: '' as string,
+  expiresAt: '',
+};
 
 const AdminCoupons: React.FC = () => {
   const { data: coupons, isLoading, isError, refetch } = useGetCouponsQuery();
   const [createCoupon, { isLoading: isCreating }] = useCreateCouponMutation();
-  const [deleteCoupon] = useDeleteCouponMutation();
+  const [deleteCoupon, { isLoading: isDeleting }] = useDeleteCouponMutation();
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState<Partial<Coupon>>({
-    code: '',
-    discountType: 'percentage',
-    discountValue: 0,
-    minOrderValue: 0,
-    maxUses: undefined,
-    expiresAt: '',
-  });
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [toDelete, setToDelete] = useState<Coupon | null>(null);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [formData, setFormData] = useState(emptyForm);
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.code || !formData.discountValue) {
-      toast.error('Veuillez remplir les champs obligatoires');
+  const list = coupons ?? [];
+
+  const filtered = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    if (!needle) return list;
+    return list.filter((coupon) => coupon.code.toLowerCase().includes(needle));
+  }, [list, search]);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+
+  /* Statistiques calculées sur les données réellement chargées. */
+  const activeCount = list.filter((coupon) => {
+    if (!coupon.isActive) return false;
+    return !coupon.expiresAt || new Date(coupon.expiresAt).getTime() > Date.now();
+  }).length;
+  const totalUses = list.reduce((sum, coupon) => sum + Number(coupon.usedCount || 0), 0);
+  const exhausted = list.filter((coupon) => coupon.maxUses && coupon.usedCount >= coupon.maxUses).length;
+
+  const handleCreate = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!formData.code.trim() || !formData.discountValue) {
+      toast.error('Le code et la valeur de réduction sont obligatoires.');
       return;
     }
 
     try {
-      await createCoupon(formData).unwrap();
-      toast.success('Code promo créé avec succès');
-      setIsModalOpen(false);
-      setFormData({
-        code: '',
-        discountType: 'percentage',
-        discountValue: 0,
-        minOrderValue: 0,
-        maxUses: undefined,
-        expiresAt: '',
-      });
-    } catch (error: any) {
-      toast.error(error.data?.message || 'Erreur lors de la création');
+      await createCoupon({
+        code: formData.code.trim().toUpperCase(),
+        discountType: formData.discountType,
+        discountValue: Number(formData.discountValue),
+        minOrderValue: Number(formData.minOrderValue) || 0,
+        maxUses: formData.maxUses ? Number(formData.maxUses) : null,
+        expiresAt: formData.expiresAt || null,
+      }).unwrap();
+      toast.success('Code promo créé.');
+      setIsFormOpen(false);
+      setFormData(emptyForm);
+      setPage(1);
+    } catch {
+      toast.error('Le code promo n’a pas pu être créé.');
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Voulez-vous vraiment supprimer ce code promo ?')) {
-      try {
-        await deleteCoupon(id).unwrap();
-        toast.success('Code supprimé');
-      } catch (error: any) {
-        toast.error('Erreur lors de la suppression');
-      }
+  const handleDelete = async () => {
+    if (!toDelete?._id) return;
+    try {
+      await deleteCoupon(toDelete._id).unwrap();
+      toast.success('Code promo supprimé.');
+      setToDelete(null);
+    } catch {
+      toast.error('La suppression a échoué.');
     }
   };
+
+  const discountLabel = (coupon: Coupon) =>
+    coupon.discountType === 'percentage' ? `${coupon.discountValue} %` : `${coupon.discountValue} DT`;
+
+  const usageTone = (coupon: Coupon): 'neutral' | 'warning' | 'danger' | 'success' => {
+    if (!coupon.isActive) return 'neutral';
+    if (coupon.expiresAt && new Date(coupon.expiresAt).getTime() <= Date.now()) return 'neutral';
+    if (coupon.maxUses && coupon.usedCount >= coupon.maxUses) return 'danger';
+    if (coupon.maxUses && coupon.usedCount / coupon.maxUses >= 0.8) return 'warning';
+    return 'success';
+  };
+
+  const statusLabel = (coupon: Coupon) => {
+    if (!coupon.isActive) return 'Désactivé';
+    if (coupon.expiresAt && new Date(coupon.expiresAt).getTime() <= Date.now()) return 'Expiré';
+    if (coupon.maxUses && coupon.usedCount >= coupon.maxUses) return 'Épuisé';
+    return 'Actif';
+  };
+
+  const renderActions = (coupon: Coupon) => (
+    <button
+      type="button"
+      onClick={() => setToDelete(coupon)}
+      className="inline-flex items-center justify-center rounded-xl p-2.5 text-gray-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+      aria-label={`Supprimer le code ${coupon.code}`}
+    >
+      <Trash2 className="h-4 w-4" aria-hidden="true" />
+    </button>
+  );
 
   if (isLoading) {
     return (
@@ -69,7 +159,11 @@ const AdminCoupons: React.FC = () => {
     return (
       <AdminShell>
         <AdminError
-          error={{ message: 'Impossible de charger les codes promo.', hint: 'Réessayez dans un instant.', retryable: true }}
+          error={{
+            message: 'Impossible de charger les codes promo.',
+            hint: 'Vérifiez votre connexion puis réessayez.',
+            retryable: true,
+          }}
           onRetry={() => refetch()}
         />
       </AdminShell>
@@ -78,248 +172,306 @@ const AdminCoupons: React.FC = () => {
 
   return (
     <AdminShell>
-    <div className="space-y-6 pb-12">
-      {/* Header section optimized for mobile */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-[2rem] shadow-sm border border-gray-100">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-gray-900 flex items-center gap-3 italic">
-            <Ticket className="text-green-600 w-8 h-8" /> Promo Codes
-          </h1>
-          <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mt-1">Gérez vos offres et réductions</p>
-        </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="bg-gray-900 text-white px-8 py-4 rounded-2xl hover:bg-black transition-all flex items-center justify-center gap-2 font-black text-sm tracking-widest shadow-xl active:scale-95"
-        >
-          <Plus className="w-5 h-5" />
-          NOUVEAU CODE
-        </button>
-      </div>
+      <div className="space-y-6 pb-12">
+        {/* 1. Titre, description, action principale */}
+        <AdminPageHeader
+          title="Codes promo"
+          description="Réductions appliquées au panier, avec leurs limites d’utilisation."
+          actions={
+            <AdminButton onClick={() => setIsFormOpen(true)} icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+              Nouveau code
+            </AdminButton>
+          }
+        />
 
-      {/* Desktop View Table */}
-      <div className="hidden lg:block bg-white rounded-[2.5rem] shadow-sm border border-gray-100 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-gray-50/50 border-b border-gray-100">
-              <tr>
-                <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Code</th>
-                <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Réduction</th>
-                <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Conditions</th>
-                <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Statut Utilisation</th>
-                <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Date Fin</th>
-                <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {coupons?.map((coupon) => (
-                <tr key={coupon._id} className="hover:bg-green-50/20 transition-all group">
-                  <td className="px-8 py-6">
-                    <span className="inline-block px-4 py-1.5 bg-gray-900 text-white font-black rounded-xl tracking-widest text-sm shadow-md group-hover:scale-105 transition-transform">
-                      {coupon.code}
-                    </span>
-                  </td>
-                  <td className="px-8 py-6">
-                    <span className="text-base font-black text-gray-900">
-                      {coupon.discountType === 'percentage' ? `${coupon.discountValue}%` : `${coupon.discountValue} DT`}
-                    </span>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">OFFRE {coupon.discountType === 'percentage' ? 'RELATIVE' : 'FIXE'}</p>
-                  </td>
-                  <td className="px-8 py-6">
-                    <p className="text-sm font-bold text-gray-700">
-                      {coupon.minOrderValue > 0 ? `Min. ${coupon.minOrderValue} DT` : 'Sans minimum'}
-                    </p>
-                  </td>
-                  <td className="px-8 py-6">
-                    <div className="flex flex-col gap-1">
-                        <div className="w-32 h-2 bg-gray-100 rounded-full overflow-hidden">
-                            <div 
-                                className="h-full bg-green-500" 
-                                style={{ width: `${coupon.maxUses ? (coupon.usedCount / coupon.maxUses * 100) : (coupon.usedCount > 0 ? 100 : 0)}%` }}
-                            />
-                        </div>
-                        <span className="text-[10px] font-black text-gray-400 uppercase">
-                          {coupon.usedCount} {coupon.maxUses ? `/ ${coupon.maxUses}` : 'utilisations'}
-                        </span>
-                    </div>
-                  </td>
-                  <td className="px-8 py-6">
-                    <div className="flex items-center gap-2 text-sm font-bold text-gray-600">
-                      <Calendar size={14} className="text-gray-400" />
-                      {coupon.expiresAt ? new Date(coupon.expiresAt).toLocaleDateString('fr-TN') : 'Illimité'}
-                    </div>
-                  </td>
-                  <td className="px-8 py-6 text-right">
-                    <button
-                      onClick={() => handleDelete(coupon._id!)}
-                      className="p-3 text-red-400 hover:bg-red-50 hover:text-red-600 rounded-xl transition-all"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {(!coupons || coupons.length === 0) && (
+        {/* 2. Cartes de statistiques */}
+        <AdminStatGrid>
+          <AdminStatCard
+            label="Codes au total"
+            value={list.length}
+            hint="Tous états confondus"
+            icon={<Ticket className="h-4 w-4" aria-hidden="true" />}
+          />
+          <AdminStatCard label="Codes actifs" value={activeCount} hint="Utilisables aujourd’hui" tone="success" />
+          <AdminStatCard
+            label="Utilisations"
+            value={totalUses}
+            hint="Cumul sur tous les codes"
+            icon={<CreditCard className="h-4 w-4" aria-hidden="true" />}
+          />
+          <AdminStatCard
+            label="Codes épuisés"
+            value={exhausted}
+            hint={exhausted > 0 ? 'Plafond atteint' : 'Aucun plafond atteint'}
+            tone={exhausted > 0 ? 'warning' : 'neutral'}
+          />
+        </AdminStatGrid>
+
+        {/* 3. Recherche */}
+        <AdminToolbar>
+          <AdminSearch
+            value={search}
+            onChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
+            placeholder="Rechercher un code…"
+            icon={<Search className="h-4 w-4" aria-hidden="true" />}
+            label="Rechercher un code promo"
+          />
+        </AdminToolbar>
+
+        {/* 4. Contenu */}
+        {visible.length === 0 ? (
+          <div className="rounded-2xl border border-gray-100 bg-white">
+            <AdminEmpty
+              title={search ? 'Aucun code ne correspond' : 'Aucun code promo'}
+              description={
+                search
+                  ? 'Essayez un autre code ou effacez la recherche.'
+                  : 'Créez un code pour offrir une réduction en pourcentage ou en montant fixe.'
+              }
+              action={
+                search ? undefined : (
+                  <AdminButton onClick={() => setIsFormOpen(true)} icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+                    Nouveau code
+                  </AdminButton>
+                )
+              }
+            />
+          </div>
+        ) : (
+          <>
+            <AdminTable aria-label="Codes promo" className="hidden lg:block">
+              <AdminThead>
                 <tr>
-                  <td colSpan={6} className="px-8 py-20 text-center">
-                    <div className="flex flex-col items-center gap-3">
-                        <Ticket className="w-12 h-12 text-gray-100" />
-                        <p className="text-gray-400 font-black uppercase tracking-widest text-xs">Aucun code promo actif actuellement</p>
-                    </div>
-                  </td>
+                  <AdminTh>Code</AdminTh>
+                  <AdminTh>Réduction</AdminTh>
+                  <AdminTh>Conditions</AdminTh>
+                  <AdminTh>Utilisation</AdminTh>
+                  <AdminTh>Statut</AdminTh>
+                  <AdminTh align="right">Actions</AdminTh>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Mobile Card View */}
-      <div className="lg:hidden space-y-4">
-        {coupons?.map((coupon) => (
-            <div key={coupon._id} className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm relative overflow-hidden">
-                <div className="flex justify-between items-start mb-4">
-                    <span className="inline-block px-3 py-1 bg-gray-900 text-white font-black rounded-lg tracking-widest text-xs">
+              </AdminThead>
+              <tbody>
+                {visible.map((coupon) => (
+                  <tr key={coupon._id} className={ADMIN_ROW}>
+                    <AdminTd>
+                      <span className="inline-block rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-black tracking-widest text-white">
                         {coupon.code}
-                    </span>
-                    <button
-                      onClick={() => handleDelete(coupon._id!)}
-                      className="p-2 text-red-400 hover:bg-red-50 rounded-lg"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
-                </div>
-                
-                {/* Duo de valeurs chiffrées : deux colonnes restent lisibles dès 320 px. */}
-                <div className="grid grid-cols-2 gap-4 mb-4" data-layout="value-pair">
-                    <div>
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Réduction</p>
-                        <p className="text-lg font-black text-gray-900">
-                             {coupon.discountType === 'percentage' ? `${coupon.discountValue}%` : `${coupon.discountValue} DT`}
-                        </p>
-                    </div>
-                    <div className="text-right">
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Minimum</p>
-                        <p className="text-sm font-bold text-gray-700">{coupon.minOrderValue} DT</p>
-                    </div>
-                </div>
+                      </span>
+                    </AdminTd>
+                    <AdminTd>
+                      <span className="text-sm font-black text-gray-900">{discountLabel(coupon)}</span>
+                      <span className="block text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                        {coupon.discountType === 'percentage' ? 'Relatif' : 'Fixe'}
+                      </span>
+                    </AdminTd>
+                    <AdminTd>
+                      <p className="text-sm font-medium text-gray-700">
+                        {coupon.minOrderValue > 0 ? `Dès ${coupon.minOrderValue} DT` : 'Sans minimum'}
+                      </p>
+                      <p className="flex items-center gap-1 text-xs text-gray-400">
+                        <Calendar className="h-3 w-3" aria-hidden="true" />
+                        {coupon.expiresAt
+                          ? `Jusqu’au ${new Date(coupon.expiresAt).toLocaleDateString('fr-FR')}`
+                          : 'Sans échéance'}
+                      </p>
+                    </AdminTd>
+                    <AdminTd>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-gray-800">
+                          {coupon.usedCount}
+                          {coupon.maxUses ? ` / ${coupon.maxUses}` : ''}
+                        </span>
+                        <span className="text-xs text-gray-400">{coupon.maxUses ? '' : 'utilisations'}</span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-gray-100">
+                        <div
+                          className="h-full bg-gray-900"
+                          style={{
+                            width: `${
+                              coupon.maxUses
+                                ? Math.min(100, Math.round((coupon.usedCount / coupon.maxUses) * 100))
+                                : coupon.usedCount > 0
+                                  ? 100
+                                  : 0
+                            }%`,
+                          }}
+                        />
+                      </div>
+                    </AdminTd>
+                    <AdminTd>
+                      <AdminBadge tone={usageTone(coupon)} dot>
+                        {statusLabel(coupon)}
+                      </AdminBadge>
+                    </AdminTd>
+                    <AdminTd align="right">{renderActions(coupon)}</AdminTd>
+                  </tr>
+                ))}
+              </tbody>
+            </AdminTable>
 
-                <div className="pt-4 border-t border-gray-50 flex justify-between items-center">
-                    <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase">
-                        <Calendar size={12} /> {coupon.expiresAt ? new Date(coupon.expiresAt).toLocaleDateString('fr-TN') : 'Illimité'}
-                    </div>
-                    <div className="text-[10px] font-black text-green-600 uppercase bg-green-50 px-2 py-1 rounded-md">
-                        {coupon.usedCount} UTILISATIONS
-                    </div>
-                </div>
-            </div>
-        ))}
+            <AdminMobileList>
+              {visible.map((coupon) => (
+                <AdminMobileCard
+                  key={coupon._id}
+                  title={coupon.code}
+                  subtitle={discountLabel(coupon)}
+                  badge={
+                    <AdminBadge tone={usageTone(coupon)} dot>
+                      {statusLabel(coupon)}
+                    </AdminBadge>
+                  }
+                  actions={renderActions(coupon)}
+                >
+                  <AdminDataPair label="Condition">
+                    {coupon.minOrderValue > 0 ? `Dès ${coupon.minOrderValue} DT` : 'Sans minimum'}
+                  </AdminDataPair>
+                  <AdminDataPair label="Utilisation">
+                    {coupon.usedCount}
+                    {coupon.maxUses ? ` / ${coupon.maxUses}` : ' utilisation(s)'}
+                  </AdminDataPair>
+                  <AdminDataPair label="Échéance">
+                    {coupon.expiresAt ? new Date(coupon.expiresAt).toLocaleDateString('fr-FR') : 'Sans échéance'}
+                  </AdminDataPair>
+                </AdminMobileCard>
+              ))}
+            </AdminMobileList>
+          </>
+        )}
+
+        {/* 5. Pagination */}
+        {filtered.length > PAGE_SIZE && (
+          <AdminPagination
+            page={current}
+            pages={pages}
+            onPage={setPage}
+            label={`${filtered.length} code(s) — page ${current} sur ${pages}`}
+          />
+        )}
       </div>
 
-      {/* Modal Création - Premium Style */}
-      <AnimatePresence>
-        {isModalOpen && (
-            <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4">
-                <motion.div 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"
-                    onClick={() => setIsModalOpen(false)}
-                />
-                <motion.div 
-                    initial={{ y: '100%' }}
-                    animate={{ y: 0 }}
-                    exit={{ y: '100%' }}
-                    transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                    className="relative w-full max-w-lg bg-white rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col"
-                >
-                    <div className="p-8 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-                        <div>
-                            <h2 className="text-2xl font-black text-gray-900 tracking-tight">Générer un Coupon</h2>
-                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Incentive marketing expert</p>
-                        </div>
-                        <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-white rounded-full transition-colors text-gray-400">
-                            <X />
-                        </button>
-                    </div>
+      {/* 5 bis. Formulaire en modale commune */}
+      <AdminModal
+        open={isFormOpen}
+        onClose={() => setIsFormOpen(false)}
+        size="lg"
+        title="Nouveau code promo"
+        description="Le code est appliqué au panier dès sa création."
+        footer={
+          <>
+            <AdminButton variant="secondary" onClick={() => setIsFormOpen(false)} disabled={isCreating}>
+              Annuler
+            </AdminButton>
+            <AdminButton type="submit" form="coupon-form" disabled={isCreating}>
+              {isCreating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              Créer le code
+            </AdminButton>
+          </>
+        }
+      >
+        <form id="coupon-form" onSubmit={handleCreate} className="space-y-4">
+          <AdminField label="Code" htmlFor="coupon-code" required>
+            <input
+              id="coupon-code"
+              type="text"
+              required
+              placeholder="ROOTPRONTO20"
+              value={formData.code}
+              onChange={(event) => setFormData({ ...formData, code: event.target.value.toUpperCase() })}
+              className={`${INPUT} font-black tracking-widest`}
+            />
+          </AdminField>
 
-                    <form onSubmit={handleCreate} className="p-8 space-y-6">
-                        <div className="space-y-2">
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Code Promo</label>
-                            <input
-                                type="text"
-                                required
-                                placeholder="EX: ROOTPRONTO20"
-                                value={formData.code}
-                                onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
-                                className="w-full px-6 py-4 bg-gray-50 border-none rounded-2xl font-black text-gray-900 focus:bg-white focus:ring-4 focus:ring-green-500/10 transition-all outline-none"
-                            />
-                        </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <AdminField label="Type de réduction" htmlFor="coupon-type">
+              <select
+                id="coupon-type"
+                value={formData.discountType}
+                onChange={(event) =>
+                  setFormData({ ...formData, discountType: event.target.value as 'percentage' | 'fixed' })
+                }
+                className={`${INPUT} cursor-pointer`}
+              >
+                <option value="percentage">Pourcentage (%)</option>
+                <option value="fixed">Montant fixe (DT)</option>
+              </select>
+            </AdminField>
+            <AdminField label="Valeur" htmlFor="coupon-value" required>
+              <input
+                id="coupon-value"
+                type="number"
+                required
+                min={1}
+                value={formData.discountValue || ''}
+                onChange={(event) => setFormData({ ...formData, discountValue: Number(event.target.value) })}
+                className={INPUT}
+              />
+            </AdminField>
+          </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Type</label>
-                                <select
-                                    value={formData.discountType}
-                                    onChange={(e) => setFormData({ ...formData, discountType: e.target.value as 'percentage'|'fixed' })}
-                                    className="w-full px-4 py-4 bg-gray-50 border-none rounded-2xl font-bold text-xs uppercase tracking-widest outline-none appearance-none cursor-pointer focus:bg-white transition-all"
-                                >
-                                    <option value="percentage">Pourcentage %</option>
-                                    <option value="fixed">Montant fixe DT</option>
-                                </select>
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Valeur</label>
-                                <input
-                                    type="number"
-                                    required
-                                    min="1"
-                                    value={formData.discountValue}
-                                    onChange={(e) => setFormData({ ...formData, discountValue: Number(e.target.value) })}
-                                    className="w-full px-6 py-4 bg-gray-50 border-none rounded-2xl font-black text-gray-900 outline-none focus:bg-white transition-all"
-                                />
-                            </div>
-                        </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <AdminField label="Minimum de commande (DT)" htmlFor="coupon-min">
+              <input
+                id="coupon-min"
+                type="number"
+                min={0}
+                value={formData.minOrderValue || ''}
+                onChange={(event) => setFormData({ ...formData, minOrderValue: Number(event.target.value) })}
+                className={INPUT}
+              />
+            </AdminField>
+            <AdminField label="Plafond d’utilisation" htmlFor="coupon-max" hint="Laisser vide pour illimité.">
+              <input
+                id="coupon-max"
+                type="number"
+                min={1}
+                placeholder="Illimité"
+                value={formData.maxUses}
+                onChange={(event) => setFormData({ ...formData, maxUses: event.target.value })}
+                className={INPUT}
+              />
+            </AdminField>
+          </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Min. Commande (DT)</label>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    value={formData.minOrderValue}
-                                    onChange={(e) => setFormData({ ...formData, minOrderValue: Number(e.target.value) })}
-                                    className="w-full px-6 py-4 bg-gray-50 border-none rounded-2xl font-bold text-gray-900 outline-none focus:bg-white transition-all"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Fin de validité</label>
-                                <input
-                                    type="date"
-                                    value={formData.expiresAt ? String(formData.expiresAt).split('T')[0] : ''}
-                                    onChange={(e) => setFormData({ ...formData, expiresAt: e.target.value })}
-                                    className="w-full px-6 py-4 bg-gray-50 border-none rounded-2xl font-bold text-gray-900 outline-none focus:bg-white transition-all"
-                                />
-                            </div>
-                        </div>
+          <AdminField label="Fin de validité" htmlFor="coupon-expiry" hint="Laisser vide pour aucune échéance.">
+            <input
+              id="coupon-expiry"
+              type="date"
+              value={formData.expiresAt}
+              onChange={(event) => setFormData({ ...formData, expiresAt: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+        </form>
+      </AdminModal>
 
-                        <button
-                            type="submit"
-                            disabled={isCreating}
-                            className="w-full bg-gray-900 text-white py-5 rounded-2xl font-black text-sm tracking-[0.2em] hover:bg-black transition-all shadow-xl flex items-center justify-center gap-3 active:scale-95 disabled:opacity-50 mt-4"
-                        >
-                            {isCreating ? <Loader2 className="animate-spin" /> : <Ticket size={20} />}
-                            CRÉER LE COUPON
-                        </button>
-                    </form>
-                </motion.div>
-            </div>
-        )}
-      </AnimatePresence>
-    </div>
+      {/* 5 ter. Confirmation de suppression en modale commune */}
+      <AdminModal
+        open={Boolean(toDelete)}
+        onClose={() => setToDelete(null)}
+        size="md"
+        title="Supprimer ce code promo ?"
+        description="Le code ne pourra plus être appliqué au panier. Les commandes passées ne changent pas."
+        footer={
+          <>
+            <AdminButton variant="secondary" onClick={() => setToDelete(null)} disabled={isDeleting}>
+              Annuler
+            </AdminButton>
+            <AdminButton variant="danger" onClick={handleDelete} disabled={isDeleting}>
+              {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              Supprimer
+            </AdminButton>
+          </>
+        }
+      >
+        <p className="text-sm text-gray-600">
+          Code concerné : <span className="font-black tracking-widest text-gray-900">{toDelete?.code}</span>
+        </p>
+      </AdminModal>
     </AdminShell>
   );
 };
 
 export default AdminCoupons;
-

@@ -1,8 +1,39 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ExternalLink, Eye, RefreshCw, Search } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  ExternalLink,
+  Eye,
+  Receipt,
+  RefreshCw,
+  Search,
+  ShoppingCart,
+  X,
+} from 'lucide-react';
 import { AdminShell } from '../../components/AdminLayout';
 import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
+import {
+  AdminBadge,
+  AdminButton,
+  AdminCard,
+  AdminField,
+  AdminModal,
+  AdminPageHeader,
+  AdminPagination,
+  AdminSearch,
+  AdminSelect,
+  AdminStatCard,
+  AdminStatGrid,
+  AdminTable,
+  AdminTd,
+  AdminTh,
+  AdminThead,
+  AdminToolbar,
+  ADMIN_ICON_BUTTON,
+  ADMIN_ROW,
+  SURFACE,
+  adminButtonClass,
+  type BadgeTone,
+} from '../../components/admin/ui';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
 import { writeHeaders } from '../../utils/csrf';
 
@@ -29,6 +60,15 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   cancelled: 'Annulée',
 };
 
+/** Couleur réservée aux statuts : ambre en attente, vert livré, rouge annulé. */
+const STATUS_TONE: Record<OrderStatus, BadgeTone> = {
+  pending: 'warning',
+  confirmed: 'neutral',
+  shipped: 'neutral',
+  delivered: 'success',
+  cancelled: 'danger',
+};
+
 /** Transitions proposées : on ne « rétrograde » pas une commande livrée. */
 const NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
   pending: ['confirmed', 'cancelled'],
@@ -38,6 +78,11 @@ const NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
   cancelled: [],
 };
 
+const orderId = (order: AdminOrder) => order.id || order._id || '';
+const money = (value: unknown) => `${Number(value || 0).toFixed(3)} TND`;
+const date = (value?: string) =>
+  value ? new Date(value).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+
 const AdminOrders: React.FC = () => {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
@@ -45,10 +90,14 @@ const AdminOrders: React.FC = () => {
   const [error, setError] = useState<FriendlyError | null>(null);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<'all' | OrderStatus>('all');
-  const [searchInput, setSearchInput] = useState('');
+  // Le terme peut venir de la recherche globale de l'en-tête (`?q=`).
+  const [searchParams] = useSearchParams();
+  const [searchInput, setSearchInput] = useState(() => searchParams.get('q') || '');
   const [search, setSearch] = useState('');
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
+  // Détail en modale : plus de navigation hors de l'écran pour consulter une commande.
+  const [detail, setDetail] = useState<AdminOrder | null>(null);
 
   const query = useMemo(() => {
     const params = new URLSearchParams({ page: String(page), limit: '20' });
@@ -84,7 +133,7 @@ const AdminOrders: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [query]);
+  }, [query, page]);
 
   useEffect(() => {
     fetchOrders();
@@ -110,10 +159,6 @@ const AdminOrders: React.FC = () => {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  // Le statut et la recherche sont filtrés par l'API (GET /api/orders?status=&search=) :
-  // la pagination et le compteur portent donc sur le résultat filtré.
-  const filtered = orders;
-
   const changeStatus = async (order: AdminOrder, next: OrderStatus) => {
     const id = order.id || order._id;
     if (!id) return;
@@ -133,6 +178,7 @@ const AdminOrders: React.FC = () => {
       setOrders((current) =>
         current.map((row) => ((row.id || row._id) === id ? { ...row, status: next } : row)),
       );
+      setDetail((current) => (current && (current.id || current._id) === id ? { ...current, status: next } : current));
       setNotice({ type: 'ok', text: `Commande passée en « ${STATUS_LABEL[next]} ».` });
     } catch (err) {
       setNotice({ type: 'error', text: errorFromException(err).message });
@@ -144,57 +190,111 @@ const AdminOrders: React.FC = () => {
   const units = (order: AdminOrder) =>
     (order.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0);
 
+  /* ── Statistiques : calculées depuis les données réellement chargées ── */
+  const pendingCount = orders.filter((order) => order.status === 'pending').length;
+  const paidTotal = orders.filter((order) => order.isPaid).reduce((sum, order) => sum + Number(order.total || 0), 0);
+  const pageRevenue = orders
+    .filter((order) => order.status !== 'cancelled')
+    .reduce((sum, order) => sum + Number(order.total || 0), 0);
+
+  const statusActions = (order: AdminOrder) => {
+    const id = orderId(order);
+    return (
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={() => setDetail(order)} className={ADMIN_ICON_BUTTON} aria-label="Voir le détail">
+          <Eye className="h-4 w-4" aria-hidden="true" />
+        </button>
+        {NEXT_STATUS[order.status]?.map((next) => (
+          <AdminButton
+            key={next}
+            size="sm"
+            variant={next === 'cancelled' ? 'danger' : 'primary'}
+            disabled={pendingId === id}
+            onClick={() => changeStatus(order, next)}
+          >
+            {next === 'cancelled' ? 'Annuler' : STATUS_LABEL[next]}
+          </AdminButton>
+        ))}
+        {id && (
+          <a
+            href={`/api/orders/${id}/invoice`}
+            target="_blank"
+            rel="noreferrer"
+            className={adminButtonClass('secondary', 'sm')}
+            title="Télécharger la facture (si elle a été générée)"
+          >
+            <Receipt className="h-3.5 w-3.5" aria-hidden="true" /> Facture
+          </a>
+        )}
+      </div>
+    );
+  };
+
   return (
     <AdminShell>
       <div className="space-y-6">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="font-seasons text-3xl text-[#4B2E05]">Commandes</h1>
-            <p className="text-sm text-[#4B2E05]/60 mt-1">
-              {pagination.total > 0
-                ? `${pagination.total} commande${pagination.total > 1 ? 's' : ''} enregistrée${pagination.total > 1 ? 's' : ''}`
-                : 'Suivi et changement de statut des commandes'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={fetchOrders}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#4B2E05]/20 text-[#4B2E05] text-sm font-seasons hover:border-[#357A32] transition-colors"
-          >
-            <RefreshCw className="h-4 w-4" /> Rafraîchir
-          </button>
-        </header>
+        {/* 1. Titre, description, action principale */}
+        <AdminPageHeader
+          title="Commandes"
+          description="Suivi des commandes, du paiement et des expéditions."
+          actions={
+            <AdminButton
+              variant="secondary"
+              onClick={fetchOrders}
+              icon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
+            >
+              Rafraîchir
+            </AdminButton>
+          }
+        />
 
         {notice && (
           <div
             role={notice.type === 'error' ? 'alert' : 'status'}
-            className={`rounded-xl border p-4 text-sm font-seasons ${
+            className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
               notice.type === 'error'
-                ? 'bg-red-50 border-red-200 text-[#4B2E05]'
-                : 'bg-[#357A32]/10 border-[#357A32]/30 text-[#4B2E05]'
+                ? 'border-rose-200 bg-rose-50 text-rose-800'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-800'
             }`}
           >
-            {notice.text}
+            <p className="flex-1 font-medium">{notice.text}</p>
+            <button type="button" onClick={() => setNotice(null)} aria-label="Fermer" className="opacity-60 hover:opacity-100">
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          <label className="relative flex-1">
-            <span className="sr-only">Rechercher une commande</span>
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#4B2E05]/40" aria-hidden="true" />
-            <input
-              type="search"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Client, e-mail ou référence…"
-              className="w-full pl-11 pr-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05] focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
-            />
-          </label>
-          <select
+        {/* 2. Cartes de statistiques — chiffres de la page courante */}
+        <AdminStatGrid>
+          <AdminStatCard
+            label="Commandes"
+            value={pagination.total}
+            hint="Toutes périodes confondues"
+            icon={<ShoppingCart className="h-4 w-4" aria-hidden="true" />}
+          />
+          <AdminStatCard
+            label="En attente"
+            value={pendingCount}
+            hint={pendingCount > 0 ? 'À confirmer' : 'Rien à traiter'}
+            tone={pendingCount > 0 ? 'warning' : 'neutral'}
+          />
+          <AdminStatCard label="Montant de la page" value={money(pageRevenue)} hint="Hors commandes annulées" />
+          <AdminStatCard label="Encaissé (page)" value={money(paidTotal)} hint="Commandes marquées payées" />
+        </AdminStatGrid>
+
+        {/* 3. Recherche et filtres */}
+        <AdminToolbar>
+          <AdminSearch
+            value={searchInput}
+            onChange={setSearchInput}
+            placeholder="Client, e-mail ou référence…"
+            icon={<Search className="h-4 w-4" aria-hidden="true" />}
+            label="Rechercher une commande"
+          />
+          <AdminSelect
+            label="Filtrer par statut"
             value={status}
             onChange={(event) => setStatus(event.target.value as typeof status)}
-            aria-label="Filtrer par statut"
-            className="px-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05]"
           >
             <option value="all">Tous les statuts</option>
             {(Object.keys(STATUS_LABEL) as OrderStatus[]).map((value) => (
@@ -202,145 +302,205 @@ const AdminOrders: React.FC = () => {
                 {STATUS_LABEL[value]}
               </option>
             ))}
-          </select>
-        </div>
+          </AdminSelect>
+        </AdminToolbar>
 
+        {/* 4. Contenu : tableau sur grand écran, cartes sur téléphone */}
         {error ? (
           <AdminError error={error} onRetry={fetchOrders} />
         ) : loading ? (
           <AdminLoading label="Chargement des commandes…" />
-        ) : filtered.length === 0 ? (
-          <div className="bg-white border border-[#4B2E05]/10 rounded-2xl">
+        ) : orders.length === 0 ? (
+          <AdminCard flush>
             <AdminEmpty
-              title={orders.length === 0 ? 'Aucune commande pour le moment' : 'Aucune commande ne correspond'}
+              title={search || status !== 'all' ? 'Aucune commande ne correspond' : 'Aucune commande pour le moment'}
               description={
-                orders.length === 0
-                  ? 'Les commandes passées sur la boutique apparaîtront ici dès la première vente.'
-                  : 'Modifiez le statut ou effacez la recherche pour voir les autres commandes.'
+                search || status !== 'all'
+                  ? 'Modifiez le statut ou effacez la recherche pour voir les autres commandes.'
+                  : 'Les commandes passées sur la boutique apparaîtront ici dès la première vente.'
               }
             />
-          </div>
+          </AdminCard>
         ) : (
-          <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="bg-[#F5F2EA] text-[#4B2E05]/70 text-xs uppercase tracking-wider">
-                <tr>
-                  <th className="px-4 py-3">Référence</th>
-                  <th className="px-4 py-3">Client</th>
-                  <th className="px-4 py-3">Articles</th>
-                  <th className="px-4 py-3">Total</th>
-                  <th className="px-4 py-3">Statut</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#4B2E05]/10">
-                {filtered.map((order) => {
-                  const id = order.id || order._id || '';
-                  return (
-                    <tr key={id} className="align-top">
-                      <td className="px-4 py-4">
-                        <p className="font-seasons text-[#4B2E05]">{id.slice(0, 8).toUpperCase()}</p>
-                        <p className="text-xs text-[#4B2E05]/45">
-                          {order.createdAt ? new Date(order.createdAt).toLocaleDateString('fr-FR') : '—'}
-                        </p>
-                      </td>
-                      <td className="px-4 py-4 text-sm text-[#4B2E05]/80">
-                        {order.user ? (
-                          <>
-                            <p>
-                              {order.user.firstName} {order.user.lastName}
-                            </p>
-                            <p className="text-xs text-[#4B2E05]/45">{order.user.email}</p>
-                          </>
-                        ) : (
-                          <span className="text-[#4B2E05]/40">Compte supprimé</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-4 text-sm text-[#4B2E05]/70">
-                        {units(order)} article{units(order) > 1 ? 's' : ''}
-                      </td>
-                      <td className="px-4 py-4 text-sm font-semibold text-[#357A32]">
-                        {Number(order.total).toFixed(3)} TND
-                        <span className="block text-xs font-normal text-[#4B2E05]/45">
-                          {order.isPaid ? 'Payée' : 'À encaisser'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4">
-                        <span className="inline-flex text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F5F2EA] text-[#4B2E05]">
-                          {STATUS_LABEL[order.status] || order.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4">
-                        <div className="flex flex-wrap justify-end gap-2">
-                          {id && (
-                            <Link
-                              to={`/commande/${id}`}
-                              className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg border border-[#4B2E05]/20 hover:border-[#357A32] text-[#4B2E05] transition-colors"
-                            >
-                              <Eye className="h-3.5 w-3.5" /> Voir
-                            </Link>
+          <>
+            {/* Mobile */}
+            <div className="space-y-3 lg:hidden">
+              {orders.map((order) => {
+                const id = orderId(order);
+                return (
+                  <div key={id} className={`${SURFACE} p-4`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-black text-gray-900">{id.slice(0, 8).toUpperCase()}</p>
+                        <p className="text-xs text-gray-400">{date(order.createdAt)}</p>
+                      </div>
+                      <AdminBadge tone={STATUS_TONE[order.status]} dot>
+                        {STATUS_LABEL[order.status] || order.status}
+                      </AdminBadge>
+                    </div>
+                    <div className="mt-3 space-y-1 text-sm">
+                      <p className="font-semibold text-gray-800">
+                        {order.user ? `${order.user.firstName || ''} ${order.user.lastName || ''}`.trim() : 'Compte supprimé'}
+                      </p>
+                      <p className="truncate text-xs text-gray-400">{order.user?.email}</p>
+                      <p className="text-xs text-gray-500">
+                        {units(order)} article{units(order) > 1 ? 's' : ''} · {money(order.total)}
+                        {order.isPaid ? ' · payée' : ' · à encaisser'}
+                      </p>
+                    </div>
+                    <div className="mt-3 flex justify-end border-t border-gray-50 pt-3">{statusActions(order)}</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop */}
+            <div className="hidden lg:block">
+              <AdminTable aria-label="Liste des commandes">
+                <AdminThead>
+                  <tr>
+                    <AdminTh>Référence</AdminTh>
+                    <AdminTh>Client</AdminTh>
+                    <AdminTh>Articles</AdminTh>
+                    <AdminTh>Total</AdminTh>
+                    <AdminTh>Statut</AdminTh>
+                    <AdminTh align="right">Actions</AdminTh>
+                  </tr>
+                </AdminThead>
+                <tbody>
+                  {orders.map((order) => {
+                    const id = orderId(order);
+                    return (
+                      <tr key={id} className={ADMIN_ROW}>
+                        <AdminTd>
+                          <p className="font-bold text-gray-900">{id.slice(0, 8).toUpperCase()}</p>
+                          <p className="text-xs text-gray-400">{date(order.createdAt)}</p>
+                        </AdminTd>
+                        <AdminTd>
+                          {order.user ? (
+                            <>
+                              <p className="font-semibold text-gray-800">
+                                {order.user.firstName} {order.user.lastName}
+                              </p>
+                              <p className="text-xs text-gray-400">{order.user.email}</p>
+                            </>
+                          ) : (
+                            <span className="text-gray-400">Compte supprimé</span>
                           )}
-                          {NEXT_STATUS[order.status]?.map((next) => (
-                            <button
-                              key={next}
-                              type="button"
-                              disabled={pendingId === id}
-                              onClick={() => changeStatus(order, next)}
-                              className={`text-xs font-semibold px-3 py-2 rounded-lg transition-colors disabled:opacity-50 ${
-                                next === 'cancelled'
-                                  ? 'border border-red-200 text-red-700 hover:bg-red-50'
-                                  : 'bg-[#357A32] text-white hover:bg-[#4B2E05]'
-                              }`}
-                            >
-                              {next === 'cancelled' ? 'Annuler' : STATUS_LABEL[next]}
-                            </button>
-                          ))}
-                          {id && (
-                            <a
-                              href={`/api/orders/${id}/invoice`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg border border-[#4B2E05]/20 hover:border-[#357A32] text-[#4B2E05] transition-colors"
-                            >
-                              <ExternalLink className="h-3.5 w-3.5" /> Facture
-                            </a>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </AdminTd>
+                        <AdminTd className="text-gray-500">
+                          {units(order)} article{units(order) > 1 ? 's' : ''}
+                        </AdminTd>
+                        <AdminTd>
+                          <span className="font-bold text-gray-900">{money(order.total)}</span>
+                          <span className="block text-xs text-gray-400">{order.isPaid ? 'Payée' : 'À encaisser'}</span>
+                        </AdminTd>
+                        <AdminTd>
+                          <AdminBadge tone={STATUS_TONE[order.status]} dot>
+                            {STATUS_LABEL[order.status] || order.status}
+                          </AdminBadge>
+                        </AdminTd>
+                        <AdminTd align="right">{statusActions(order)}</AdminTd>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </AdminTable>
+            </div>
+          </>
         )}
 
+        {/* 5. Pagination */}
         {!error && !loading && pagination.pages > 1 && (
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setPage((value) => Math.max(1, value - 1))}
-              disabled={page <= 1}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#4B2E05]/20 text-sm text-[#4B2E05] disabled:opacity-40"
-            >
-              <ChevronLeft className="h-4 w-4" /> Précédent
-            </button>
-            <p className="text-sm text-[#4B2E05]/60">
-              Page {pagination.page} sur {pagination.pages}
-            </p>
-            <button
-              type="button"
-              onClick={() => setPage((value) => Math.min(pagination.pages, value + 1))}
-              disabled={page >= pagination.pages}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#4B2E05]/20 text-sm text-[#4B2E05] disabled:opacity-40"
-            >
-              Suivant <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
+          <AdminPagination page={pagination.page} pages={pagination.pages} onPage={setPage} />
         )}
       </div>
+
+      {/* 5. Détail en modale */}
+      <AdminOrderDetail order={detail} onClose={() => setDetail(null)} onStatus={changeStatus} pendingId={pendingId} />
     </AdminShell>
   );
 };
+
+/** Modale de détail : utilise le composant commun comme tous les autres écrans. */
+const AdminOrderDetail: React.FC<{
+  order: AdminOrder | null;
+  onClose: () => void;
+  onStatus: (order: AdminOrder, next: OrderStatus) => void;
+  pendingId: string | null;
+}> = ({ order, onClose, onStatus, pendingId }) => (
+  <AdminModal
+    open={Boolean(order)}
+    onClose={onClose}
+    size="md"
+    title={`Commande ${(order?.id || order?._id || '').slice(0, 8).toUpperCase()}`}
+    description={date(order?.createdAt)}
+    footer={
+      order ? (
+        <>
+          {NEXT_STATUS[order.status]?.map((next) => (
+            <AdminButton
+              key={next}
+              size="sm"
+              variant={next === 'cancelled' ? 'danger' : 'primary'}
+              disabled={pendingId === (order.id || order._id)}
+              onClick={() => onStatus(order, next)}
+            >
+              {next === 'cancelled' ? 'Annuler la commande' : `Marquer ${STATUS_LABEL[next].toLowerCase()}`}
+            </AdminButton>
+          ))}
+          <Link to={`/commande/${order.id || order._id}`} className={adminButtonClass('secondary', 'sm')}>
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> Page client
+          </Link>
+        </>
+      ) : null
+    }
+  >
+    {order && (
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <AdminField label="Client">
+            <p className="text-sm font-semibold text-gray-800">
+              {order.user ? `${order.user.firstName || ''} ${order.user.lastName || ''}`.trim() : 'Compte supprimé'}
+            </p>
+            <p className="text-xs text-gray-400">{order.user?.email || '—'}</p>
+          </AdminField>
+          <AdminField label="Statut">
+            <AdminBadge tone={STATUS_TONE[order.status]} dot>
+              {STATUS_LABEL[order.status] || order.status}
+            </AdminBadge>
+          </AdminField>
+          <AdminField label="Montant">
+            <p className="text-sm font-black text-gray-900">{money(order.total)}</p>
+            <p className="text-xs text-gray-400">{order.isPaid ? 'Payée' : 'À encaisser'}</p>
+          </AdminField>
+          <AdminField label="Suivi">
+            <p className="text-sm font-semibold text-gray-800">{order.trackingNumber || '—'}</p>
+          </AdminField>
+        </div>
+
+        <div>
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gray-400">Articles</p>
+          {order.items?.length ? (
+            <ul className="divide-y divide-gray-50 rounded-xl border border-gray-100">
+              {order.items.map((item, index) => (
+                <li key={`${item.name}-${index}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                  <span className="min-w-0 truncate text-gray-700">
+                    {item.name || 'Article'} <span className="text-gray-400">x {item.quantity || 0}</span>
+                  </span>
+                  <span className="shrink-0 font-semibold text-gray-900">
+                    {money(Number(item.price || 0) * Number(item.quantity || 0))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-gray-400">Aucun détail d’article enregistré.</p>
+          )}
+        </div>
+      </div>
+    )}
+  </AdminModal>
+);
 
 export default AdminOrders;

@@ -1,8 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { Eye, RefreshCw, ShoppingBag, TrendingUp, Users, Wallet } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AdminShell } from '../../components/AdminLayout';
 import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
+import {
+  AdminButton,
+  AdminPageHeader,
+  AdminSectionTitle,
+  AdminSelect,
+  AdminStatCard,
+  AdminStatGrid,
+  AdminToolbar,
+  SURFACE,
+} from '../../components/admin/ui';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
 import { writeHeaders } from '../../utils/csrf';
 
@@ -19,21 +29,23 @@ interface Analytics {
 /**
  * Analyse et rapports (30 derniers jours).
  *
- * Les anciens indicateurs affichaient des progressions inventées (« ↑ 12,5 %
- * vs last month ») et un graphique vide. On affiche désormais uniquement les
- * chiffres renvoyés par l'API et un vrai graphique du chiffre d'affaires
- * quotidien ; l'absence de données est dite explicitement.
+ * Uniquement les chiffres renvoyés par l'API : aucune progression inventée,
+ * aucune estimation. L'absence de données est dite explicitement, et le
+ * graphique est en niveaux de gris puisque la couleur est réservée aux statuts.
  */
 const AdminAnalytics: React.FC = () => {
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<FriendlyError | null>(null);
+  // Le sélecteur de période n'existait pas : la fenêtre était figée à 30 jours
+  // alors que l'API accepte déjà un paramètre `days`.
+  const [days, setDays] = useState(30);
 
   const fetchAnalytics = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/orders/admin/analytics?days=30', {
+      const response = await fetch(`/api/orders/admin/analytics?days=${days}`, {
         credentials: 'include',
         headers: await writeHeaders({ 'Content-Type': 'application/json' }),
       });
@@ -49,7 +61,7 @@ const AdminAnalytics: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [days]);
 
   useEffect(() => {
     fetchAnalytics();
@@ -60,25 +72,24 @@ const AdminAnalytics: React.FC = () => {
     label: new Date(`${day.date}T12:00:00Z`).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }),
   }));
   const hasRevenue = chartData.some((day) => Number(day.revenue) > 0);
+  const money = (value: unknown) => `${Number(value || 0).toLocaleString('fr-FR')} TND`;
 
   return (
     <AdminShell>
-      <div className="space-y-8">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="font-seasons text-3xl text-[#4B2E05]">Analyse</h1>
-            <p className="text-sm text-[#4B2E05]/60 mt-1">
-              Chiffres réels des 30 derniers jours — aucune estimation, aucune progression inventée.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={fetchAnalytics}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#4B2E05]/20 text-[#4B2E05] text-sm font-seasons hover:border-[#357A32] transition-colors"
-          >
-            <RefreshCw className="h-4 w-4" /> Rafraîchir
-          </button>
-        </header>
+      <div className="space-y-6">
+        <AdminPageHeader
+          title="Analyse"
+          description={`Chiffres réels des ${days} derniers jours — aucune estimation, aucune progression inventée.`}
+          actions={
+            <AdminButton
+              variant="secondary"
+              onClick={fetchAnalytics}
+              icon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
+            >
+              Rafraîchir
+            </AdminButton>
+          }
+        />
 
         {error ? (
           <AdminError error={error} onRetry={fetchAnalytics} />
@@ -88,36 +99,88 @@ const AdminAnalytics: React.FC = () => {
           <AdminEmpty title="Aucune donnée" description="Aucune commande sur la période." />
         ) : (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-              {[
-                { label: 'Chiffre d’affaires', value: `${Number(analytics.totalRevenue || 0).toLocaleString('fr-FR')} TND` },
-                { label: 'Commandes', value: analytics.totalOrders },
-                { label: 'Panier moyen', value: `${Number(analytics.averageOrderValue || 0).toFixed(2)} TND` },
-                { label: 'Visiteurs uniques', value: analytics.uniqueVisitors },
-                { label: 'Conversion', value: `${Number(analytics.conversionRate || 0).toFixed(2)} %` },
-              ].map((card) => (
-                <div key={card.label} className="bg-white border border-[#4B2E05]/10 rounded-2xl p-5">
-                  <p className="text-xs uppercase tracking-wider text-[#4B2E05]/50">{card.label}</p>
-                  <p className="font-seasons text-2xl text-[#4B2E05] mt-1">{card.value}</p>
-                </div>
-              ))}
-            </div>
+            <AdminStatGrid columns={4}>
+              <AdminStatCard
+                label="Chiffre d’affaires"
+                value={money(analytics.totalRevenue)}
+                hint={`${days} derniers jours, hors annulations`}
+                icon={<Wallet className="h-4 w-4" aria-hidden="true" />}
+              />
+              <AdminStatCard
+                label="Commandes"
+                value={Number(analytics.totalOrders || 0)}
+                hint={`Commandes sur ${days} jours`}
+                icon={<ShoppingBag className="h-4 w-4" aria-hidden="true" />}
+              />
+              <AdminStatCard
+                label="Panier moyen"
+                value={`${Number(analytics.averageOrderValue || 0).toFixed(2)} TND`}
+                hint="CA ÷ nombre de commandes"
+                icon={<TrendingUp className="h-4 w-4" aria-hidden="true" />}
+              />
+              <AdminStatCard
+                label="Visiteurs uniques"
+                value={Number(analytics.uniqueVisitors || 0)}
+                hint={`Conversion ${Number(analytics.conversionRate || 0).toFixed(2)} %`}
+                icon={<Users className="h-4 w-4" aria-hidden="true" />}
+              />
+            </AdminStatGrid>
+
+            {/* 3. Filtre de période */}
+            <AdminToolbar>
+              <AdminSelect
+                label="Choisir la période analysée"
+                value={String(days)}
+                onChange={(event) => setDays(Number(event.target.value))}
+              >
+                <option value="7">7 derniers jours</option>
+                <option value="30">30 derniers jours</option>
+                <option value="90">90 derniers jours</option>
+              </AdminSelect>
+            </AdminToolbar>
 
             <div className="grid gap-6 lg:grid-cols-3">
-              <div className="lg:col-span-2 bg-white border border-[#4B2E05]/10 rounded-2xl p-6">
-                <h2 className="font-seasons text-xl text-[#4B2E05] mb-4">Chiffre d’affaires quotidien</h2>
+              <section className={`${SURFACE} p-5 sm:p-6 lg:col-span-2`}>
+                <AdminSectionTitle
+                  title="Chiffre d’affaires quotidien"
+                  description={`${days} derniers jours, commandes annulées exclues.`}
+                />
                 {hasRevenue ? (
                   <div className="h-64" role="img" aria-label="Graphique du chiffre d’affaires quotidien">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={chartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#4B2E0510" />
-                        <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
-                        <YAxis tick={{ fontSize: 11 }} width={45} />
-                        <Tooltip
-                          formatter={(value: number) => [`${Number(value).toFixed(2)} TND`, 'CA']}
-                          labelFormatter={(label) => `Le ${label}`}
+                        <defs>
+                          <linearGradient id="adminRevenue" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#111827" stopOpacity={0.18} />
+                            <stop offset="100%" stopColor="#111827" stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
+                        <XAxis
+                          dataKey="label"
+                          tick={{ fontSize: 11, fill: '#9ca3af' }}
+                          interval="preserveStartEnd"
+                          axisLine={false}
+                          tickLine={false}
                         />
-                        <Area type="monotone" dataKey="revenue" stroke="#357A32" fill="#357A3222" strokeWidth={2} />
+                        <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} width={45} axisLine={false} tickLine={false} />
+                        <Tooltip
+                          formatter={(value) => [`${Number(value).toFixed(2)} TND`, 'CA']}
+                          labelFormatter={(label) => `Le ${label}`}
+                          contentStyle={{
+                            borderRadius: 12,
+                            border: '1px solid #f3f4f6',
+                            boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.08)',
+                            fontSize: 12,
+                          }}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="revenue"
+                          stroke="#111827"
+                          strokeWidth={2}
+                          fill="url(#adminRevenue)"
+                        />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -127,16 +190,19 @@ const AdminAnalytics: React.FC = () => {
                     description="Le graphique s’affichera dès la première commande enregistrée."
                   />
                 )}
-              </div>
+              </section>
 
-              <div className="bg-white border border-[#4B2E05]/10 rounded-2xl p-6">
-                <h2 className="font-seasons text-xl text-[#4B2E05] mb-4">Meilleures ventes</h2>
+              <section className={`${SURFACE} p-5 sm:p-6`}>
+                <AdminSectionTitle title="Meilleures ventes" description="Classement par quantités vendues." />
                 {analytics.topProducts?.length ? (
-                  <ul className="divide-y divide-[#4B2E05]/10">
+                  <ul className="divide-y divide-gray-50">
                     {analytics.topProducts.map((product) => (
                       <li key={product.name} className="flex items-center justify-between gap-3 py-3">
-                        <span className="font-seasons text-sm text-[#4B2E05]">{product.name}</span>
-                        <span className="text-sm font-semibold text-[#357A32] whitespace-nowrap">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <Eye className="h-3.5 w-3.5 shrink-0 text-gray-300" aria-hidden="true" />
+                          <span className="truncate text-sm font-medium text-gray-800">{product.name}</span>
+                        </span>
+                        <span className="shrink-0 text-sm font-bold text-gray-900">
                           {Number(product.revenue).toFixed(2)} TND
                         </span>
                       </li>
@@ -145,7 +211,7 @@ const AdminAnalytics: React.FC = () => {
                 ) : (
                   <AdminEmpty title="Aucune vente" description="Les produits vendus apparaîtront ici." />
                 )}
-              </div>
+              </section>
             </div>
           </>
         )}
