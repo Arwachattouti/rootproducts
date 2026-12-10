@@ -151,8 +151,14 @@ alors leur état « en préparation » ou « introuvable », sans erreur serveur
 | Commande | Portée |
 | --- | --- |
 | `npm --prefix backend test` | 33 tests : API (dont producteurs et ateliers) |
-| `npm --prefix frontend test` | 86 tests : contrats, formatage, anti-régression |
+| `npm --prefix frontend test` | 94 tests : contrats, formatage, rendu avec données |
 | `npm --prefix backend run build` / `npm --prefix frontend run build` | Compilation TypeScript + build Vite |
+
+`frontend/src/pages/utilisateur/ProducersWorkshops.test.tsx` rend les rubriques
+publiques avec un jeu de données simulé (deux producteurs, un atelier à venir,
+un atelier passé, un complet) : recherche, filtre par savoir-faire, places
+restantes, masquage des ateliers passés et états vides sont ainsi couverts sans
+réseau ni fiche fictive publiée.
 
 Garde-fous notables : `frontend/src/features/producteurs/producersContracts.test.ts`
 empêche de rebrancher le registre TypeScript comme source des portraits, et
