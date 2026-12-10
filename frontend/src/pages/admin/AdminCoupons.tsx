@@ -23,6 +23,7 @@ import {
   StudioBadge,
   StudioButton,
   StudioHeader,
+  StudioModal,
   StudioSearch,
   StudioStat,
   StudioStatGrid,
@@ -614,68 +615,6 @@ const AdminCoupons: React.FC = () => {
         </div>
       </StudioModal>
     </AdminShell>
-  );
-};
-
-/* ── Modale v2 : même structure que `AdminModal`, finition plus sobre ───── */
-
-const StudioModal: React.FC<{
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  eyebrow?: string;
-  description?: string;
-  children: React.ReactNode;
-  footer?: React.ReactNode;
-}> = ({ open, onClose, title, eyebrow, description, children, footer }) => {
-  React.useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-6"
-      onClick={onClose}
-      role="presentation"
-    >
-      <div className="absolute inset-0 bg-ink-950/35 backdrop-blur-[2px]" aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onClick={(event) => event.stopPropagation()}
-        className="relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[18px] bg-white shadow-[0_24px_64px_-24px_rgba(11,15,19,0.45)] sm:max-w-lg sm:rounded-[16px]"
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-ink-100 px-5 py-4">
-          <div className="min-w-0">
-            {eyebrow && <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-400">{eyebrow}</p>}
-            <h2 className="mt-1 font-display text-[19px] leading-tight text-ink-950">{title}</h2>
-            {description && <p className="mt-1 text-[12.5px] leading-relaxed text-ink-500">{description}</p>}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer"
-            className="shrink-0 rounded-lg p-1.5 text-ink-300 transition-colors hover:bg-ink-50 hover:text-ink-900"
-          >
-            ✕
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
-        {footer && (
-          <div className="flex flex-wrap justify-end gap-2 border-t border-ink-100 bg-ink-50/40 px-5 py-3.5">
-            {footer}
-          </div>
-        )}
-      </div>
-    </div>
   );
 };
 

@@ -190,7 +190,7 @@ const AdminReturns: React.FC = () => {
   const decisionButtons = (item: AdminReturn) => {
     const id = item.id || item._id || '';
     const decided = item.status === 'approved' || item.status === 'rejected';
-    if (decided) return <span className="text-xs text-gray-400">Décision enregistrée</span>;
+    if (decided) return <span className="text-xs text-ink-400">Décision enregistrée</span>;
 
     return (
       <div className="flex flex-wrap justify-end gap-2">
@@ -256,7 +256,7 @@ const AdminReturns: React.FC = () => {
         {notice && (
           <div
             role={notice.type === 'error' ? 'alert' : 'status'}
-            className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
+            className={`flex items-start gap-3 rounded-[10px] border p-4 text-sm ${
               notice.type === 'error'
                 ? 'border-rose-200 bg-rose-50 text-rose-800'
                 : 'border-emerald-200 bg-emerald-50 text-emerald-800'
@@ -323,19 +323,19 @@ const AdminReturns: React.FC = () => {
                   <div key={data.key} className={`${SURFACE} p-4`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-sm font-black text-gray-900">{data.reference}</p>
-                        <p className="text-xs text-gray-400">{data.createdAt}</p>
+                        <p className="text-sm font-semibold text-ink-950">{data.reference}</p>
+                        <p className="text-xs text-ink-400">{data.createdAt}</p>
                       </div>
                       <AdminBadge tone={STATUS_TONE[item.status] || 'neutral'} dot>
                         {STATUS_LABEL[item.status] || item.status}
                       </AdminBadge>
                     </div>
                     <div className="mt-2 space-y-1 text-sm">
-                      <p className="font-semibold text-gray-800">{data.reason}</p>
-                      {data.notes && <p className="text-xs text-gray-400">{data.notes}</p>}
-                      <p className="text-xs text-gray-500">Remboursement : {data.amount > 0 ? money(data.amount) : '—'}</p>
+                      <p className="font-semibold text-ink-900">{data.reason}</p>
+                      {data.notes && <p className="text-xs text-ink-400">{data.notes}</p>}
+                      <p className="text-xs text-ink-500">Remboursement : {data.amount > 0 ? money(data.amount) : '—'}</p>
                     </div>
-                    <div className="mt-3 flex justify-end border-t border-gray-50 pt-3">{decisionButtons(item)}</div>
+                    <div className="mt-3 flex justify-end border-t border-ink-100 pt-3">{decisionButtons(item)}</div>
                   </div>
                 );
               })}
@@ -358,19 +358,19 @@ const AdminReturns: React.FC = () => {
                     return (
                       <tr key={data.key} className={ADMIN_ROW}>
                         <AdminTd>
-                          <p className="font-bold text-gray-900">{data.reference}</p>
-                          <p className="text-xs text-gray-400">{data.createdAt}</p>
+                          <p className="font-bold text-ink-950">{data.reference}</p>
+                          <p className="text-xs text-ink-400">{data.createdAt}</p>
                         </AdminTd>
                         <AdminTd>
-                          <p className="font-medium text-gray-800">{data.reason}</p>
-                          {data.notes && <p className="text-xs text-gray-400">{data.notes}</p>}
+                          <p className="font-medium text-ink-900">{data.reason}</p>
+                          {data.notes && <p className="text-xs text-ink-400">{data.notes}</p>}
                         </AdminTd>
                         <AdminTd>
                           <AdminBadge tone={STATUS_TONE[item.status] || 'neutral'} dot>
                             {STATUS_LABEL[item.status] || item.status}
                           </AdminBadge>
                         </AdminTd>
-                        <AdminTd className="font-semibold text-gray-900">
+                        <AdminTd className="font-semibold text-ink-950">
                           {data.amount > 0 ? money(data.amount) : '—'}
                         </AdminTd>
                         <AdminTd align="right">{decisionButtons(item)}</AdminTd>
@@ -420,7 +420,7 @@ const AdminReturns: React.FC = () => {
         }
       >
         {decision?.kind === 'approve' ? (
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-ink-700">
             Le remboursement est déclenché et la décision est <strong>définitive</strong>. Le client en est informé.
           </p>
         ) : (
@@ -440,7 +440,7 @@ const AdminReturns: React.FC = () => {
           </AdminField>
         )}
         {decisionError && (
-          <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+          <p role="alert" className="mt-3 rounded-[10px] border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
             {decisionError}
           </p>
         )}

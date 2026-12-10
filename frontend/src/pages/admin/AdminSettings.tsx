@@ -147,7 +147,7 @@ const AdminSettings: React.FC = () => {
         onChange={(e) => onChange(e.target.checked)}
         className="sr-only peer"
       />
-      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-gray-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gray-900"></div>
+      <div className="w-11 h-6 bg-ink-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-gray-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-ink-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gray-900"></div>
     </label>
   );
 
@@ -190,18 +190,18 @@ const AdminSettings: React.FC = () => {
           <div className="lg:hidden">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="w-full flex items-center justify-between bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3 text-left"
+              className="w-full flex items-center justify-between bg-white rounded-[14px] border border-ink-100 shadow-sm px-4 py-3 text-left"
             >
               <div className="flex items-center">
                 {activeTabData && (
-                  <activeTabData.icon className="h-5 w-5 mr-3 text-gray-900" />
+                  <activeTabData.icon className="h-5 w-5 mr-3 text-ink-950" />
                 )}
-                <span className="font-medium text-gray-900 text-sm sm:text-base">
+                <span className="font-medium text-ink-950 text-sm sm:text-base">
                   {activeTabData?.name}
                 </span>
               </div>
               <ChevronDown
-                className={`h-5 w-5 text-gray-500 transition-transform duration-200 ${
+                className={`h-5 w-5 text-ink-500 transition-transform duration-200 ${
                   mobileMenuOpen ? 'rotate-180' : ''
                 }`}
               />
@@ -209,7 +209,7 @@ const AdminSettings: React.FC = () => {
 
             {/* Mobile Dropdown */}
             {mobileMenuOpen && (
-              <div className="mt-2 bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100">
+              <div className="mt-2 bg-white rounded-[14px] shadow-lg overflow-hidden border border-ink-100">
                 {tabs.map((tab) => (
                   <button
                     key={tab.id}
@@ -217,7 +217,7 @@ const AdminSettings: React.FC = () => {
                     className={`w-full flex items-center px-4 py-3 text-left text-sm sm:text-base transition-colors ${
                       activeTab === tab.id
                         ? 'bg-gray-900 text-white border-l-4 border-gray-900'
-                        : 'text-gray-700 hover:bg-gray-50 border-l-4 border-transparent'
+                        : 'text-ink-800 hover:bg-ink-50 border-l-4 border-transparent'
                     }`}
                   >
                     <tab.icon className="h-4 w-4 sm:h-5 sm:w-5 mr-3" />
@@ -230,7 +230,7 @@ const AdminSettings: React.FC = () => {
 
           {/* Desktop Sidebar (visible >= lg) */}
           <div className="hidden lg:block lg:col-span-1">
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 xl:p-6 sticky top-8">
+            <div className="bg-white rounded-[14px] border border-ink-100 shadow-sm p-4 xl:p-6 sticky top-8">
               <nav className="space-y-1.5">
                 {tabs.map((tab) => (
                   <button
@@ -239,7 +239,7 @@ const AdminSettings: React.FC = () => {
                     className={`w-full flex items-center px-3 xl:px-4 py-2.5 xl:py-3 text-left rounded-lg transition-colors text-sm xl:text-base ${
                       activeTab === tab.id
                         ? 'bg-gray-900 text-white font-semibold'
-                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                        : 'text-ink-700 hover:bg-ink-100 hover:text-ink-950'
                     }`}
                   >
                     <tab.icon className="h-4 w-4 xl:h-5 xl:w-5 mr-2.5 xl:mr-3 shrink-0" />
@@ -252,17 +252,17 @@ const AdminSettings: React.FC = () => {
 
           {/* Content */}
           <div className="lg:col-span-3">
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-6">
+            <div className="bg-white rounded-[14px] border border-ink-100 shadow-sm p-5 sm:p-6">
               {/* General Settings */}
               {activeTab === 'general' && (
                 <div>
-                  <h2 className="text-lg sm:text-xl font-semibold text-gray-900 mb-4 sm:mb-6">
+                  <h2 className="text-lg sm:text-xl font-semibold text-ink-950 mb-4 sm:mb-6">
                     Paramètres Généraux
                   </h2>
                   <div className="space-y-4 sm:space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                           Nom du site
                         </label>
                         <input
@@ -271,11 +271,11 @@ const AdminSettings: React.FC = () => {
                           onChange={(e) =>
                             handleInputChange('siteName', e.target.value)
                           }
-                          className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
+                          className="w-full px-3.5 py-2.5 text-sm border border-ink-200 rounded-[10px] bg-white text-ink-950 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                           Email de contact
                         </label>
                         <input
@@ -284,13 +284,13 @@ const AdminSettings: React.FC = () => {
                           onChange={(e) =>
                             handleInputChange('contactEmail', e.target.value)
                           }
-                          className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
+                          className="w-full px-3.5 py-2.5 text-sm border border-ink-200 rounded-[10px] bg-white text-ink-950 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                      <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                         Description du site
                       </label>
                       <textarea
@@ -299,13 +299,13 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) =>
                           handleInputChange('siteDescription', e.target.value)
                         }
-                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
+                        className="w-full px-3.5 py-2.5 text-sm border border-ink-200 rounded-[10px] bg-white text-ink-950 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                       />
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                           Téléphone
                         </label>
                         <input
@@ -314,22 +314,22 @@ const AdminSettings: React.FC = () => {
                           onChange={(e) =>
                             handleInputChange('contactPhone', e.target.value)
                           }
-                          className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
+                          className="w-full px-3.5 py-2.5 text-sm border border-ink-200 rounded-[10px] bg-white text-ink-950 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                           Logo du site
                         </label>
                         <div className="flex items-center space-x-3 sm:space-x-4">
-                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gray-100 rounded-xl flex items-center justify-center shrink-0">
-                            <span className="text-gray-900 font-bold text-sm sm:text-base">
+                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-ink-100 rounded-[10px] flex items-center justify-center shrink-0">
+                            <span className="text-ink-950 font-bold text-sm sm:text-base">
                               R
                             </span>
                           </div>
                           <button
                             onClick={openCloudinaryWidget}
-                            className="flex items-center px-3 sm:px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-sm sm:text-base transition-colors"
+                            className="flex items-center px-3 sm:px-4 py-2 border border-ink-300 rounded-lg hover:bg-ink-50 text-sm sm:text-base transition-colors"
                           >
                             <Upload className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
                             Changer
@@ -339,7 +339,7 @@ const AdminSettings: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                      <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                         Adresse
                       </label>
                       <input
@@ -348,7 +348,7 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) =>
                           handleInputChange('address', e.target.value)
                         }
-                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
+                        className="w-full px-3.5 py-2.5 text-sm border border-ink-200 rounded-[10px] bg-white text-ink-950 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -358,16 +358,16 @@ const AdminSettings: React.FC = () => {
               {/* Notifications */}
               {activeTab === 'notifications' && (
                 <div>
-                  <h2 className="text-lg sm:text-xl font-semibold text-gray-900 mb-4 sm:mb-6">
+                  <h2 className="text-lg sm:text-xl font-semibold text-ink-950 mb-4 sm:mb-6">
                     Notifications
                   </h2>
                   <div className="space-y-4 sm:space-y-6">
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="text-xs sm:text-sm font-medium text-gray-900">
+                        <h3 className="text-xs sm:text-sm font-medium text-ink-950">
                           Notifications par email
                         </h3>
-                        <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                        <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
                           Recevoir les notifications importantes par email
                         </p>
                       </div>
@@ -379,14 +379,14 @@ const AdminSettings: React.FC = () => {
                       />
                     </div>
 
-                    <div className="border-t border-gray-100"></div>
+                    <div className="border-t border-ink-100"></div>
 
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="text-xs sm:text-sm font-medium text-gray-900">
+                        <h3 className="text-xs sm:text-sm font-medium text-ink-950">
                           Notifications de commandes
                         </h3>
-                        <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                        <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
                           Être notifié des nouvelles commandes
                         </p>
                       </div>
@@ -398,14 +398,14 @@ const AdminSettings: React.FC = () => {
                       />
                     </div>
 
-                    <div className="border-t border-gray-100"></div>
+                    <div className="border-t border-ink-100"></div>
 
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="text-xs sm:text-sm font-medium text-gray-900">
+                        <h3 className="text-xs sm:text-sm font-medium text-ink-950">
                           Alertes de stock
                         </h3>
-                        <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                        <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
                           Être alerté quand les stocks sont bas
                         </p>
                       </div>
@@ -417,14 +417,14 @@ const AdminSettings: React.FC = () => {
                       />
                     </div>
 
-                    <div className="border-t border-gray-100"></div>
+                    <div className="border-t border-ink-100"></div>
 
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="text-xs sm:text-sm font-medium text-gray-900">
+                        <h3 className="text-xs sm:text-sm font-medium text-ink-950">
                           Newsletter
                         </h3>
-                        <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                        <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
                           Permettre les inscriptions à la newsletter
                         </p>
                       </div>
@@ -442,13 +442,13 @@ const AdminSettings: React.FC = () => {
               {/* Shipping */}
               {activeTab === 'shipping' && (
                 <div>
-                  <h2 className="text-lg sm:text-xl font-semibold text-gray-900 mb-4 sm:mb-6">
+                  <h2 className="text-lg sm:text-xl font-semibold text-ink-950 mb-4 sm:mb-6">
                     Paramètres de Livraison
                   </h2>
                   <div className="space-y-4 sm:space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                           Seuil livraison gratuite (DT)
                         </label>
                         <input
@@ -460,11 +460,11 @@ const AdminSettings: React.FC = () => {
                               parseFloat(e.target.value)
                             )
                           }
-                          className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
+                          className="w-full px-3.5 py-2.5 text-sm border border-ink-200 rounded-[10px] bg-white text-ink-950 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                           Livraison standard (DT)
                         </label>
                         <input
@@ -476,11 +476,11 @@ const AdminSettings: React.FC = () => {
                               parseFloat(e.target.value)
                             )
                           }
-                          className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
+                          className="w-full px-3.5 py-2.5 text-sm border border-ink-200 rounded-[10px] bg-white text-ink-950 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                         />
                       </div>
                       <div className="sm:col-span-2 md:col-span-1">
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                           Livraison express (DT)
                         </label>
                         <input
@@ -492,7 +492,7 @@ const AdminSettings: React.FC = () => {
                               parseFloat(e.target.value)
                             )
                           }
-                          className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
+                          className="w-full px-3.5 py-2.5 text-sm border border-ink-200 rounded-[10px] bg-white text-ink-950 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                         />
                       </div>
                     </div>
@@ -503,18 +503,18 @@ const AdminSettings: React.FC = () => {
               {/* Payment */}
               {activeTab === 'payment' && (
                 <div>
-                  <h2 className="text-lg sm:text-xl font-semibold text-gray-900 mb-4 sm:mb-6">
+                  <h2 className="text-lg sm:text-xl font-semibold text-ink-950 mb-4 sm:mb-6">
                     Méthodes de Paiement
                   </h2>
                   <div className="space-y-4 sm:space-y-6">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center min-w-0">
-                        <CreditCard className="h-4 w-4 sm:h-5 sm:w-5 text-gray-400 mr-2 sm:mr-3 shrink-0" />
+                        <CreditCard className="h-4 w-4 sm:h-5 sm:w-5 text-ink-400 mr-2 sm:mr-3 shrink-0" />
                         <div className="min-w-0">
-                          <h3 className="text-xs sm:text-sm font-medium text-gray-900">
+                          <h3 className="text-xs sm:text-sm font-medium text-ink-950">
                             Cartes de crédit
                           </h3>
-                          <p className="text-xs sm:text-sm text-gray-500 mt-0.5 truncate">
+                          <p className="text-xs sm:text-sm text-ink-500 mt-0.5 truncate">
                             Visa, MasterCard, American Express
                           </p>
                         </div>
@@ -527,16 +527,16 @@ const AdminSettings: React.FC = () => {
                       />
                     </div>
 
-                    <div className="border-t border-gray-100"></div>
+                    <div className="border-t border-ink-100"></div>
 
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center min-w-0">
                         <div className="h-4 w-4 sm:h-5 sm:w-5 bg-gray-900 rounded mr-2 sm:mr-3 shrink-0"></div>
                         <div className="min-w-0">
-                          <h3 className="text-xs sm:text-sm font-medium text-gray-900">
+                          <h3 className="text-xs sm:text-sm font-medium text-ink-950">
                             PayPal
                           </h3>
-                          <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                          <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
                             Paiement sécurisé via PayPal
                           </p>
                         </div>
@@ -549,16 +549,16 @@ const AdminSettings: React.FC = () => {
                       />
                     </div>
 
-                    <div className="border-t border-gray-100"></div>
+                    <div className="border-t border-ink-100"></div>
 
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center min-w-0">
-                        <Database className="h-4 w-4 sm:h-5 sm:w-5 text-gray-400 mr-2 sm:mr-3 shrink-0" />
+                        <Database className="h-4 w-4 sm:h-5 sm:w-5 text-ink-400 mr-2 sm:mr-3 shrink-0" />
                         <div className="min-w-0">
-                          <h3 className="text-xs sm:text-sm font-medium text-gray-900">
+                          <h3 className="text-xs sm:text-sm font-medium text-ink-950">
                             Virement bancaire
                           </h3>
-                          <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                          <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
                             Paiement par virement
                           </p>
                         </div>
@@ -577,12 +577,12 @@ const AdminSettings: React.FC = () => {
               {/* SEO */}
               {activeTab === 'seo' && (
                 <div>
-                  <h2 className="text-lg sm:text-xl font-semibold text-gray-900 mb-4 sm:mb-6">
+                  <h2 className="text-lg sm:text-xl font-semibold text-ink-950 mb-4 sm:mb-6">
                     Référencement SEO
                   </h2>
                   <div className="space-y-4 sm:space-y-6">
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                      <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                         Titre Meta
                       </label>
                       <input
@@ -591,15 +591,15 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) =>
                           handleInputChange('metaTitle', e.target.value)
                         }
-                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
+                        className="w-full px-3.5 py-2.5 text-sm border border-ink-200 rounded-[10px] bg-white text-ink-950 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                       />
-                      <p className="text-[10px] sm:text-xs text-gray-500 mt-1">
+                      <p className="text-[10px] sm:text-xs text-ink-500 mt-1">
                         Recommandé : 50-60 caractères
                       </p>
                     </div>
 
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                      <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                         Description Meta
                       </label>
                       <textarea
@@ -608,15 +608,15 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) =>
                           handleInputChange('metaDescription', e.target.value)
                         }
-                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
+                        className="w-full px-3.5 py-2.5 text-sm border border-ink-200 rounded-[10px] bg-white text-ink-950 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                       />
-                      <p className="text-[10px] sm:text-xs text-gray-500 mt-1">
+                      <p className="text-[10px] sm:text-xs text-ink-500 mt-1">
                         Recommandé : 150-160 caractères
                       </p>
                     </div>
 
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                      <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                         Mots-clés
                       </label>
                       <input
@@ -625,9 +625,9 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) =>
                           handleInputChange('metaKeywords', e.target.value)
                         }
-                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
+                        className="w-full px-3.5 py-2.5 text-sm border border-ink-200 rounded-[10px] bg-white text-ink-950 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
                       />
-                      <p className="text-[10px] sm:text-xs text-gray-500 mt-1">
+                      <p className="text-[10px] sm:text-xs text-ink-500 mt-1">
                         Séparez les mots-clés par des virgules
                       </p>
                     </div>
@@ -638,16 +638,16 @@ const AdminSettings: React.FC = () => {
               {/* Security */}
               {activeTab === 'security' && (
                 <div>
-                  <h2 className="text-lg sm:text-xl font-semibold text-gray-900 mb-4 sm:mb-6">
+                  <h2 className="text-lg sm:text-xl font-semibold text-ink-950 mb-4 sm:mb-6">
                     Sécurité
                   </h2>
                   <div className="space-y-4 sm:space-y-6">
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="text-xs sm:text-sm font-medium text-gray-900">
+                        <h3 className="text-xs sm:text-sm font-medium text-ink-950">
                           Authentification à deux facteurs
                         </h3>
-                        <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                        <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
                           Sécurité renforcée pour les comptes admin
                         </p>
                       </div>
@@ -659,10 +659,10 @@ const AdminSettings: React.FC = () => {
                       />
                     </div>
 
-                    <div className="border-t border-gray-100"></div>
+                    <div className="border-t border-ink-100"></div>
 
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                      <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                         Timeout de session (minutes)
                       </label>
                       <select
@@ -673,7 +673,7 @@ const AdminSettings: React.FC = () => {
                             parseInt(e.target.value)
                           )
                         }
-                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all bg-white"
+                        className="w-full px-3.5 py-2.5 text-sm border border-ink-200 rounded-[10px] bg-white text-ink-950 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all bg-white"
                       >
                         <option value={15}>15 minutes</option>
                         <option value={30}>30 minutes</option>
@@ -683,7 +683,7 @@ const AdminSettings: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                      <label className="block text-xs sm:text-sm font-medium text-ink-800 mb-1.5 sm:mb-2">
                         Politique de mot de passe
                       </label>
                       <select
@@ -691,7 +691,7 @@ const AdminSettings: React.FC = () => {
                         onChange={(e) =>
                           handleInputChange('passwordPolicy', e.target.value)
                         }
-                        className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all bg-white"
+                        className="w-full px-3.5 py-2.5 text-sm border border-ink-200 rounded-[10px] bg-white text-ink-950 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all bg-white"
                       >
                         <option value="low">Faible (6 caractères min)</option>
                         <option value="medium">

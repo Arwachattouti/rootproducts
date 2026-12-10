@@ -242,7 +242,7 @@ const AdminBlog: React.FC = () => {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filteredBlogs.map((blog) => (
               <article key={blog._id} className={`${SURFACE} group flex flex-col overflow-hidden`}>
-                <div className="relative h-40 overflow-hidden bg-gray-50">
+                <div className="relative h-40 overflow-hidden bg-ink-50">
                   {blog.image ? (
                     <img
                       src={blog.image}
@@ -251,7 +251,7 @@ const AdminBlog: React.FC = () => {
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center">
-                      <ImageIcon className="h-8 w-8 text-gray-200" aria-hidden="true" />
+                      <ImageIcon className="h-8 w-8 text-ink-200" aria-hidden="true" />
                     </div>
                   )}
                   <span className="absolute left-3 top-3">
@@ -259,12 +259,12 @@ const AdminBlog: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col p-4">
-                  <h3 className="line-clamp-2 text-sm font-black text-gray-900">{blog.title}</h3>
-                  <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-gray-500">{blog.excerpt}</p>
-                  <p className="mt-3 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                  <h3 className="line-clamp-2 text-sm font-semibold text-ink-950">{blog.title}</h3>
+                  <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-ink-500">{blog.excerpt}</p>
+                  <p className="mt-3 text-[10px] font-bold uppercase tracking-widest text-ink-400">
                     {date(blog.date)} · {blog.author || 'Auteur inconnu'}
                   </p>
-                  <div className="mt-3 flex justify-end gap-2 border-t border-gray-50 pt-3">
+                  <div className="mt-3 flex justify-end gap-2 border-t border-ink-100 pt-3">
                     <button
                       type="button"
                       onClick={() => openModal(blog)}
@@ -352,14 +352,14 @@ const AdminBlog: React.FC = () => {
             <div className="space-y-2">
               <div
                 onClick={openCloudinaryWidget}
-                className="flex h-32 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-200 bg-gray-50 transition-colors hover:border-gray-400"
+                className="flex h-32 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[10px] border-2 border-dashed border-ink-200 bg-ink-50 transition-colors hover:border-gray-400"
               >
                 {formData.image ? (
                   <img src={formData.image} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <>
-                    <Upload className="mb-1 h-5 w-5 text-gray-300" aria-hidden="true" />
-                    <span className="text-xs font-medium text-gray-400">Téléverser une image</span>
+                    <Upload className="mb-1 h-5 w-5 text-ink-300" aria-hidden="true" />
+                    <span className="text-xs font-medium text-ink-400">Téléverser une image</span>
                   </>
                 )}
               </div>
@@ -412,7 +412,7 @@ const AdminBlog: React.FC = () => {
           </>
         }
       >
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-ink-700">
           « <strong>{toDelete?.title}</strong> » sera retiré du blog. Cette action est définitive.
         </p>
       </AdminModal>

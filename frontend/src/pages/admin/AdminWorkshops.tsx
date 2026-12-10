@@ -309,7 +309,7 @@ const AdminWorkshops: React.FC = () => {
         {feedback && (
           <div
             role={feedback.type === 'error' ? 'alert' : 'status'}
-            className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
+            className={`flex items-start gap-3 rounded-[10px] border p-4 text-sm ${
               feedback.type === 'error'
                 ? 'border-rose-200 bg-rose-50 text-rose-800'
                 : 'border-emerald-200 bg-emerald-50 text-emerald-800'
@@ -359,7 +359,7 @@ const AdminWorkshops: React.FC = () => {
 
           {isLoading ? (
             <AdminCard flush>
-              <p className="p-10 text-center text-sm text-gray-500" role="status">
+              <p className="p-10 text-center text-sm text-ink-500" role="status">
                 Chargement des ateliers…
               </p>
             </AdminCard>
@@ -382,18 +382,18 @@ const AdminWorkshops: React.FC = () => {
                   <div key={workshop.id} className={`${SURFACE} p-4`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-black text-gray-900">{workshop.title}</p>
-                        <p className="text-xs text-gray-400">{formatWorkshopDate(workshop.startsAt) || '—'}</p>
+                        <p className="truncate text-sm font-semibold text-ink-950">{workshop.title}</p>
+                        <p className="text-xs text-ink-400">{formatWorkshopDate(workshop.startsAt) || '—'}</p>
                       </div>
                       <AdminBadge tone={WORKSHOP_STATUS[workshop.status]?.tone || 'neutral'} dot>
                         {WORKSHOP_STATUS[workshop.status]?.label || workshop.status}
                       </AdminBadge>
                     </div>
-                    <p className="mt-2 text-xs text-gray-500">
+                    <p className="mt-2 text-xs text-ink-500">
                       {workshop.seatsTaken}/{workshop.capacity} places · {seatsLeft(workshop)} libre(s) ·{' '}
                       {money(workshop.price)}
                     </p>
-                    <div className="mt-3 flex justify-end border-t border-gray-50 pt-3">{workshopActions(workshop)}</div>
+                    <div className="mt-3 flex justify-end border-t border-ink-100 pt-3">{workshopActions(workshop)}</div>
                   </div>
                 ))}
               </div>
@@ -414,17 +414,17 @@ const AdminWorkshops: React.FC = () => {
                     {visibleWorkshops.map((workshop) => (
                       <tr key={workshop.id} className={ADMIN_ROW}>
                         <AdminTd>
-                          <p className="font-bold text-gray-900">{workshop.title}</p>
-                          <p className="text-xs text-gray-400">/ateliers/{workshop.slug}</p>
+                          <p className="font-bold text-ink-950">{workshop.title}</p>
+                          <p className="text-xs text-ink-400">/ateliers/{workshop.slug}</p>
                         </AdminTd>
-                        <AdminTd className="text-gray-500">{formatWorkshopDate(workshop.startsAt) || '—'}</AdminTd>
+                        <AdminTd className="text-ink-500">{formatWorkshopDate(workshop.startsAt) || '—'}</AdminTd>
                         <AdminTd>
-                          <span className="font-semibold text-gray-900">
+                          <span className="font-semibold text-ink-950">
                             {workshop.seatsTaken}/{workshop.capacity}
                           </span>
-                          <span className="block text-xs text-gray-400">{seatsLeft(workshop)} libre(s)</span>
+                          <span className="block text-xs text-ink-400">{seatsLeft(workshop)} libre(s)</span>
                         </AdminTd>
-                        <AdminTd className="font-semibold text-gray-900">{money(workshop.price)}</AdminTd>
+                        <AdminTd className="font-semibold text-ink-950">{money(workshop.price)}</AdminTd>
                         <AdminTd>
                           <AdminBadge tone={WORKSHOP_STATUS[workshop.status]?.tone || 'neutral'} dot>
                             {WORKSHOP_STATUS[workshop.status]?.label || workshop.status}
@@ -502,18 +502,18 @@ const AdminWorkshops: React.FC = () => {
                   <div key={booking.id} className={`${SURFACE} p-4`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-black text-gray-900">{booking.name}</p>
-                        <p className="truncate text-xs text-gray-400">{booking.email}</p>
+                        <p className="truncate text-sm font-semibold text-ink-950">{booking.name}</p>
+                        <p className="truncate text-xs text-ink-400">{booking.email}</p>
                       </div>
                       <AdminBadge tone={BOOKING_STATUS[booking.status]?.tone || 'neutral'} dot>
                         {BOOKING_STATUS[booking.status]?.label || booking.status}
                       </AdminBadge>
                     </div>
-                    <p className="mt-2 text-xs text-gray-500">
+                    <p className="mt-2 text-xs text-ink-500">
                       {booking.workshop?.title || '—'} · {booking.seats} place(s)
                     </p>
-                    {booking.message && <p className="mt-1 text-xs text-gray-400">{booking.message}</p>}
-                    <div className="mt-3 flex justify-end border-t border-gray-50 pt-3">{bookingActions(booking)}</div>
+                    {booking.message && <p className="mt-1 text-xs text-ink-400">{booking.message}</p>}
+                    <div className="mt-3 flex justify-end border-t border-ink-100 pt-3">{bookingActions(booking)}</div>
                   </div>
                 ))}
               </div>
@@ -533,18 +533,18 @@ const AdminWorkshops: React.FC = () => {
                     {filteredBookings.map((booking) => (
                       <tr key={booking.id} className={ADMIN_ROW}>
                         <AdminTd>
-                          <p className="font-bold text-gray-900">{booking.name}</p>
-                          <a href={`mailto:${booking.email}`} className="text-xs text-gray-500 hover:underline">
+                          <p className="font-bold text-ink-950">{booking.name}</p>
+                          <a href={`mailto:${booking.email}`} className="text-xs text-ink-500 hover:underline">
                             {booking.email}
                           </a>
-                          {booking.phone && <p className="text-xs text-gray-400">{booking.phone}</p>}
-                          {booking.message && <p className="mt-1 max-w-xs text-xs text-gray-400">{booking.message}</p>}
+                          {booking.phone && <p className="text-xs text-ink-400">{booking.phone}</p>}
+                          {booking.message && <p className="mt-1 max-w-xs text-xs text-ink-400">{booking.message}</p>}
                         </AdminTd>
                         <AdminTd>
-                          <p className="text-gray-700">{booking.workshop?.title || '—'}</p>
-                          <p className="text-xs text-gray-400">{formatWorkshopDate(booking.workshop?.startsAt) || ''}</p>
+                          <p className="text-ink-800">{booking.workshop?.title || '—'}</p>
+                          <p className="text-xs text-ink-400">{formatWorkshopDate(booking.workshop?.startsAt) || ''}</p>
                         </AdminTd>
-                        <AdminTd className="font-semibold text-gray-900">{booking.seats}</AdminTd>
+                        <AdminTd className="font-semibold text-ink-950">{booking.seats}</AdminTd>
                         <AdminTd>
                           <AdminBadge tone={BOOKING_STATUS[booking.status]?.tone || 'neutral'} dot>
                             {BOOKING_STATUS[booking.status]?.label || booking.status}
@@ -560,10 +560,10 @@ const AdminWorkshops: React.FC = () => {
           )}
         </section>
 
-        <p className="flex flex-wrap items-center gap-2 text-xs text-gray-400">
+        <p className="flex flex-wrap items-center gap-2 text-xs text-ink-400">
           <Mail className="h-3.5 w-3.5" aria-hidden="true" />
           Rubrique publique :{' '}
-          <Link to="/ateliers" className="font-semibold text-gray-600 underline">
+          <Link to="/ateliers" className="font-semibold text-ink-700 underline">
             /ateliers
           </Link>
           . L’atelier éditorial « Carnets de terroir » (/atelier-producteurs) reste une démonstration locale et ne dépend
@@ -730,7 +730,7 @@ const AdminWorkshops: React.FC = () => {
           </>
         }
       >
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-ink-700">
           « <strong>{toDelete?.title}</strong> » sera supprimé et les réservations liées seront perdues. Pour le retirer
           temporairement du site, préférez « Dépublier ».
         </p>

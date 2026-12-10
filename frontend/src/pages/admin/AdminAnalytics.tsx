@@ -199,10 +199,10 @@ const AdminAnalytics: React.FC = () => {
                     {analytics.topProducts.map((product) => (
                       <li key={product.name} className="flex items-center justify-between gap-3 py-3">
                         <span className="flex min-w-0 items-center gap-2">
-                          <Eye className="h-3.5 w-3.5 shrink-0 text-gray-300" aria-hidden="true" />
-                          <span className="truncate text-sm font-medium text-gray-800">{product.name}</span>
+                          <Eye className="h-3.5 w-3.5 shrink-0 text-ink-300" aria-hidden="true" />
+                          <span className="truncate text-sm font-medium text-ink-900">{product.name}</span>
                         </span>
-                        <span className="shrink-0 text-sm font-bold text-gray-900">
+                        <span className="shrink-0 text-sm font-bold text-ink-950">
                           {Number(product.revenue).toFixed(2)} TND
                         </span>
                       </li>

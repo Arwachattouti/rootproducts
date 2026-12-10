@@ -2,7 +2,7 @@
 /**
  * Fabrique un aperçu HTML autonome d'un écran du back-office.
  *
- *   node scripts/build-admin-preview.mjs "Codes promo" ../../docs/maquettes/codes-promo.html
+ *   node scripts/build-admin-preview.mjs "Codes promo" ../../docs/maquettes/codes-promo.html AdminCoupons
  *
  * Trois étapes, toutes locales :
  *  1. `esbuild` bundle `scripts/render-admin-preview.tsx` (qui monte la page
@@ -18,7 +18,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const [, , title = 'Aperçu back-office', output = '/tmp/preview.html'] = process.argv;
+const [, , title = 'Aperçu back-office', output = '/tmp/preview.html', screen = 'AdminCoupons'] = process.argv;
 const root = resolve(import.meta.dirname, '..');
 
 const shim = `
@@ -44,7 +44,11 @@ run('npx', [
   '--external:leaflet',
   `--banner:js=${shim}`,
 ]);
-const body = execFileSync('node', ['/tmp/admin-preview-render.cjs'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+const body = execFileSync('node', ['/tmp/admin-preview-render.cjs', screen], {
+  cwd: root,
+  encoding: 'utf8',
+  stdio: ['ignore', 'pipe', 'ignore'],
+});
 
 // 2 · Tailwind
 writeFileSync('/tmp/admin-preview-tw.css', '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n');

@@ -125,12 +125,12 @@ const AdminCRM: React.FC = () => {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-gray-500">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-ink-50 text-ink-500">
             <User className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="truncate text-lg font-black text-gray-900">{message.name}</h2>
-            <p className="truncate text-sm text-gray-500">{message.email}</p>
+            <h2 className="truncate text-lg font-semibold text-ink-950">{message.name}</h2>
+            <p className="truncate text-sm text-ink-500">{message.email}</p>
           </div>
         </div>
         <AdminBadge tone={STATUS[message.status as MessageStatus]?.tone || 'neutral'} dot>
@@ -139,30 +139,30 @@ const AdminCRM: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-xl bg-gray-50 p-3">
-          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+        <div className="rounded-[10px] bg-ink-50 p-3">
+          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-400">
             <Tag className="h-3 w-3" aria-hidden="true" /> Sujet
           </p>
-          <p className="mt-1 text-sm font-semibold text-gray-800">{message.subject}</p>
+          <p className="mt-1 text-sm font-semibold text-ink-900">{message.subject}</p>
         </div>
-        <div className="rounded-xl bg-gray-50 p-3">
-          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+        <div className="rounded-[10px] bg-ink-50 p-3">
+          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-400">
             <Calendar className="h-3 w-3" aria-hidden="true" /> Reçu le
           </p>
-          <p className="mt-1 text-sm font-semibold text-gray-800">{date(message.createdAt)}</p>
+          <p className="mt-1 text-sm font-semibold text-ink-900">{date(message.createdAt)}</p>
         </div>
       </div>
 
       <div>
-        <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+        <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-400">
           <MessageSquare className="h-3 w-3" aria-hidden="true" /> Message
         </p>
-        <div className="whitespace-pre-wrap rounded-xl border border-gray-100 bg-gray-50/60 p-4 text-sm leading-relaxed text-gray-700">
+        <div className="whitespace-pre-wrap rounded-[10px] border border-ink-100 bg-ink-50/60 p-4 text-sm leading-relaxed text-ink-800">
           {message.message}
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-4">
+      <div className="flex flex-wrap gap-2 border-t border-ink-100 pt-4">
         <AdminButton
           size="sm"
           variant="secondary"
@@ -183,14 +183,14 @@ const AdminCRM: React.FC = () => {
         </AdminButton>
         <a
           href={`mailto:${message.email}?subject=${encodeURIComponent(`Re: ${message.subject}`)}`}
-          className="ml-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-black"
+          className="ml-auto inline-flex items-center justify-center gap-2 rounded-[10px] bg-gray-900 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-black"
         >
           <Mail className="h-4 w-4" aria-hidden="true" /> Répondre
         </a>
         <button
           type="button"
           onClick={() => setToDelete(message._id)}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 px-4 py-2 text-sm font-bold text-rose-700 transition-colors hover:bg-rose-50"
+          className="inline-flex items-center justify-center gap-2 rounded-[10px] border border-rose-200 px-4 py-2 text-sm font-bold text-rose-700 transition-colors hover:bg-rose-50"
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" /> Supprimer
         </button>
@@ -263,10 +263,10 @@ const AdminCRM: React.FC = () => {
                       setSelectedMessageId(message._id);
                       setMobileDetail(true);
                     }}
-                    className={`w-full rounded-2xl border p-4 text-left transition-all ${
+                    className={`w-full rounded-[14px] border p-4 text-left transition-all ${
                       active
                         ? 'border-gray-900 bg-white shadow-sm'
-                        : 'border-gray-100 bg-white hover:border-gray-300'
+                        : 'border-ink-100 bg-white hover:border-ink-300'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -274,14 +274,14 @@ const AdminCRM: React.FC = () => {
                         {message.status === 'pending' && (
                           <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
                         )}
-                        <span className="truncate text-sm font-bold text-gray-900">{message.name}</span>
+                        <span className="truncate text-sm font-bold text-ink-950">{message.name}</span>
                       </div>
-                      <span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-gray-400">
+                      <span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-ink-400">
                         {date(message.createdAt).split(' ')[0]}
                       </span>
                     </div>
-                    <p className="mt-1 truncate text-xs font-medium text-gray-500">{message.subject}</p>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-gray-400">{message.message}</p>
+                    <p className="mt-1 truncate text-xs font-medium text-ink-500">{message.subject}</p>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-400">{message.message}</p>
                   </button>
                 );
               })
@@ -297,7 +297,7 @@ const AdminCRM: React.FC = () => {
                 <AdminEmpty
                   title="Sélectionnez un message"
                   description="Choisissez une demande dans la liste pour lire le détail et y répondre."
-                  action={<MessageSquare className="h-8 w-8 text-gray-200" aria-hidden="true" />}
+                  action={<MessageSquare className="h-8 w-8 text-ink-200" aria-hidden="true" />}
                 />
               </AdminCard>
             )}
@@ -332,7 +332,7 @@ const AdminCRM: React.FC = () => {
           </>
         }
       >
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-ink-700">
           Le message et ses coordonnées seront retirés définitivement. Répondez-y d’abord si la demande est encore ouverte.
         </p>
       </AdminModal>

@@ -81,8 +81,8 @@ const AdminDashboard: React.FC = () => {
       <div className="space-y-6">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-gray-900">Tableau de bord</h1>
-            <p className="mt-1 text-sm text-gray-500">Vue synthétique des ventes et du stock.</p>
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink-950">Tableau de bord</h1>
+            <p className="mt-1 text-sm text-ink-500">Vue synthétique des ventes et du stock.</p>
           </div>
           <AdminButton onClick={() => navigate('/admin')} icon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}>
             Tableau de bord complet
@@ -147,21 +147,21 @@ const AdminDashboard: React.FC = () => {
                             return (
                               <tr key={order.id || order._id || index} className={ADMIN_ROW}>
                                 <td className="px-5 py-3 sm:px-6">
-                                  <p className="text-sm font-bold text-gray-900">
+                                  <p className="text-sm font-bold text-ink-950">
                                     {String(order.id || order._id || '').slice(0, 8).toUpperCase()}
                                   </p>
-                                  <p className="text-xs text-gray-400">
+                                  <p className="text-xs text-ink-400">
                                     {order.createdAt
                                       ? new Date(order.createdAt).toLocaleDateString('fr-FR')
                                       : '—'}
                                   </p>
                                 </td>
-                                <td className="px-5 py-3 text-sm text-gray-600 sm:px-6">
+                                <td className="px-5 py-3 text-sm text-ink-700 sm:px-6">
                                   {order.user
                                     ? `${order.user.firstName || ''} ${order.user.lastName || ''}`.trim()
                                     : 'Client'}
                                 </td>
-                                <td className="px-5 py-3 text-sm font-semibold text-gray-900 sm:px-6">
+                                <td className="px-5 py-3 text-sm font-semibold text-ink-950 sm:px-6">
                                   {money(order.total)}
                                 </td>
                                 <td className="px-5 py-3 sm:px-6">
@@ -187,9 +187,9 @@ const AdminDashboard: React.FC = () => {
                       {stats.inventoryAlerts.slice(0, 6).map((alert: any, index: number) => (
                         <li
                           key={alert.id || index}
-                          className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-3 py-2"
+                          className="flex items-center justify-between gap-3 rounded-[10px] bg-ink-50 px-3 py-2"
                         >
-                          <span className="min-w-0 truncate text-sm font-medium text-gray-800">
+                          <span className="min-w-0 truncate text-sm font-medium text-ink-900">
                             {alert.product || alert.name || 'Produit'}
                           </span>
                           <AdminBadge tone={Number(alert.currentStock) <= 0 ? 'danger' : 'warning'}>

@@ -250,7 +250,7 @@ const AdminProducers: React.FC = () => {
         {feedback && (
           <div
             role={feedback.type === 'error' ? 'alert' : 'status'}
-            className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
+            className={`flex items-start gap-3 rounded-[10px] border p-4 text-sm ${
               feedback.type === 'error'
                 ? 'border-rose-200 bg-rose-50 text-rose-800'
                 : 'border-emerald-200 bg-emerald-50 text-emerald-800'
@@ -293,7 +293,7 @@ const AdminProducers: React.FC = () => {
 
         {isLoading ? (
           <AdminCard flush>
-            <p className="p-10 text-center text-sm text-gray-500" role="status">
+            <p className="p-10 text-center text-sm text-ink-500" role="status">
               Chargement des producteurs…
             </p>
           </AdminCard>
@@ -320,17 +320,17 @@ const AdminProducers: React.FC = () => {
                 <div key={producer.id} className={`${SURFACE} p-4`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-black text-gray-900">{producer.name}</p>
-                      <p className="text-xs text-gray-400">{producer.locality}</p>
+                      <p className="truncate text-sm font-semibold text-ink-950">{producer.name}</p>
+                      <p className="text-xs text-ink-400">{producer.locality}</p>
                     </div>
                     <AdminBadge tone={producer.status === 'published' ? 'success' : 'neutral'} dot>
                       {producer.status === 'published' ? 'Publié' : 'Brouillon'}
                     </AdminBadge>
                   </div>
-                  <p className="mt-2 text-xs text-gray-500">
+                  <p className="mt-2 text-xs text-ink-500">
                     {producer.specialty} · {producer.productIds?.length || 0} produit(s)
                   </p>
-                  <div className="mt-3 flex justify-end border-t border-gray-50 pt-3">{actions(producer)}</div>
+                  <div className="mt-3 flex justify-end border-t border-ink-100 pt-3">{actions(producer)}</div>
                 </div>
               ))}
             </div>
@@ -351,12 +351,12 @@ const AdminProducers: React.FC = () => {
                   {filtered.map((producer) => (
                     <tr key={producer.id} className={ADMIN_ROW}>
                       <AdminTd>
-                        <p className="font-bold text-gray-900">{producer.name}</p>
-                        <p className="text-xs text-gray-400">/producteurs/{producer.slug}</p>
+                        <p className="font-bold text-ink-950">{producer.name}</p>
+                        <p className="text-xs text-ink-400">/producteurs/{producer.slug}</p>
                       </AdminTd>
-                      <AdminTd className="text-gray-500">{producer.locality}</AdminTd>
-                      <AdminTd className="text-gray-500">{producer.specialty}</AdminTd>
-                      <AdminTd className="text-gray-500">{producer.productIds?.length || 0}</AdminTd>
+                      <AdminTd className="text-ink-500">{producer.locality}</AdminTd>
+                      <AdminTd className="text-ink-500">{producer.specialty}</AdminTd>
+                      <AdminTd className="text-ink-500">{producer.productIds?.length || 0}</AdminTd>
                       <AdminTd>
                         <AdminBadge tone={producer.status === 'published' ? 'success' : 'neutral'} dot>
                           {producer.status === 'published' ? 'Publié' : 'Brouillon'}
@@ -371,9 +371,9 @@ const AdminProducers: React.FC = () => {
           </>
         )}
 
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-ink-400">
           Rubrique publique :{' '}
-          <Link to="/producteurs" className="font-semibold text-gray-600 underline">
+          <Link to="/producteurs" className="font-semibold text-ink-700 underline">
             /producteurs
           </Link>
           . Seuls les producteurs « publiés » y apparaissent ; l’atelier « Carnets de terroir » reste une démonstration
@@ -463,13 +463,13 @@ const AdminProducers: React.FC = () => {
               className={INPUT}
             />
           </AdminField>
-          <div className="flex items-start gap-3 pt-6 text-sm text-gray-700">
+          <div className="flex items-start gap-3 pt-6 text-sm text-ink-800">
             <input
               id="producer-contact-public"
               type="checkbox"
               checked={Boolean(form.contactPublic)}
               onChange={(event) => setForm({ ...form, contactPublic: event.target.checked })}
-              className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-gray-900"
+              className="mt-0.5 h-4 w-4 rounded border-ink-300 accent-gray-900"
             />
             <label htmlFor="producer-contact-public">Afficher cet e-mail sur le portrait public</label>
           </div>
@@ -501,26 +501,26 @@ const AdminProducers: React.FC = () => {
           </AdminField>
 
           <fieldset className="sm:col-span-2">
-            <legend className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+            <legend className="mb-2 text-[10px] font-bold uppercase tracking-widest text-ink-400">
               Produits réels associés ({form.productIds?.length || 0})
             </legend>
-            <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-gray-200 p-3">
+            <div className="max-h-48 space-y-1 overflow-y-auto rounded-[10px] border border-ink-200 p-3">
               {products.length === 0 ? (
-                <p className="text-sm text-gray-400">Aucun produit dans le catalogue.</p>
+                <p className="text-sm text-ink-400">Aucun produit dans le catalogue.</p>
               ) : (
                 products.map((product) => (
                   <label
                     key={product._id}
-                    className="flex items-center gap-3 rounded-lg px-1 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+                    className="flex items-center gap-3 rounded-lg px-1 py-1.5 text-sm text-ink-800 hover:bg-ink-50"
                   >
                     <input
                       type="checkbox"
                       checked={(form.productIds || []).includes(product._id || '')}
                       onChange={() => toggleProduct(product._id || '')}
-                      className="h-4 w-4 rounded border-gray-300 accent-gray-900"
+                      className="h-4 w-4 rounded border-ink-300 accent-gray-900"
                     />
                     <span className="flex-1">{product.name}</span>
-                    <span className="text-xs text-gray-400">{Number(product.price).toFixed(3)} TND</span>
+                    <span className="text-xs text-ink-400">{Number(product.price).toFixed(3)} TND</span>
                   </label>
                 ))
               )}
@@ -546,7 +546,7 @@ const AdminProducers: React.FC = () => {
           </>
         }
       >
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-ink-700">
           « <strong>{toDelete?.name}</strong> » sera supprimé et son portrait disparaîtra du site. Envisagez plutôt de le
           dépublier : les données et le rattachement des produits seraient perdus.
         </p>

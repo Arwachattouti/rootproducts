@@ -265,7 +265,7 @@ const AdminProducts: React.FC = () => {
         {feedback && (
           <div
             role={feedback.type === 'error' ? 'alert' : 'status'}
-            className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
+            className={`flex items-start gap-3 rounded-[10px] border p-4 text-sm ${
               feedback.type === 'error'
                 ? 'border-rose-200 bg-rose-50 text-rose-800'
                 : 'border-emerald-200 bg-emerald-50 text-emerald-800'
@@ -321,7 +321,7 @@ const AdminProducts: React.FC = () => {
 
         {isLoading ? (
           <AdminCard flush>
-            <p className="p-10 text-center text-sm text-gray-500" role="status">
+            <p className="p-10 text-center text-sm text-ink-500" role="status">
               Chargement du catalogue…
             </p>
           </AdminCard>
@@ -348,18 +348,18 @@ const AdminProducts: React.FC = () => {
                 <div key={product._id} className={`${SURFACE} p-4`}>
                   <div className="flex items-start gap-3">
                     {product.images?.[0] && (
-                      <img src={product.images[0]} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+                      <img src={product.images[0]} alt="" className="h-12 w-12 shrink-0 rounded-[10px] object-cover" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-black text-gray-900">{product.name}</p>
-                      <p className="text-xs text-gray-400">
+                      <p className="truncate text-sm font-semibold text-ink-950">{product.name}</p>
+                      <p className="text-xs text-ink-400">
                         {product.category || 'Sans catégorie'} · {product.sku || 'sans référence'}
                       </p>
                     </div>
                     <AdminBadge tone={stockTone(Number(product.countInStock))}>{product.countInStock}</AdminBadge>
                   </div>
                   <div className="mt-2 flex items-center justify-between">
-                    <span className="text-sm font-bold text-gray-900">{money(product.price)}</span>
+                    <span className="text-sm font-bold text-ink-950">{money(product.price)}</span>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => openEdit(product)} className={ADMIN_ICON_BUTTON} aria-label="Modifier">
                         <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -395,16 +395,16 @@ const AdminProducts: React.FC = () => {
                       <AdminTd>
                         <div className="flex items-center gap-3">
                           {product.images?.[0] && (
-                            <img src={product.images[0]} alt="" className="h-10 w-10 rounded-xl object-cover" />
+                            <img src={product.images[0]} alt="" className="h-10 w-10 rounded-[10px] object-cover" />
                           )}
                           <div>
-                            <p className="font-bold text-gray-900">{product.name}</p>
-                            <p className="text-xs text-gray-400">{product.sku || '—'}</p>
+                            <p className="font-bold text-ink-950">{product.name}</p>
+                            <p className="text-xs text-ink-400">{product.sku || '—'}</p>
                           </div>
                         </div>
                       </AdminTd>
-                      <AdminTd className="text-gray-500">{product.category || '—'}</AdminTd>
-                      <AdminTd className="font-semibold text-gray-900">{money(product.price)}</AdminTd>
+                      <AdminTd className="text-ink-500">{product.category || '—'}</AdminTd>
+                      <AdminTd className="font-semibold text-ink-950">{money(product.price)}</AdminTd>
                       <AdminTd>
                         <AdminBadge tone={stockTone(Number(product.countInStock))}>
                           {product.countInStock} unité(s)
@@ -433,7 +433,7 @@ const AdminProducts: React.FC = () => {
           </>
         )}
 
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-ink-400">
           Les produits démo (masqués côté public) n’apparaissent pas ici : cet écran pilote le catalogue réellement vendu.
         </p>
       </div>
@@ -582,7 +582,7 @@ const AdminProducts: React.FC = () => {
           </>
         }
       >
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-ink-700">
           « <strong>{toDelete?.name}</strong> » sera retiré du catalogue et du site public. Cette action est définitive.
         </p>
       </AdminModal>

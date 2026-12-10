@@ -251,7 +251,7 @@ const AdminOrders: React.FC = () => {
         {notice && (
           <div
             role={notice.type === 'error' ? 'alert' : 'status'}
-            className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
+            className={`flex items-start gap-3 rounded-[10px] border p-4 text-sm ${
               notice.type === 'error'
                 ? 'border-rose-200 bg-rose-50 text-rose-800'
                 : 'border-emerald-200 bg-emerald-50 text-emerald-800'
@@ -331,24 +331,24 @@ const AdminOrders: React.FC = () => {
                   <div key={id} className={`${SURFACE} p-4`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-sm font-black text-gray-900">{id.slice(0, 8).toUpperCase()}</p>
-                        <p className="text-xs text-gray-400">{date(order.createdAt)}</p>
+                        <p className="text-sm font-semibold text-ink-950">{id.slice(0, 8).toUpperCase()}</p>
+                        <p className="text-xs text-ink-400">{date(order.createdAt)}</p>
                       </div>
                       <AdminBadge tone={STATUS_TONE[order.status]} dot>
                         {STATUS_LABEL[order.status] || order.status}
                       </AdminBadge>
                     </div>
                     <div className="mt-3 space-y-1 text-sm">
-                      <p className="font-semibold text-gray-800">
+                      <p className="font-semibold text-ink-900">
                         {order.user ? `${order.user.firstName || ''} ${order.user.lastName || ''}`.trim() : 'Compte supprimé'}
                       </p>
-                      <p className="truncate text-xs text-gray-400">{order.user?.email}</p>
-                      <p className="text-xs text-gray-500">
+                      <p className="truncate text-xs text-ink-400">{order.user?.email}</p>
+                      <p className="text-xs text-ink-500">
                         {units(order)} article{units(order) > 1 ? 's' : ''} · {money(order.total)}
                         {order.isPaid ? ' · payée' : ' · à encaisser'}
                       </p>
                     </div>
-                    <div className="mt-3 flex justify-end border-t border-gray-50 pt-3">{statusActions(order)}</div>
+                    <div className="mt-3 flex justify-end border-t border-ink-100 pt-3">{statusActions(order)}</div>
                   </div>
                 );
               })}
@@ -373,27 +373,27 @@ const AdminOrders: React.FC = () => {
                     return (
                       <tr key={id} className={ADMIN_ROW}>
                         <AdminTd>
-                          <p className="font-bold text-gray-900">{id.slice(0, 8).toUpperCase()}</p>
-                          <p className="text-xs text-gray-400">{date(order.createdAt)}</p>
+                          <p className="font-bold text-ink-950">{id.slice(0, 8).toUpperCase()}</p>
+                          <p className="text-xs text-ink-400">{date(order.createdAt)}</p>
                         </AdminTd>
                         <AdminTd>
                           {order.user ? (
                             <>
-                              <p className="font-semibold text-gray-800">
+                              <p className="font-semibold text-ink-900">
                                 {order.user.firstName} {order.user.lastName}
                               </p>
-                              <p className="text-xs text-gray-400">{order.user.email}</p>
+                              <p className="text-xs text-ink-400">{order.user.email}</p>
                             </>
                           ) : (
-                            <span className="text-gray-400">Compte supprimé</span>
+                            <span className="text-ink-400">Compte supprimé</span>
                           )}
                         </AdminTd>
-                        <AdminTd className="text-gray-500">
+                        <AdminTd className="text-ink-500">
                           {units(order)} article{units(order) > 1 ? 's' : ''}
                         </AdminTd>
                         <AdminTd>
-                          <span className="font-bold text-gray-900">{money(order.total)}</span>
-                          <span className="block text-xs text-gray-400">{order.isPaid ? 'Payée' : 'À encaisser'}</span>
+                          <span className="font-bold text-ink-950">{money(order.total)}</span>
+                          <span className="block text-xs text-ink-400">{order.isPaid ? 'Payée' : 'À encaisser'}</span>
                         </AdminTd>
                         <AdminTd>
                           <AdminBadge tone={STATUS_TONE[order.status]} dot>
@@ -460,10 +460,10 @@ const AdminOrderDetail: React.FC<{
       <div className="space-y-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <AdminField label="Client">
-            <p className="text-sm font-semibold text-gray-800">
+            <p className="text-sm font-semibold text-ink-900">
               {order.user ? `${order.user.firstName || ''} ${order.user.lastName || ''}`.trim() : 'Compte supprimé'}
             </p>
-            <p className="text-xs text-gray-400">{order.user?.email || '—'}</p>
+            <p className="text-xs text-ink-400">{order.user?.email || '—'}</p>
           </AdminField>
           <AdminField label="Statut">
             <AdminBadge tone={STATUS_TONE[order.status]} dot>
@@ -471,31 +471,31 @@ const AdminOrderDetail: React.FC<{
             </AdminBadge>
           </AdminField>
           <AdminField label="Montant">
-            <p className="text-sm font-black text-gray-900">{money(order.total)}</p>
-            <p className="text-xs text-gray-400">{order.isPaid ? 'Payée' : 'À encaisser'}</p>
+            <p className="text-sm font-semibold text-ink-950">{money(order.total)}</p>
+            <p className="text-xs text-ink-400">{order.isPaid ? 'Payée' : 'À encaisser'}</p>
           </AdminField>
           <AdminField label="Suivi">
-            <p className="text-sm font-semibold text-gray-800">{order.trackingNumber || '—'}</p>
+            <p className="text-sm font-semibold text-ink-900">{order.trackingNumber || '—'}</p>
           </AdminField>
         </div>
 
         <div>
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gray-400">Articles</p>
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-ink-400">Articles</p>
           {order.items?.length ? (
-            <ul className="divide-y divide-gray-50 rounded-xl border border-gray-100">
+            <ul className="divide-y divide-gray-50 rounded-[10px] border border-ink-100">
               {order.items.map((item, index) => (
                 <li key={`${item.name}-${index}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                  <span className="min-w-0 truncate text-gray-700">
-                    {item.name || 'Article'} <span className="text-gray-400">x {item.quantity || 0}</span>
+                  <span className="min-w-0 truncate text-ink-800">
+                    {item.name || 'Article'} <span className="text-ink-400">x {item.quantity || 0}</span>
                   </span>
-                  <span className="shrink-0 font-semibold text-gray-900">
+                  <span className="shrink-0 font-semibold text-ink-950">
                     {money(Number(item.price || 0) * Number(item.quantity || 0))}
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-gray-400">Aucun détail d’article enregistré.</p>
+            <p className="text-sm text-ink-400">Aucun détail d’article enregistré.</p>
           )}
         </div>
       </div>

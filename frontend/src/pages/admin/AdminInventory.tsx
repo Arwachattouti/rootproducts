@@ -169,7 +169,7 @@ const AdminInventory: React.FC = () => {
         {notice && (
           <div
             role={notice.type === 'error' ? 'alert' : 'status'}
-            className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
+            className={`flex items-start gap-3 rounded-[10px] border p-4 text-sm ${
               notice.type === 'error'
                 ? 'border-rose-200 bg-rose-50 text-rose-800'
                 : 'border-emerald-200 bg-emerald-50 text-emerald-800'
@@ -251,11 +251,11 @@ const AdminInventory: React.FC = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       {alert.image && (
-                        <img src={alert.image} alt="" className="h-10 w-10 shrink-0 rounded-xl object-cover" />
+                        <img src={alert.image} alt="" className="h-10 w-10 shrink-0 rounded-[10px] object-cover" />
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-black text-gray-900">{alert.product}</p>
-                        <p className="text-xs text-gray-400">
+                        <p className="truncate text-sm font-semibold text-ink-950">{alert.product}</p>
+                        <p className="text-xs text-ink-400">
                           {alert.alertType === 'out_of_stock' ? 'Rupture de stock' : 'Stock faible'} · seuil{' '}
                           {alert.alertThreshold}
                         </p>
@@ -263,10 +263,10 @@ const AdminInventory: React.FC = () => {
                     </div>
                     <AdminBadge tone={SEVERITY_TONE[alert.severity]}>{SEVERITY_LABEL[alert.severity]}</AdminBadge>
                   </div>
-                  <p className="mt-2 text-sm text-gray-600">
-                    Stock actuel : <span className="font-bold text-gray-900">{alert.currentStock}</span>
+                  <p className="mt-2 text-sm text-ink-700">
+                    Stock actuel : <span className="font-bold text-ink-950">{alert.currentStock}</span>
                   </p>
-                  <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-gray-50 pt-3">
+                  <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-ink-100 pt-3">
                     <Link to="/admin/products" className={adminButtonClass('secondary', 'sm')}>
                       Réapprovisionner
                     </Link>
@@ -300,18 +300,18 @@ const AdminInventory: React.FC = () => {
                       <AdminTd>
                         <div className="flex items-center gap-3">
                           {alert.image && (
-                            <img src={alert.image} alt="" className="h-10 w-10 rounded-xl object-cover" />
+                            <img src={alert.image} alt="" className="h-10 w-10 rounded-[10px] object-cover" />
                           )}
                           <div>
-                            <p className="font-bold text-gray-900">{alert.product}</p>
-                            <p className="text-xs text-gray-400">
+                            <p className="font-bold text-ink-950">{alert.product}</p>
+                            <p className="text-xs text-ink-400">
                               {alert.alertType === 'out_of_stock' ? 'Rupture de stock' : 'Stock faible'}
                             </p>
                           </div>
                         </div>
                       </AdminTd>
-                      <AdminTd className="font-semibold text-gray-900">{alert.currentStock}</AdminTd>
-                      <AdminTd className="text-gray-500">{alert.alertThreshold}</AdminTd>
+                      <AdminTd className="font-semibold text-ink-950">{alert.currentStock}</AdminTd>
+                      <AdminTd className="text-ink-500">{alert.alertThreshold}</AdminTd>
                       <AdminTd>
                         <AdminBadge tone={SEVERITY_TONE[alert.severity]}>{SEVERITY_LABEL[alert.severity]}</AdminBadge>
                       </AdminTd>
