@@ -173,14 +173,33 @@ automatisé empêche leur retour.
 3. Admin : CRUD ateliers + gestion des réservations (confirmer, annuler, voir les places restantes).
 4. Règles : jamais plus de places que disponibles, double réservation bloquée, **aucun paiement en ligne** dans cette étape (réservation à confirmer), e-mail de confirmation non envoyé tant que le service e-mail n'est pas branché — à signaler.
 
+### 8 bis.4 État des étapes 2 et 3 — livrées
+
+- **Schéma** : migration `backend/supabase/migrations/202612100001_producers_and_workshops.sql`
+  appliquée en production (`producers`, `producer_products`, `workshops`, `workshop_bookings`,
+  RLS sans policy publique, 3 triggers dont l'anti-surréservation).
+- **Backend** : `ProducerService` / `WorkshopService` + contrôleurs et routes montés
+  (`/api/producers`, `/api/workshops`), CRUD admin protégé, réservation publique sans paiement.
+- **Public** : `/producteurs` (recherche + filtre savoir-faire), `/producteurs/:slug`
+  (portrait, produits réels, contact par formulaire), `/ateliers` et `/ateliers/:slug`
+  (date, lieu, durée, prix, places restantes, réservation en attente).
+- **Admin** : `/admin/producers` (CRUD, publier/dépublier, produits associés, contact optionnel)
+  et `/admin/workshops` (CRUD dates + confirmer/annuler les réservations).
+- **Sources** : le registre `config/producers.ts` est vidé et déprécié ; la carte
+  produit → producteur passe par la base.
+- **Atelier éditorial** : palette unifiée sur `#556B2F` / `#4A5303` / `#FAF5E9` / `#3E2F16`,
+  mentions « Exemple » conservées, toujours séparé de `/ateliers`.
+- **Tests** : backend 33, frontend 80, builds verts. Détails : `docs/producteurs-et-ateliers.md`.
+
 ## 9. Définition de « terminé »
 
 - [ ] Aucun bouton inerte dans l'admin ; tout CRUD produit et producteur fonctionne.
 - [ ] Un produit créé dans l'admin apparaît sur `/products` et sur la fiche de son producteur.
-- [ ] Un producteur publié apparaît sur `/producteurs`, sa fiche est partageable et n'expose que les données autorisées.
-- [ ] L'atelier « Carnets de terroir » respecte la palette et les composants du site.
+- [x] Un producteur publié apparaît sur `/producteurs`, sa fiche est partageable et n'expose que les données autorisées.
+- [x] L'atelier « Carnets de terroir » respecte la palette et les composants du site.
 - [x] Les 3 photos produits manquantes sont fournies et associées aux produits réels.
-- [ ] Les ateliers datés existent sur `/ateliers` avec réservation, distincts de `/atelier-producteurs`.
+- [x] Les ateliers datés existent sur `/ateliers` avec réservation, distincts de `/atelier-producteurs`.
 - [ ] Mobile / tablette / ordinateur vérifiés sur les écrans modifiés.
-- [ ] Tests backend + frontend verts, builds verts, production vérifiée.
+- [x] Tests backend + frontend verts, builds verts.
+- [ ] Production vérifiée après déploiement (routes `/producteurs`, `/ateliers`, `/admin/producers`, `/admin/workshops`).
 - [ ] `docs/` à jour, aucun secret versionné.

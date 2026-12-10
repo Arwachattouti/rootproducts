@@ -191,7 +191,7 @@ const AtelierProducteurs: React.FC = () => {
   };
 
   const inputCls =
-    'w-full bg-white border border-[#4B2E05]/20 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#556B2F]/40 focus:border-[#556B2F]';
+    'w-full bg-white border border-[#556B2F]/30 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#556B2F]/40 focus:border-[#556B2F]';
   const labelCls = 'block text-xs uppercase tracking-widest text-[#556B2F] font-semibold mb-1.5';
 
   return (
@@ -490,7 +490,7 @@ const AtelierProducteurs: React.FC = () => {
                       <button type="button" onClick={() => handleDelete(selected.id)} className="inline-flex items-center gap-2 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold px-4 py-2.5 rounded-full">
                         <Trash2 className="h-4 w-4" /> Confirmer la suppression
                       </button>
-                      <button type="button" onClick={() => setConfirmingDeleteId(null)} className="border border-[#4B2E05]/30 text-sm font-semibold px-4 py-2.5 rounded-full hover:bg-white">
+                      <button type="button" onClick={() => setConfirmingDeleteId(null)} className="border border-[#556B2F]/40 text-sm font-semibold px-4 py-2.5 rounded-full hover:bg-white">
                         Annuler
                       </button>
                     </div>
@@ -599,7 +599,7 @@ const AtelierProducteurs: React.FC = () => {
               <button type="submit" className="bg-[#556B2F] hover:bg-[#4A5303] text-white text-sm font-semibold px-5 py-3 rounded-full transition-colors">
                 {editingId ? 'Enregistrer les modifications' : 'Ajouter la fiche'}
               </button>
-              <button type="button" onClick={closeForm} className="border border-[#4B2E05]/30 text-sm font-semibold px-5 py-3 rounded-full hover:bg-white">
+              <button type="button" onClick={closeForm} className="border border-[#556B2F]/40 text-sm font-semibold px-5 py-3 rounded-full hover:bg-white">
                 Annuler sans changement
               </button>
             </div>

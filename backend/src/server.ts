@@ -21,6 +21,8 @@ import returnRoutes from './routes/ReturnRoutes';
 import seoRoutes from './routes/SeoRoutes';
 import paymentRoutes from './routes/paymentRoutes';
 import newsletterRoutes from './routes/NewsletterRoutes';
+import producerRoutes from './routes/ProducerRoutes';
+import workshopRoutes from './routes/WorkshopRoutes';
 import { errorHandler, notFound } from './middleware/ErrorMiddleware';
 import { cacheHeaders, cacheSecurityHeaders } from './middleware/CacheHeadersMiddleware';
 import { logger, setupLogging } from './utils/logger';
@@ -155,6 +157,8 @@ app.use('/api/returns', returnRoutes);
 app.use('/api/seo', seoRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/newsletter', newsletterRoutes);
+app.use('/api/producers', producerRoutes);
+app.use('/api/workshops', workshopRoutes);
 app.use('/uploads', express.static('uploads'));
 
 // SEO endpoints (root level for search engines)

@@ -3,7 +3,7 @@ import { Link, useLocation, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Package, ShoppingCart, Users, Settings, 
   LogOut, Menu, X, Home, Bell, Search, User, ChevronRight,
-  HelpCircle, BookOpen, LineChart, Mail
+  HelpCircle, BookOpen, LineChart, Mail, Sprout, CalendarDays
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -24,6 +24,8 @@ const AdminLayout: React.FC = () => {
     { name: 'Produits', href: '/admin/products', icon: Package },
     { name: 'Commandes', href: '/admin/orders', icon: ShoppingCart },
     { name: 'Clients', href: '/admin/customers', icon: Users },
+    { name: 'Producteurs', href: '/admin/producers', icon: Sprout },
+    { name: 'Ateliers & réservations', href: '/admin/workshops', icon: CalendarDays },
     { name: 'Blog & Recettes', href: '/admin/blog', icon: BookOpen },
     { name: 'Codes Promo', href: '/admin/coupons', icon: ShoppingCart }, // Ideally Ticket, but ShoppingCart is already imported
     { name: 'Analytiques', href: '/admin/analytics', icon: LineChart },

@@ -126,6 +126,7 @@ const goToProductsCategory = (value: string | string[]) => {
   );
   const navLinksAfter: NavLink[] = [
     { name: 'Nos producteurs', path: '/producteurs' },
+    { name: 'Ateliers', path: '/ateliers' },
     { name: 'Blog/Conseils', path: '/blog' },
      { name: 'Carte', path: '/carte' },
     { name: 'Contact', path: '/contact' },
@@ -145,7 +146,7 @@ const goToProductsCategory = (value: string | string[]) => {
 
           {/* ===== NAVIGATION DESKTOP (Inchangée) ===== */}
           {/* ===== NAVIGATION DESKTOP ===== */}
-          <nav className="hidden lg:flex space-x-6 items-center">
+          <nav className="hidden lg:flex space-x-4 xl:space-x-6 items-center">
 
             {/* 1. LIEN ACCUEIL */}
             <Link

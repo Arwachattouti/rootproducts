@@ -1,7 +1,7 @@
 // frontend/src/state/apiService.ts
 
 import { createApi, fetchBaseQuery, type FetchArgs } from '@reduxjs/toolkit/query/react';
-import { Product, User, LoginCredentials, RegisterData, Order, BlogPost, AdminStats, Settings, Coupon, Message } from '../types';
+import { Product, User, LoginCredentials, RegisterData, Order, BlogPost, AdminStats, Settings, Coupon, Message, Producer, ProducerPayload, Workshop, WorkshopPayload, WorkshopBooking, BookingPayload } from '../types';
 
 const rawBaseQuery = fetchBaseQuery({
     baseUrl: '/api/',
@@ -24,12 +24,18 @@ const csrfBaseQuery: typeof rawBaseQuery = async (args, api, extraOptions) => {
     return rawBaseQuery({ ...request, headers }, api, extraOptions);
 };
 
+const unwrapList = <T,>(response: T[] | { data: T[] }): T[] =>
+    Array.isArray(response) ? response : (response?.data ?? []);
+
+const unwrapItem = <T,>(response: T | { data: T | null }): T | null =>
+    (response as any)?.data ?? (response as T) ?? null;
+
 export const apiService = createApi({
     reducerPath: 'api',
      // Si on est en production sur Vercel, on autorise l'origine du site
     // Sinon en local, on garde localhost
     baseQuery: csrfBaseQuery,
-    tagTypes: ['Product', 'User', 'Order', 'Cart', 'Blog', 'Settings', 'Coupon', 'Message'],
+    tagTypes: ['Product', 'User', 'Order', 'Cart', 'Blog', 'Settings', 'Coupon', 'Message', 'Producer', 'Workshop', 'Booking'],
     endpoints: (builder) => ({
         login: builder.mutation<User, LoginCredentials>({
             query: (credentials) => ({
@@ -369,6 +375,90 @@ export const apiService = createApi({
             }),
             invalidatesTags: ['Product'],
         }),
+
+        // --- PRODUCTEURS PARTENAIRES (base de données) ---
+        getProducers: builder.query<Producer[], void>({
+            query: () => 'producers',
+            transformResponse: (response: Producer[] | { data: Producer[] }) => unwrapList<Producer>(response),
+            providesTags: (result) =>
+                Array.isArray(result)
+                    ? [...result.map((producer) => ({ type: 'Producer' as const, id: producer.slug })), 'Producer']
+                    : ['Producer'],
+        }),
+        getProducerBySlug: builder.query<Producer | null, string>({
+            query: (slug) => `producers/${slug}`,
+            transformResponse: (response: Producer | { data: Producer | null }) => unwrapItem<Producer>(response),
+            providesTags: (result, error, slug) => [{ type: 'Producer', id: slug }],
+        }),
+        getProducerOfProduct: builder.query<Producer | null, string>({
+            query: (productId) => `producers/by-product/${productId}`,
+            transformResponse: (response: Producer | { data: Producer | null }) => unwrapItem<Producer>(response),
+            providesTags: ['Producer'],
+        }),
+        getAdminProducers: builder.query<Producer[], void>({
+            query: () => 'producers/admin/all',
+            transformResponse: (response: Producer[] | { data: Producer[] }) => unwrapList<Producer>(response),
+            providesTags: ['Producer'],
+        }),
+        createProducer: builder.mutation<{ success: boolean; data: Producer }, ProducerPayload>({
+            query: (body) => ({ url: 'producers', method: 'POST', body }),
+            invalidatesTags: ['Producer'],
+        }),
+        updateProducer: builder.mutation<{ success: boolean; data: Producer }, { id: string; patch: Partial<ProducerPayload> }>({
+            query: ({ id, patch }) => ({ url: `producers/${id}`, method: 'PUT', body: patch }),
+            invalidatesTags: ['Producer'],
+        }),
+        deleteProducer: builder.mutation<{ success: boolean; id: string }, string>({
+            query: (id) => ({ url: `producers/${id}`, method: 'DELETE' }),
+            invalidatesTags: ['Producer'],
+        }),
+
+        // --- ATELIERS DATÉS & RÉSERVATIONS ---
+        getWorkshops: builder.query<Workshop[], void>({
+            query: () => 'workshops',
+            transformResponse: (response: Workshop[] | { data: Workshop[] }) => unwrapList<Workshop>(response),
+            providesTags: (result) =>
+                Array.isArray(result)
+                    ? [...result.map((workshop) => ({ type: 'Workshop' as const, id: workshop.slug })), 'Workshop']
+                    : ['Workshop'],
+        }),
+        getWorkshopBySlug: builder.query<Workshop | null, string>({
+            query: (slug) => `workshops/${slug}`,
+            transformResponse: (response: Workshop | { data: Workshop | null }) => unwrapItem<Workshop>(response),
+            providesTags: (result, error, slug) => [{ type: 'Workshop', id: slug }],
+        }),
+        bookWorkshop: builder.mutation<{ success: boolean; message: string; data: WorkshopBooking }, { slug: string; body: BookingPayload }>({
+            query: ({ slug, body }) => ({ url: `workshops/${slug}/bookings`, method: 'POST', body }),
+            invalidatesTags: ['Workshop', 'Booking'],
+        }),
+        getAdminWorkshops: builder.query<Workshop[], void>({
+            query: () => 'workshops/admin/all',
+            transformResponse: (response: Workshop[] | { data: Workshop[] }) => unwrapList<Workshop>(response),
+            providesTags: ['Workshop'],
+        }),
+        createWorkshop: builder.mutation<{ success: boolean; data: Workshop }, WorkshopPayload>({
+            query: (body) => ({ url: 'workshops', method: 'POST', body }),
+            invalidatesTags: ['Workshop'],
+        }),
+        updateWorkshop: builder.mutation<{ success: boolean; data: Workshop }, { id: string; patch: Partial<WorkshopPayload> }>({
+            query: ({ id, patch }) => ({ url: `workshops/${id}`, method: 'PUT', body: patch }),
+            invalidatesTags: ['Workshop'],
+        }),
+        deleteWorkshop: builder.mutation<{ success: boolean; id: string }, string>({
+            query: (id) => ({ url: `workshops/${id}`, method: 'DELETE' }),
+            invalidatesTags: ['Workshop', 'Booking'],
+        }),
+        getBookings: builder.query<WorkshopBooking[], string | undefined>({
+            query: (workshopId) => (workshopId ? `workshops/admin/bookings?workshopId=${encodeURIComponent(workshopId)}` : 'workshops/admin/bookings'),
+            transformResponse: (response: WorkshopBooking[] | { data: WorkshopBooking[] }) => unwrapList<WorkshopBooking>(response),
+            providesTags: ['Booking'],
+        }),
+        updateBookingStatus: builder.mutation<{ success: boolean; data: WorkshopBooking }, { id: string; status: WorkshopBooking['status'] }>({
+            query: ({ id, status }) => ({ url: `workshops/admin/bookings/${id}`, method: 'PATCH', body: { status } }),
+            invalidatesTags: ['Booking', 'Workshop'],
+        }),
+
+        // --- MESSAGES ---
         getMessages: builder.query<Message[], void>({
             query: () => 'messages',
             providesTags: ['Message'],
@@ -449,4 +539,20 @@ export const {
     useSendMessageMutation,
     useUpdateMessageStatusMutation,
     useDeleteMessageMutation,
+    useGetProducersQuery,
+    useGetProducerBySlugQuery,
+    useGetProducerOfProductQuery,
+    useGetAdminProducersQuery,
+    useCreateProducerMutation,
+    useUpdateProducerMutation,
+    useDeleteProducerMutation,
+    useGetWorkshopsQuery,
+    useGetWorkshopBySlugQuery,
+    useBookWorkshopMutation,
+    useGetAdminWorkshopsQuery,
+    useCreateWorkshopMutation,
+    useUpdateWorkshopMutation,
+    useDeleteWorkshopMutation,
+    useGetBookingsQuery,
+    useUpdateBookingStatusMutation,
 } = apiService;
