@@ -118,6 +118,26 @@ describe('catalogue : un produit créé peut être rattaché à un producteur', 
   });
 });
 
+describe('tableau de bord : saisie Meta Ads sans valeur inventée', () => {
+  const dashboard = () => page('UnifiedDashboard');
+
+  it('ne convertit plus la saisie avec parseFloat/parseInt (NaN sur champ vidé)', () => {
+    expect(dashboard()).not.toMatch(/parseFloat\(v\)|parseInt\(v\)/);
+  });
+
+  it('normalise les valeurs au moment de l’envoi', () => {
+    expect(dashboard()).toMatch(/Number\.isFinite\(parsed\)/);
+  });
+
+  it('ne déréférence jamais stats.marketing quand la table est vide', () => {
+    expect(dashboard()).toMatch(/stats\.marketing \|\| \{\}/);
+  });
+
+  it('annonce que les chiffres publicitaires sont saisis à la main', () => {
+    expect(dashboard()).toMatch(/saisis à la main/);
+  });
+});
+
 describe('police de titrage : aucune dépendance à une police commerciale ou distante', () => {
   it('tailwind mappe la police de titrage sur une police libre', () => {
     const config = read('tailwind.config.js');
