@@ -55,6 +55,9 @@ Un brouillon n'est visible ni dans l'annuaire, ni par URL directe.
 | `/ateliers` | Calendrier : ateliers à venir (les passés sont masqués par défaut), places restantes, prix. |
 | `/ateliers/:slug` | Fiche + formulaire de réservation (nom, e-mail, téléphone facultatif, places, message). |
 
+Un slug inconnu (ou dépublié) renvoie un écran « introuvable » en `noindex`,
+distinct d'une panne passagère (« indisponible », avec bouton Réessayer).
+
 **Aucun paiement en ligne.** Une demande part en statut `pending` ; ROOT history
 confirme ou annule depuis l'administration. Le règlement se fait sur place.
 
@@ -148,7 +151,7 @@ alors leur état « en préparation » ou « introuvable », sans erreur serveur
 | Commande | Portée |
 | --- | --- |
 | `npm --prefix backend test` | 33 tests : API (dont producteurs et ateliers) |
-| `npm --prefix frontend test` | 84 tests : contrats, formatage, anti-régression |
+| `npm --prefix frontend test` | 86 tests : contrats, formatage, anti-régression |
 | `npm --prefix backend run build` / `npm --prefix frontend run build` | Compilation TypeScript + build Vite |
 
 Garde-fous notables : `frontend/src/features/producteurs/producersContracts.test.ts`

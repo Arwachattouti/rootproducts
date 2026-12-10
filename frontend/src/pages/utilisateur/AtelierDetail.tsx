@@ -34,9 +34,11 @@ type Feedback = { type: 'success' | 'error'; title: string; detail?: string } | 
  */
 const AtelierDetail: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { data: workshop, isLoading, isError, refetch } = useGetWorkshopBySlugQuery(slug || '', {
+  const { data: workshop, isLoading, isError, error, refetch } = useGetWorkshopBySlugQuery(slug || '', {
     skip: !slug,
   });
+  // 404 = atelier inexistant ou retiré ; toute autre erreur = service indisponible.
+  const missing = isError && (error as any)?.status === 404;
   const [bookWorkshop, { isLoading: isBooking }] = useBookWorkshopMutation();
   const [form, setForm] = useState({ name: '', email: '', phone: '', seats: 1, message: '', consent: false });
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -96,17 +98,21 @@ const AtelierDetail: React.FC = () => {
   if (isError || !workshop) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4 py-20 text-center">
+        <Helmet>
+          <title>{missing ? 'Atelier introuvable' : 'Atelier indisponible'} | ROOT history</title>
+          <meta name="robots" content="noindex" />
+        </Helmet>
         <CalendarDays className="h-12 w-12 text-[#357A32] mb-4" aria-hidden="true" />
         <h1 className="font-seasons text-3xl sm:text-4xl text-[#4B2E05] mb-3">
-          {isError ? 'Atelier indisponible' : 'Atelier introuvable'}
+          {missing ? 'Atelier introuvable' : 'Atelier indisponible'}
         </h1>
         <p className="font-seasons text-[#4B2E05]/70 max-w-md mb-8">
-          {isError
-            ? 'Cet atelier n’a pas pu être chargé. Réessayez dans un instant.'
-            : 'Cet atelier n’existe pas, ou n’est plus proposé à la réservation.'}
+          {missing
+            ? 'Cet atelier n’existe pas, ou n’est plus proposé à la réservation.'
+            : 'Cet atelier n’a pas pu être chargé. Réessayez dans un instant.'}
         </p>
         <div className="flex flex-wrap gap-3 justify-center">
-          {isError && (
+          {!missing && (
             <button
               type="button"
               onClick={() => refetch()}

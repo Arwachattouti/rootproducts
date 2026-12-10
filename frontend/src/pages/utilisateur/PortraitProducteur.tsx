@@ -28,9 +28,11 @@ import { isCompanyValueComplete } from '../../config/company';
  */
 const PortraitProducteur: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { data: producer, isLoading, isError, refetch } = useGetProducerBySlugQuery(slug || '', {
+  const { data: producer, isLoading, isError, error, refetch } = useGetProducerBySlugQuery(slug || '', {
     skip: !slug,
   });
+  // 404 = portrait inexistant ou dépublié ; toute autre erreur = service indisponible.
+  const missing = isError && (error as any)?.status === 404;
 
   const productIds = useMemo(() => producer?.productIds ?? [], [producer]);
   const { data: products = [] } = useGetProductsQuery(undefined, { skip: !producer });
@@ -75,19 +77,29 @@ const PortraitProducteur: React.FC = () => {
   if (isError) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4 py-20 text-center">
+        <Helmet>
+          <title>{missing ? 'Producteur introuvable' : 'Portrait indisponible'} | ROOT history</title>
+          <meta name="robots" content="noindex" />
+        </Helmet>
         <Sprout className="h-12 w-12 text-[#357A32] mb-4" aria-hidden="true" />
-        <h1 className="font-seasons text-3xl sm:text-4xl text-[#4B2E05] mb-3">Portrait indisponible</h1>
+        <h1 className="font-seasons text-3xl sm:text-4xl text-[#4B2E05] mb-3">
+          {missing ? 'Producteur introuvable' : 'Portrait indisponible'}
+        </h1>
         <p className="font-seasons text-[#4B2E05]/70 max-w-md mb-8">
-          Ce portrait n'a pas pu être chargé. Réessayez dans un instant.
+          {missing
+            ? "Ce portrait n'existe pas, ou n'est pas publié. Parcourez l'annuaire de nos producteurs."
+            : "Ce portrait n'a pas pu être chargé. Réessayez dans un instant."}
         </p>
         <div className="flex flex-wrap gap-3 justify-center">
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-xl transition-colors"
-          >
-            Réessayer
-          </button>
+          {!missing && (
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-xl transition-colors"
+            >
+              Réessayer
+            </button>
+          )}
           <Link
             to="/producteurs"
             className="inline-flex items-center gap-2 border border-[#4B2E05]/30 hover:border-[#357A32] text-[#4B2E05] font-seasons px-5 py-3 rounded-xl transition-colors"
@@ -102,10 +114,14 @@ const PortraitProducteur: React.FC = () => {
   if (!producer) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4 py-20 text-center">
+        <Helmet>
+          <title>Producteur introuvable | ROOT history</title>
+          <meta name="robots" content="noindex" />
+        </Helmet>
         <Sprout className="h-12 w-12 text-[#357A32] mb-4" aria-hidden="true" />
         <h1 className="font-seasons text-3xl sm:text-4xl text-[#4B2E05] mb-3">Producteur introuvable</h1>
         <p className="font-seasons text-[#4B2E05]/70 max-w-md mb-8">
-          Ce portrait n'existe pas (ou n'est pas publié). Parcourez l'annuaire de nos producteurs, ou découvrez la
+          Ce portrait n'existe pas (ou n'est plus publié). Parcourez l'annuaire de nos producteurs, ou découvrez la
           boutique.
         </p>
         <div className="flex flex-wrap gap-3 justify-center">
