@@ -88,13 +88,31 @@ describe('back-office : un seul layout par écran', () => {
     'AdminProducts',
     'AdminProducers',
     'AdminWorkshops',
+    'AdminSettings',
   ];
 
-  it.each(ROUTED_SCREENS)('%s utilise le layout Tailwind partagé', (screen) => {
+  it.each(ROUTED_SCREENS)('%s ne rend pas son propre layout (pas de barre latérale en double)', (screen) => {
     const source = page(screen);
-    expect(source).toMatch(/import AdminLayout from '\.\.\/\.\.\/components\/AdminLayout'/);
-    // Le layout styled-components historique n'est plus utilisé par les routes actives.
+    // La route /admin monte AdminLayout ; une page enfant ne doit rendre qu'AdminShell.
+    expect(source).toMatch(/import \{ AdminShell \} from '\.\.\/\.\.\/components\/AdminLayout'/);
+    expect(source).not.toMatch(/<AdminLayout/);
+    // Le layout styled-components historique ne doit jamais revenir.
     expect(source).not.toMatch(/components\/admin\/AdminLayout/);
+  });
+
+  it('le routeur monte AdminLayout une seule fois, comme layout parent', () => {
+    const router = read('src/routes/AppRouter.tsx');
+    const mounts = [...router.matchAll(/<AdminLayout \/>/g)];
+    expect(mounts).toHaveLength(1);
+    expect(router).toMatch(/<Route path="\/admin" element=\{/);
+    // Les pages enfants sont bien des routes imbriquées (elles rendent dans l'Outlet).
+    expect(router).toMatch(/<Route path="products" element=\{<AdminProducts/);
+  });
+
+  it('les écrans qui affichent un menu utilisent le layout de route', () => {
+    const layout = read('src/components/AdminLayout.tsx');
+    expect(layout).toMatch(/export const AdminShell/);
+    expect(layout).toMatch(/<Outlet \/>/);
   });
 });
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
-import AdminLayout from '../../components/admin/AdminLayout';
+import { AdminShell } from '../../components/AdminLayout';
 import StatCards from '../../components/admin/StatCards';
 import RecentOrders from '../../components/admin/RecentOrders';
 import InventoryAlerts from '../../components/admin/InventoryAlerts';
@@ -137,7 +137,7 @@ const AdminDashboard: React.FC = () => {
   };
 
   return (
-    <AdminLayout>
+    <AdminShell>
       <DashboardContainer>
         <DashboardTitle>Admin Dashboard</DashboardTitle>
 
@@ -188,7 +188,7 @@ const AdminDashboard: React.FC = () => {
           </>
         ) : null}
       </DashboardContainer>
-    </AdminLayout>
+    </AdminShell>
   );
 };
 

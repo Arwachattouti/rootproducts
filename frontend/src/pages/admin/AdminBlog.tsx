@@ -10,7 +10,7 @@ import {
   useUpdateBlogMutation,
   useDeleteBlogMutation
 } from '../../state/apiService';
-import AdminLayout from '../../components/AdminLayout';
+import { AdminShell } from '../../components/AdminLayout';
 import { AdminError, AdminLoading } from '../../components/admin/AdminState';
 import { BlogPost } from '../../types';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -117,25 +117,25 @@ const AdminBlog: React.FC = () => {
 
   if (isLoading) {
     return (
-      <AdminLayout>
+      <AdminShell>
         <AdminLoading label="Chargement des articles…" />
-      </AdminLayout>
+      </AdminShell>
     );
   }
 
   if (isError) {
     return (
-      <AdminLayout>
+      <AdminShell>
         <AdminError
           error={{ message: 'Impossible de charger les articles du blog.', hint: 'Réessayez dans un instant.', retryable: true }}
           onRetry={() => refetch()}
         />
-      </AdminLayout>
+      </AdminShell>
     );
   }
 
   return (
-    <AdminLayout>
+    <AdminShell>
     <div className="space-y-8">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -346,7 +346,7 @@ const AdminBlog: React.FC = () => {
         )}
       </AnimatePresence>
     </div>
-    </AdminLayout>
+    </AdminShell>
   );
 };
 

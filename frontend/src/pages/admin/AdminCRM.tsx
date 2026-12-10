@@ -19,7 +19,7 @@ import {
     useDeleteMessageMutation 
 } from '../../state/apiService';
 import toast from 'react-hot-toast';
-import AdminLayout from '../../components/AdminLayout';
+import { AdminShell } from '../../components/AdminLayout';
 import { AdminError, AdminLoading } from '../../components/admin/AdminState';
 
 const AdminCRM: React.FC = () => {
@@ -64,25 +64,25 @@ const AdminCRM: React.FC = () => {
 
     if (isLoading) {
         return (
-            <AdminLayout>
+            <AdminShell>
                 <AdminLoading label="Chargement des messages…" />
-            </AdminLayout>
+            </AdminShell>
         );
     }
 
     if (isError) {
         return (
-            <AdminLayout>
+            <AdminShell>
                 <AdminError
                     error={{ message: 'Impossible de charger les messages.', hint: 'Réessayez dans un instant.', retryable: true }}
                     onRetry={() => refetch()}
                 />
-            </AdminLayout>
+            </AdminShell>
         );
     }
 
     return (
-        <AdminLayout>
+        <AdminShell>
         <div className="p-4 sm:p-6 lg:p-8 bg-[#FDFCF9] min-h-screen">
             <div className="max-w-7xl mx-auto">
                 {/* Header */}
@@ -257,7 +257,7 @@ const AdminCRM: React.FC = () => {
                 </div>
             </div>
         </div>
-        </AdminLayout>
+        </AdminShell>
     );
 };
 

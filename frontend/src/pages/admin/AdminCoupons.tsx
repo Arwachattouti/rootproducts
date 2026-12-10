@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { Ticket, Plus, Trash2, Loader2, Calendar, ShoppingBag, X } from 'lucide-react';
 import { Coupon } from '../../types';
 import { motion, AnimatePresence } from 'framer-motion';
-import AdminLayout from '../../components/AdminLayout';
+import { AdminShell } from '../../components/AdminLayout';
 import { AdminError, AdminLoading } from '../../components/admin/AdminState';
 
 const AdminCoupons: React.FC = () => {
@@ -59,25 +59,25 @@ const AdminCoupons: React.FC = () => {
 
   if (isLoading) {
     return (
-      <AdminLayout>
+      <AdminShell>
         <AdminLoading label="Chargement des codes promo…" />
-      </AdminLayout>
+      </AdminShell>
     );
   }
 
   if (isError) {
     return (
-      <AdminLayout>
+      <AdminShell>
         <AdminError
           error={{ message: 'Impossible de charger les codes promo.', hint: 'Réessayez dans un instant.', retryable: true }}
           onRetry={() => refetch()}
         />
-      </AdminLayout>
+      </AdminShell>
     );
   }
 
   return (
-    <AdminLayout>
+    <AdminShell>
     <div className="space-y-6 pb-12">
       {/* Header section optimized for mobile */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-[2rem] shadow-sm border border-gray-100">
@@ -317,7 +317,7 @@ const AdminCoupons: React.FC = () => {
         )}
       </AnimatePresence>
     </div>
-    </AdminLayout>
+    </AdminShell>
   );
 };
 

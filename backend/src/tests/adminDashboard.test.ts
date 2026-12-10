@@ -44,10 +44,12 @@ beforeEach(() => {
         { id: 'o4', userId: 'u1', total: '16.00', status: 'cancelled', isPaid: false, createdAt: iso(2), items: [{ product: 'p5', name: 'Pain', quantity: 2, price: 5.5 }] },
         { id: 'o5', userId: 'u2', total: '10.00', status: 'pending', isPaid: false, createdAt: iso(20), items: [] },
     ];
+    // Colonnes telles que PostgREST les renvoie (`alert_threshold`, aliasé
+    // ensuite par toApiRow) : un nom inventé en fixture masquerait un 500 réel.
     rows.products = [
-        { id: 'p1', name: 'Laurier', countInStock: 0, lowStockThreshold: 5, variations: [], isDemo: false, images: [] },
-        { id: 'p2', name: 'Verveine', countInStock: 40, lowStockThreshold: 5, variations: [], isDemo: false, images: [] },
-        { id: 'p3', name: 'Couscous', countInStock: 3, lowStockThreshold: 10, variations: [], isDemo: true, images: [] },
+        { id: 'p1', name: 'Laurier', countInStock: 0, alertThreshold: 5, variations: [], isDemo: false, images: [] },
+        { id: 'p2', name: 'Verveine', countInStock: 40, alertThreshold: 5, variations: [], isDemo: false, images: [] },
+        { id: 'p3', name: 'Couscous', countInStock: 3, alertThreshold: 10, variations: [], isDemo: true, images: [] },
     ];
     rows.app_users = [
         { id: 'u1', createdAt: iso(2) },
@@ -108,6 +110,59 @@ describe('getAdminDashboardStats', () => {
         const { body } = await run(getAdminDashboardStats);
         expect(body.publishedProducts).toBe(2); // p3 est une démo
         expect(body.lowStockProducts).toBe(2); // Laurier (0) + Couscous (3 <= 10)
+    });
+});
+
+describe('getAdminDashboardStats — robustesse (cas de la base presque vide)', () => {
+    it('répond 200 avec une base totalement vide', async () => {
+        rows.orders = [];
+        rows.products = [];
+        rows.app_users = [];
+        rows.visits = [];
+
+        const { status, body } = await run(getAdminDashboardStats);
+        expect(status).toBe(200);
+        expect(body.totalRevenue).toBe(0);
+        expect(body.conversionRate).toBe(0);
+        expect(body.ltv).toBe(0);
+        expect(body.salesHistory).toHaveLength(30);
+        expect(body.alerts).toEqual({ badRoas: false, highAbandonment: false });
+    });
+
+    it('survit à l’absence des tables secondaires (visites, produits, clients)', async () => {
+        rows.visits = undefined as any;
+        rows.products = undefined as any;
+        rows.app_users = undefined as any;
+
+        const { status, body } = await run(getAdminDashboardStats);
+        expect(status).toBe(200);
+        expect(body.totalOrders).toBe(5);
+        expect(body.publishedProducts).toBe(0);
+        expect(body.lowStockProducts).toBe(0);
+    });
+
+    it('ignore les montants illisibles au lieu de produire NaN', async () => {
+        rows.orders = [
+            { id: 'x1', userId: 'u1', total: 'inconnu', status: 'delivered', createdAt: iso(1), items: [] },
+            { id: 'x2', userId: 'u1', total: null, status: 'pending', createdAt: iso(2), items: [] },
+        ];
+
+        const { status, body } = await run(getAdminDashboardStats);
+        expect(status).toBe(200);
+        expect(body.totalRevenue).toBe(0);
+        expect(Number.isNaN(body.avgOrderValue)).toBe(false);
+        expect(Number.isNaN(body.conversionRate)).toBe(false);
+    });
+
+    it('accepte alertThreshold et alert_threshold (alias camel/snake)', async () => {
+        rows.products = [
+            { id: 'p1', name: 'A', countInStock: 2, alertThreshold: 5, variations: [], isDemo: false },
+            { id: 'p2', name: 'B', countInStock: 2, alert_threshold: 5, variations: [], isDemo: false },
+            { id: 'p3', name: 'C', countInStock: 99, alertThreshold: 5, variations: [], isDemo: false },
+        ];
+
+        const { body } = await run(getAdminDashboardStats);
+        expect(body.lowStockProducts).toBe(2);
     });
 });
 

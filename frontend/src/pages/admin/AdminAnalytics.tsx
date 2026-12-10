@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import AdminLayout from '../../components/AdminLayout';
+import { AdminShell } from '../../components/AdminLayout';
 import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
 import { writeHeaders } from '../../utils/csrf';
@@ -62,7 +62,7 @@ const AdminAnalytics: React.FC = () => {
   const hasRevenue = chartData.some((day) => Number(day.revenue) > 0);
 
   return (
-    <AdminLayout>
+    <AdminShell>
       <div className="space-y-8">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -150,7 +150,7 @@ const AdminAnalytics: React.FC = () => {
           </>
         )}
       </div>
-    </AdminLayout>
+    </AdminShell>
   );
 };
 

@@ -10,7 +10,7 @@ import {
   useDeleteUserMutation
 } from '../../state/apiService';
 import { toast } from 'react-hot-toast';
-import AdminLayout from '../../components/AdminLayout';
+import { AdminShell } from '../../components/AdminLayout';
 import { AdminError, AdminLoading } from '../../components/admin/AdminState';
 
 const AdminCustomers: React.FC = () => {
@@ -96,25 +96,25 @@ const AdminCustomers: React.FC = () => {
   // --- LOADING ---
   if (isLoading) {
     return (
-      <AdminLayout>
+      <AdminShell>
         <AdminLoading label="Chargement des clients…" />
-      </AdminLayout>
+      </AdminShell>
     );
   }
 
   if (error) {
     return (
-      <AdminLayout>
+      <AdminShell>
         <AdminError
           error={{ message: 'Impossible de charger la liste des clients.', hint: 'Vérifiez votre session, puis réessayez.', retryable: true }}
           onRetry={() => refetch()}
         />
-      </AdminLayout>
+      </AdminShell>
     );
   }
 
   return (
-    <AdminLayout>
+    <AdminShell>
     <div className="min-h-screen bg-[#F8FAFC] pb-10 sm:pb-12">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-10">
 
@@ -477,7 +477,7 @@ const AdminCustomers: React.FC = () => {
         </div>
       )}
     </div>
-    </AdminLayout>
+    </AdminShell>
   );
 };
 

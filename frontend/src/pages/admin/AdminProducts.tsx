@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
-import AdminLayout from '../../components/AdminLayout';
+import { AdminShell } from '../../components/AdminLayout';
 import {
   useGetAdminProducersQuery,
   useGetProductsQuery,
@@ -206,7 +206,7 @@ const AdminProducts: React.FC = () => {
     'w-full px-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05] focus:outline-none focus:ring-2 focus:ring-[#357A32]/40';
 
   return (
-    <AdminLayout>
+    <AdminShell>
       <div className="p-6 lg:p-10 bg-[#F5F2EA] min-h-screen">
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
@@ -485,7 +485,7 @@ const AdminProducts: React.FC = () => {
           </form>
         </div>
       )}
-    </AdminLayout>
+    </AdminShell>
   );
 };
 

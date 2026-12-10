@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import AdminLayout from '../../components/AdminLayout';
+import { AdminShell } from '../../components/AdminLayout';
 import {
   useCreateWorkshopMutation,
   useDeleteWorkshopMutation,
@@ -168,7 +168,7 @@ const AdminWorkshops: React.FC = () => {
   const busy = isCreating || isUpdating;
 
   return (
-    <AdminLayout>
+    <AdminShell>
       <div className="p-6 lg:p-10 bg-[#F5F2EA] min-h-screen">
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
@@ -579,7 +579,7 @@ const AdminWorkshops: React.FC = () => {
           </form>
         </div>
       )}
-    </AdminLayout>
+    </AdminShell>
   );
 };
 

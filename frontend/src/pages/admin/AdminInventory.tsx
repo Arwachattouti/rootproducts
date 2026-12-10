@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, Check, PackageX, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import AdminLayout from '../../components/AdminLayout';
+import { AdminShell } from '../../components/AdminLayout';
 import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
 import { writeHeaders } from '../../utils/csrf';
@@ -102,7 +102,7 @@ const AdminInventory: React.FC = () => {
   };
 
   return (
-    <AdminLayout>
+    <AdminShell>
       <div className="space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -238,7 +238,7 @@ const AdminInventory: React.FC = () => {
           </div>
         )}
       </div>
-    </AdminLayout>
+    </AdminShell>
   );
 };
 
