@@ -257,12 +257,12 @@ const AtelierDetail: React.FC = () => {
                 </p>
                 <div className="flex flex-col gap-3">
                   {!past && (
-                    <a
-                      href="/contact?subject=atelier"
+                    <Link
+                      to="/contact?subject=atelier"
                       className="inline-flex items-center justify-center gap-2 border border-[#4B2E05]/30 hover:border-[#357A32] text-[#4B2E05] font-seasons px-5 py-3 rounded-xl transition-colors"
                     >
                       <Mail className="h-4 w-4" /> Nous écrire
-                    </a>
+                    </Link>
                   )}
                   <Link
                     to="/ateliers"

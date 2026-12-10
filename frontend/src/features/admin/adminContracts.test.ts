@@ -96,3 +96,27 @@ describe('back-office : contrat AdminStats (backend ↔ tableau de bord)', () =>
     expect(controller).toMatch(/status !== 'cancelled'/);
   });
 });
+
+describe('back-office : catalogue réellement modifiable', () => {
+  it('la page produits n’a plus de boutons morts', () => {
+    const source = read('src/pages/admin/AdminProducts.tsx');
+    expect(source).toMatch(/isNew \? 'POST' : 'PUT'/);
+    expect(source).toMatch(/\/api\/products\/\$\{editing\}/);
+    expect(source).toMatch(/method: 'DELETE'/);
+    expect(source).not.toMatch(/<Button>\+ Add Product<\/Button>/);
+  });
+
+  it('le formulaire produit respecte le schéma de validation du backend', () => {
+    const backend = readBackend('backend/src/validations/ProductValidation.ts');
+    const page = read('src/pages/admin/AdminProducts.tsx');
+    for (const field of ['name', 'price', 'description', 'images', 'category', 'countInStock']) {
+      expect(backend, `champ backend manquant : ${field}`).toMatch(new RegExp(`\\b${field}:`));
+      expect(page, `champ admin manquant : ${field}`).toMatch(new RegExp(`\\b${field}:`));
+    }
+  });
+
+  it('les images sont envoyées sous forme de tableau, jamais de texte brut', () => {
+    const page = read('src/pages/admin/AdminProducts.tsx');
+    expect(page).toMatch(/images: splitList\(form\.images\)/);
+  });
+});
