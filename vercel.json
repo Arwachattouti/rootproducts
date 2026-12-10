@@ -8,41 +8,125 @@
     {
       "src": "frontend/package.json",
       "use": "@vercel/static-build",
-      "config": {
-        "distDir": "dist"
-      }
+      "config": { "distDir": "dist" }
     }
   ],
-  "routes": [
+  "rewrites": [
     {
-      "src": "/api/(.*)",
-      "destination": "/backend/src/server.ts"
+      "source": "/sitemap.xml",
+      "destination": "backend/src/server.ts"
     },
     {
-      "src": "/sitemap.xml",
-      "destination": "/backend/src/server.ts"
+      "source": "/robots.txt",
+      "destination": "backend/src/server.ts"
     },
     {
-      "src": "/robots.txt",
-      "destination": "/backend/src/server.ts"
+      "source": "/api/(.*)",
+      "destination": "backend/src/server.ts"
     },
     {
-      "handle": "filesystem"
+      "source": "/products",
+      "destination": "frontend/index.html"
     },
     {
-      "src": "/(.*)",
-      "destination": "/frontend/index.html"
-    }
-  ],
-  "headers": [
+      "source": "/product/:id",
+      "destination": "frontend/index.html"
+    },
     {
-      "source": "/images/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=604800, stale-while-revalidate=86400"
-        }
-      ]
+      "source": "/blog",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/blog/:id",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/about",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/carte",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/producteurs",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/producteurs/:slug",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/atelier-producteurs",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/panier",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/paiement",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/register",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/forgot-password",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/reset-password",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/account",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/mes-commandes",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/commande/:id",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/order-success",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/order-confirmation",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/privacy/preferences",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/plan-du-site",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "frontend/$1"
     }
   ]
 }
