@@ -27,15 +27,15 @@ const UnifiedDashboard: React.FC = () => {
   return (
     <div className="space-y-8 pb-12">
       {/* 1. TOP HEADER - 8 CHIFFRES CLÉS (Règle d'une seconde) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-4">
-        <QuickStat label="CA Aujourd'hui" value={`${stats.revenueToday.toLocaleString('fr-TN')} DT`} color="emerald" />
-        <QuickStat label="Visiteurs (J)" value={stats.visitorsToday} color="indigo" />
-        <QuickStat label="CA Semaine" value={`${stats.revenueWeek.toLocaleString('fr-TN')} DT`} color="emerald" />
-        <QuickStat label="Commandes (J)" value={stats.totalOrdersToday} color="blue" />
-        <QuickStat label="Panier Moyen (AOV)" value={`${stats.avgOrderValue.toFixed(1)} DT`} color="amber" />
-        <QuickStat label="Conversion" value={`${stats.conversionRate.toFixed(2)}%`} color="purple" />
-        <QuickStat label="Nouv. Clients" value={stats.newCustomers} color="indigo" />
-        <QuickStat label="LTV Moyenne" value={`${stats.ltv.toFixed(0)} DT`} color="emerald" />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4">
+        <QuickStat label="CA aujourd’hui" value={`${stats.revenueToday.toLocaleString('fr-TN')} DT`} />
+        <QuickStat label="Visiteurs (jour)" value={stats.visitorsToday} />
+        <QuickStat label="CA semaine" value={`${stats.revenueWeek.toLocaleString('fr-TN')} DT`} />
+        <QuickStat label="Commandes (jour)" value={stats.totalOrdersToday} />
+        <QuickStat label="Panier moyen" value={`${stats.avgOrderValue.toFixed(1)} DT`} />
+        <QuickStat label="Conversion" value={`${stats.conversionRate.toFixed(2)} %`} />
+        <QuickStat label="Nouveaux clients" value={stats.newCustomers} />
+        <QuickStat label="LTV moyenne" value={`${stats.ltv.toFixed(0)} DT`} />
       </div>
 
       {/* 2. ALERTES AUTOMATIQUES */}
@@ -43,15 +43,15 @@ const UnifiedDashboard: React.FC = () => {
         {(stats.alerts.badRoas || stats.alerts.highAbandonment) && (
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-3">
             {stats.alerts.badRoas && (
-              <div className="bg-rose-50 border border-rose-200 p-4 rounded-2xl flex items-center gap-4 text-rose-800 animate-pulse">
+              <div className="bg-rose-50 border border-rose-200 p-4 rounded-2xl flex items-center gap-4 text-rose-800">
                 <AlertTriangle className="shrink-0" />
-                <p className="text-sm font-black uppercase tracking-tight">ALERTE ROAS : Votre rentabilité publicitaire est passée sous le seuil critique de 2.5 !</p>
+                <p className="text-sm font-black uppercase tracking-tight">Alerte ROAS : la rentabilité publicitaire est sous le seuil de 2,5.</p>
               </div>
             )}
             {stats.alerts.highAbandonment && (
               <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex items-center gap-4 text-amber-800">
                 <AlertCircle className="shrink-0" />
-                <p className="text-sm font-black uppercase tracking-tight">ALERTE FLUX : Plus de 5 paniers abandonnés au cours de la dernière heure.</p>
+                <p className="text-sm font-black uppercase tracking-tight">Alerte flux : plus de 5 paniers abandonnés sur la dernière heure.</p>
               </div>
             )}
           </motion.div>
@@ -59,7 +59,7 @@ const UnifiedDashboard: React.FC = () => {
       </AnimatePresence>
 
       {/* 3. NAVIGATION PAR ONGLETS */}
-      <div className="flex p-1.5 bg-gray-100 rounded-[1.5rem] w-fit">
+      <div className="flex w-fit flex-wrap gap-1 rounded-2xl bg-gray-100 p-1.5">
         <TabButton active={activeTab === 'performance'} onClick={() => setActiveTab('performance')} icon={<BarChart3 size={18} />} label="Performance" />
         <TabButton active={activeTab === 'movement'} onClick={() => setActiveTab('movement')} icon={<MousePointer2 size={18} />} label="Mouvement Clients" />
         <TabButton active={activeTab === 'marketing'} onClick={() => setActiveTab('marketing')} icon={<Target size={18} />} label="Meta Ads Pro" />
@@ -78,7 +78,7 @@ const UnifiedDashboard: React.FC = () => {
 /* ─── PERFORMANCE TAB ─── */
 const PerformanceTab: React.FC<{ stats: any }> = ({ stats }) => (
   <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-     <div className="lg:col-span-2 bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm min-h-[500px] flex flex-col">
+     <div className="lg:col-span-2 bg-white p-8 rounded-2xl border border-gray-100 shadow-sm min-h-[500px] flex flex-col">
         <h2 className="text-xl font-black text-gray-900 mb-8">Performance des Ventes</h2>
         {stats.salesHistory && stats.salesHistory.length > 0 ? (
           <div className="h-[400px] flex-1">
@@ -99,14 +99,14 @@ const PerformanceTab: React.FC<{ stats: any }> = ({ stats }) => (
             </ResponsiveContainer>
           </div>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-gray-50 rounded-[2rem]">
+          <div className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-gray-50 rounded-2xl">
             <BarChart3 className="text-gray-100 h-16 w-16 mb-4" />
             <p className="text-gray-400 font-black uppercase tracking-widest text-xs">Aucune donnée de vente pour cette période</p>
           </div>
         )}
      </div>
      <div className="space-y-6">
-        <div className="bg-gray-900 text-white p-8 rounded-[2.5rem] shadow-xl">
+        <div className="bg-gray-900 text-white p-8 rounded-2xl shadow-xl">
            <h3 className="text-lg font-black mb-4">Répartition Catégories</h3>
            <div className="space-y-4">
               {(stats.categoryDistribution || []).map((cat: any, idx: number) => (
@@ -116,7 +116,7 @@ const PerformanceTab: React.FC<{ stats: any }> = ({ stats }) => (
                     <span>{cat.value} DT</span>
                   </div>
                   <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                    <div className="h-full bg-green-500" style={{ width: `${stats.totalRevenue > 0 ? Math.min(100, Math.round((Number(cat.value) / stats.totalRevenue) * 100)) : 0}%` }}></div>
+                    <div className="h-full bg-gray-900" style={{ width: `${stats.totalRevenue > 0 ? Math.min(100, Math.round((Number(cat.value) / stats.totalRevenue) * 100)) : 0}%` }}></div>
                   </div>
                 </div>
               ))}
@@ -125,9 +125,9 @@ const PerformanceTab: React.FC<{ stats: any }> = ({ stats }) => (
              <p className="text-xs font-bold text-gray-500">Aucune vente sur la période : rien à répartir.</p>
            )}
         </div>
-        <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm flex flex-col items-center">
+        <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm flex flex-col items-center">
             <h3 className="text-lg font-black text-gray-900 mb-4">Valeur Vie Client (LTV)</h3>
-            <div className="text-5xl font-black text-green-600">{stats.ltv.toFixed(1)} DT</div>
+            <div className="text-5xl font-black text-gray-900">{stats.ltv.toFixed(1)} DT</div>
             <p className="text-xs font-bold text-gray-400 mt-2 text-center uppercase tracking-widest">Revenu moyen généré par client sur toute sa durée de vie</p>
         </div>
      </div>
@@ -138,10 +138,10 @@ const PerformanceTab: React.FC<{ stats: any }> = ({ stats }) => (
 const MovementTab: React.FC<{ stats: any }> = ({ stats }) => (
   <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
     {/* Paniers Abandonnés */}
-    <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
+    <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm">
       <div className="flex justify-between items-center mb-8">
         <h2 className="text-xl font-black text-gray-900">Paniers Abandonnés</h2>
-        <span className="px-3 py-1 bg-rose-50 text-rose-600 text-[10px] font-black uppercase rounded-lg">Priorité de relance</span>
+        <span className="px-3 py-1 bg-amber-50 text-amber-700 text-[10px] font-black uppercase rounded-lg">Priorité de relance</span>
       </div>
       <div className="space-y-4">
         {stats.abandonedCarts?.map((cart: any) => (
@@ -164,19 +164,19 @@ const MovementTab: React.FC<{ stats: any }> = ({ stats }) => (
     </div>
 
     {/* Clients Indécis (Navigation tracker) */}
-    <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm transition-all">
+    <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm transition-all">
       <div className="flex justify-between items-center mb-8">
         <h2 className="text-xl font-black text-gray-900">Clients Indécis</h2>
-        <span className="px-3 py-1 bg-indigo-50 text-indigo-600 text-[10px] font-black uppercase rounded-lg">A vu {'>'} 2 fois un produit</span>
+        <span className="px-3 py-1 bg-gray-100 text-gray-600 text-[10px] font-black uppercase rounded-lg">A vu {'>'} 2 fois un produit</span>
       </div>
       <div className="space-y-4">
         {stats.undecidedCustomers?.map((cust: any) => (
           <div key={cust._id} className="p-4 border border-gray-100 rounded-2xl flex justify-between items-center">
              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-xs">UTM</div>
+                <div className="w-10 h-10 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-black text-xs">UTM</div>
                 <div>
                    <p className="text-sm font-bold text-gray-900">{cust.firstName} {cust.lastName}</p>
-                   <p className="text-xs text-indigo-500 font-bold italic">{cust.email}</p>
+                   <p className="text-xs text-gray-500 font-bold italic">{cust.email}</p>
                 </div>
              </div>
              <div className="text-right">
@@ -252,9 +252,9 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
         Aucune donnée publicitaire n’est collectée automatiquement : ces chiffres sont saisis à la main.
         Tant qu’aucune saisie n’existe, les indicateurs affichent « — » et le score reste à 0 %.
       </div>
-      <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm h-fit">
+      <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm h-fit">
         <h2 className="text-xl font-black text-gray-900 mb-6 flex items-center gap-2">
-          <PlusCircle className="text-green-600" /> Saisie Meta Ads (J)
+          <PlusCircle className="h-4 w-4 text-gray-400" aria-hidden="true" /> Saisie Meta Ads (jour)
         </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <InputField label="Dépenses (DT)" value={formData.spend} onChange={(v: string) => setFormData({ ...formData, spend: v })} />
@@ -272,7 +272,7 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
       </div>
 
       {/* DASHBOARD META PRO */}
-      <div className="xl:col-span-2 bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm relative overflow-hidden">
+      <div className="xl:col-span-2 bg-white p-8 rounded-2xl border border-gray-100 shadow-sm relative overflow-hidden">
         <div className="flex justify-between items-center mb-8">
            <h2 className="text-xl font-black text-gray-900">Mission Control Meta Ads</h2>
            <span className="text-[10px] font-black text-gray-400 bg-gray-50 px-3 py-1 rounded-lg uppercase tracking-widest">Valeurs Cibles Tunisie</span>
@@ -283,7 +283,7 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
             <div key={i} className="p-6 rounded-3xl border border-gray-50 bg-gray-50/50 block">
                <div className="flex justify-between items-start mb-2">
                   <span className="text-xs font-bold text-gray-400 uppercase tracking-tight">{ms.label}</span>
-                  <span className={`text-[9px] font-black px-2 py-0.5 rounded-full ${ms.status === 'good' ? 'bg-emerald-100 text-emerald-600' : ms.status === 'bad' ? 'bg-rose-100 text-rose-600' : 'bg-gray-100 text-gray-400'}`}>
+                  <span className={`text-[9px] font-black px-2 py-0.5 rounded-full ${ms.status === 'good' ? 'bg-emerald-50 text-emerald-700' : ms.status === 'bad' ? 'bg-rose-50 text-rose-700' : 'bg-gray-100 text-gray-500'}`}>
                     {ms.target}
                   </span>
                </div>
@@ -292,7 +292,7 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
           ))}
         </div>
 
-        <div className="mt-8 p-6 bg-gray-900 rounded-[2rem] text-white flex items-center justify-between">
+        <div className="mt-8 p-6 bg-gray-900 rounded-2xl text-white flex items-center justify-between">
            <div>
               <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Impact Global (Aujourd'hui)</p>
               <h3 className="text-xl font-black">
@@ -301,7 +301,7 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
                   : 0}%
               </h3>
            </div>
-           <div className={`p-4 rounded-2xl ${stats.alerts.badRoas ? 'bg-rose-500' : 'bg-green-500'}`}>
+           <div className={`p-4 rounded-2xl ${stats.alerts.badRoas ? 'bg-rose-600' : 'bg-gray-900'}`}>
               {stats.alerts.badRoas ? <AlertTriangle size={24} /> : <TrendingUp size={24} />}
            </div>
         </div>
@@ -312,16 +312,15 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
 
 /* ─── SHARED COMPONENTS ─── */
 
-const QuickStat = ({ label, value, sub, highlight }: any) => (
-  <div className={`p-4 rounded-[1.5rem] border transition-all duration-300 ${highlight ? 'bg-rose-600 border-rose-500 text-white scale-105 shadow-xl animate-pulse' : 'bg-white border-gray-100 text-gray-900 shadow-sm hover:shadow-md'}`}>
-    <p className={`text-[8px] font-black uppercase tracking-widest mb-1 ${highlight ? 'text-rose-100' : 'text-gray-400'}`}>{label}</p>
-    <h3 className="text-sm font-black tracking-tight truncate">{value}</h3>
-    {sub && <p className="text-[10px] font-bold text-emerald-500 mt-1">{sub} ↑</p>}
+const QuickStat = ({ label, value }: { label: string; value: React.ReactNode }) => (
+  <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+    <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">{label}</p>
+    <p className="mt-1 truncate text-lg font-black tracking-tight text-gray-900">{value}</p>
   </div>
 );
 
 const TabButton = ({ active, onClick, icon, label }: any) => (
-  <button onClick={onClick} className={`flex items-center gap-2 px-6 py-3 rounded-[1.2rem] transition-all text-sm font-black ${active ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}>
+  <button onClick={onClick} className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all sm:px-5 ${active ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}>
     {icon} <span>{label}</span>
   </button>
 );
@@ -336,24 +335,24 @@ const InputField = ({ label, value, onChange, integer = false }: any) => (
       step={integer ? '1' : '0.01'}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full bg-gray-50 border border-gray-100 rounded-2xl p-4 text-sm font-bold focus:ring-2 focus:ring-green-500/20 focus:border-green-600 outline-none transition-all"
+      className="w-full bg-gray-50 border border-gray-100 rounded-2xl p-4 text-sm font-bold focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
     />
   </div>
 );
 
 const LoadingScreen = () => (
   <div className="min-h-[400px] flex flex-col items-center justify-center">
-    <Loader2 className="h-10 w-10 text-green-600 animate-spin" />
+    <Loader2 className="h-10 w-10 animate-spin text-gray-400" />
     <p className="text-gray-500 font-bold mt-4 tracking-tighter">Initialisation du Mission Control...</p>
   </div>
 );
 
 const ErrorScreen = ({ refetch }: any) => (
   <div className="min-h-[400px] flex flex-col items-center justify-center text-center">
-    <AlertCircle className="h-12 w-12 text-red-500 mb-4" />
+    <AlertCircle className="h-12 w-12 text-rose-500 mb-4" />
     <h2 className="text-xl font-black text-gray-900">Échec de la connexion</h2>
     <p className="text-gray-500 text-sm mb-6">Impossible de synchroniser le dashboard en temps réel.</p>
-    <button onClick={() => refetch()} className="px-8 py-4 bg-gray-900 text-white rounded-2xl font-black">RÉESSAYER</button>
+    <button onClick={() => refetch()} className="rounded-xl bg-gray-900 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-black">RÉESSAYER</button>
   </div>
 );
 

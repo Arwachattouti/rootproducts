@@ -1,7 +1,28 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Check, RefreshCw, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Check, RefreshCw, Search, Undo2, X } from 'lucide-react';
 import { AdminShell } from '../../components/AdminLayout';
 import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
+import {
+  AdminBadge,
+  AdminButton,
+  AdminCard,
+  AdminField,
+  AdminPageHeader,
+  AdminSearch,
+  AdminSelect,
+  AdminStatCard,
+  AdminStatGrid,
+  AdminTable,
+  AdminTd,
+  AdminTh,
+  AdminThead,
+  AdminToolbar,
+  AdminModal,
+  ADMIN_ROW,
+  INPUT,
+  SURFACE,
+  type BadgeTone,
+} from '../../components/admin/ui';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
 import { writeHeaders } from '../../utils/csrf';
 
@@ -30,6 +51,15 @@ const STATUS_LABEL: Record<string, string> = {
   completed: 'Clôturé',
 };
 
+const STATUS_TONE: Record<string, BadgeTone> = {
+  requested: 'warning',
+  approved: 'success',
+  rejected: 'danger',
+  in_transit: 'neutral',
+  received: 'neutral',
+  completed: 'success',
+};
+
 const REASON_LABEL: Record<string, string> = {
   defective: 'Produit défectueux',
   wrong_item: 'Erreur d’article',
@@ -38,20 +68,31 @@ const REASON_LABEL: Record<string, string> = {
   other: 'Autre',
 };
 
+const amount = (item: AdminReturn) => Number(item.refundAmount ?? item.refund?.amount ?? 0);
+const money = (value: number) => `${value.toFixed(3)} TND`;
+const date = (value?: string) =>
+  value ? new Date(value).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+
 /**
  * Retours et remboursements.
  *
- * Les boutons « Approve » / « Reject » étaient inertes : ils appellent
- * maintenant PUT /api/returns/:id/approve|reject et reflètent le résultat
- * (message de succès, erreur lisible, état vide, chargement).
+ * Les décisions passent par une modale unique : plus de dialogue natif du
+ * navigateur, qui bloquait la page et empêchait de valider le motif
+ * obligatoire. Les boutons appellent PUT /api/returns/:id/approve|reject.
  */
 const AdminReturns: React.FC = () => {
   const [returns, setReturns] = useState<AdminReturn[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<FriendlyError | null>(null);
   const [status, setStatus] = useState('all');
+  const [search, setSearch] = useState('');
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
+
+  // Modale de décision : approve (confirmation) ou reject (motif obligatoire).
+  const [decision, setDecision] = useState<{ item: AdminReturn; kind: 'approve' | 'reject' } | null>(null);
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [decisionError, setDecisionError] = useState<string | null>(null);
 
   const fetchReturns = useCallback(async () => {
     setLoading(true);
@@ -87,184 +128,323 @@ const AdminReturns: React.FC = () => {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const decide = async (item: AdminReturn, decision: 'approve' | 'reject') => {
+  const submitDecision = async () => {
+    if (!decision) return;
+    const { item, kind } = decision;
     const id = item.id || item._id;
     if (!id) return;
-    const label = decision === 'approve' ? 'approuvé' : 'refusé';
 
-    let rejectionReason = '';
-    if (decision === 'approve') {
-      if (!window.confirm('Approuver ce retour ? Le remboursement est déclenché et la décision est définitive.')) {
-        return;
-      }
-    } else {
-      // Le motif est obligatoire côté API : sans lui la décision est refusée (400).
-      const reason = window.prompt('Motif du refus (visible en interne) :');
-      if (reason === null) return;
-      rejectionReason = reason.trim();
-      if (!rejectionReason) {
-        setNotice({ type: 'error', text: 'Indiquez le motif du refus : il est obligatoire.' });
-        return;
-      }
+    if (kind === 'reject' && !rejectionReason.trim()) {
+      setDecisionError('Le motif du refus est obligatoire : il est enregistré avec la décision.');
+      return;
     }
 
+    setDecisionError(null);
     setPendingId(id);
     try {
-      const response = await fetch(`/api/returns/${id}/${decision}`, {
+      const response = await fetch(`/api/returns/${id}/${kind}`, {
         method: 'PUT',
         credentials: 'include',
         headers: await writeHeaders(),
-        body: JSON.stringify(decision === 'reject' ? { rejectionReason } : {}),
+        body: JSON.stringify(kind === 'reject' ? { rejectionReason: rejectionReason.trim() } : {}),
       });
       if (!response.ok) {
-        const friendly = await errorFromResponse(response, `Le retour n’a pas pu être ${label}.`);
-        setNotice({ type: 'error', text: friendly.message });
+        const friendly = await errorFromResponse(response, `Le retour n’a pas pu être ${kind === 'approve' ? 'approuvé' : 'refusé'}.`);
+        setDecisionError(friendly.message);
         return;
       }
       setReturns((current) =>
         current.map((row) =>
           (row.id || row._id) === id
-            ? { ...row, status: decision === 'approve' ? ('approved' as ReturnStatus) : ('rejected' as ReturnStatus) }
+            ? { ...row, status: (kind === 'approve' ? 'approved' : 'rejected') as ReturnStatus }
             : row,
         ),
       );
-      setNotice({ type: 'ok', text: `Retour ${label}.` });
+      setNotice({ type: 'ok', text: `Retour ${kind === 'approve' ? 'approuvé' : 'refusé'}.` });
+      setDecision(null);
+      setRejectionReason('');
     } catch (err) {
-      setNotice({ type: 'error', text: errorFromException(err).message });
+      setDecisionError(errorFromException(err).message);
     } finally {
       setPendingId(null);
     }
   };
 
-  const amount = (item: AdminReturn) =>
-    Number(item.refundAmount ?? item.refund?.amount ?? 0);
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return returns;
+    return returns.filter((item) =>
+      [item.orderNumber, item.orderId, item.reason, REASON_LABEL[item.reason], item.notes]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(term)),
+    );
+  }, [returns, search]);
+
+  // Statistiques réelles sur les retours chargés.
+  const pending = returns.filter((item) => item.status === 'requested').length;
+  const approved = returns.filter((item) => item.status === 'approved').length;
+  const refundable = returns
+    .filter((item) => item.status !== 'rejected')
+    .reduce((sum, item) => sum + amount(item), 0);
+
+  const decisionButtons = (item: AdminReturn) => {
+    const id = item.id || item._id || '';
+    const decided = item.status === 'approved' || item.status === 'rejected';
+    if (decided) return <span className="text-xs text-gray-400">Décision enregistrée</span>;
+
+    return (
+      <div className="flex flex-wrap justify-end gap-2">
+        <AdminButton
+          size="sm"
+          disabled={pendingId === id || !id}
+          onClick={() => {
+            setRejectionReason('');
+            setDecisionError(null);
+            setDecision({ item, kind: 'approve' });
+          }}
+          icon={<Check className="h-3.5 w-3.5" aria-hidden="true" />}
+        >
+          Approuver
+        </AdminButton>
+        <AdminButton
+          size="sm"
+          variant="danger"
+          disabled={pendingId === id || !id}
+          onClick={() => {
+            setRejectionReason('');
+            setDecisionError(null);
+            setDecision({ item, kind: 'reject' });
+          }}
+          icon={<X className="h-3.5 w-3.5" aria-hidden="true" />}
+        >
+          Refuser
+        </AdminButton>
+      </div>
+    );
+  };
+
+  const row = (item: AdminReturn) => {
+    const id = item.id || item._id || '';
+    return {
+      key: id,
+      reference: item.orderNumber || id.slice(0, 8).toUpperCase(),
+      createdAt: date(item.createdAt),
+      reason: REASON_LABEL[item.reason] || item.reason,
+      notes: item.notes,
+      status: item.status,
+      amount: amount(item),
+    };
+  };
 
   return (
     <AdminShell>
       <div className="space-y-6">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="font-seasons text-3xl text-[#4B2E05]">Retours</h1>
-            <p className="text-sm text-[#4B2E05]/60 mt-1">Demandes de retour et remboursements</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <select
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-              aria-label="Filtrer par statut"
-              className="px-4 py-2.5 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05]"
-            >
-              <option value="all">Tous les statuts</option>
-              {Object.entries(STATUS_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
+        <AdminPageHeader
+          title="Retours"
+          description="Demandes de retour et remboursements, décidés au cas par cas."
+          actions={
+            <AdminButton
+              variant="secondary"
               onClick={fetchReturns}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#4B2E05]/20 text-[#4B2E05] text-sm font-seasons hover:border-[#357A32] transition-colors"
+              icon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
             >
-              <RefreshCw className="h-4 w-4" /> Rafraîchir
-            </button>
-          </div>
-        </header>
+              Rafraîchir
+            </AdminButton>
+          }
+        />
 
         {notice && (
           <div
             role={notice.type === 'error' ? 'alert' : 'status'}
-            className={`rounded-xl border p-4 text-sm font-seasons text-[#4B2E05] ${
-              notice.type === 'error' ? 'bg-red-50 border-red-200' : 'bg-[#357A32]/10 border-[#357A32]/30'
+            className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${
+              notice.type === 'error'
+                ? 'border-rose-200 bg-rose-50 text-rose-800'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-800'
             }`}
           >
-            {notice.text}
+            <p className="flex-1 font-medium">{notice.text}</p>
+            <button type="button" onClick={() => setNotice(null)} aria-label="Fermer" className="opacity-60 hover:opacity-100">
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
         )}
+
+        <AdminStatGrid columns={3}>
+          <AdminStatCard
+            label="À traiter"
+            value={pending}
+            hint={pending > 0 ? 'Demandes en attente de décision' : 'Aucune demande en attente'}
+            tone={pending > 0 ? 'warning' : 'neutral'}
+            icon={<Undo2 className="h-4 w-4" aria-hidden="true" />}
+          />
+          <AdminStatCard label="Approuvés" value={approved} hint="Remboursements engagés" tone="success" />
+          <AdminStatCard label="Montant concerné" value={money(refundable)} hint="Hors demandes refusées" />
+        </AdminStatGrid>
+
+        <AdminToolbar>
+          <AdminSearch
+            value={search}
+            onChange={setSearch}
+            placeholder="Référence de commande, motif…"
+            icon={<Search className="h-4 w-4" aria-hidden="true" />}
+            label="Rechercher un retour"
+          />
+          <AdminSelect label="Filtrer par statut" value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="all">Tous les statuts</option>
+            {Object.entries(STATUS_LABEL).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </AdminSelect>
+        </AdminToolbar>
 
         {error ? (
           <AdminError error={error} onRetry={fetchReturns} />
         ) : loading ? (
           <AdminLoading label="Chargement des retours…" />
-        ) : returns.length === 0 ? (
-          <div className="bg-white border border-[#4B2E05]/10 rounded-2xl">
+        ) : filtered.length === 0 ? (
+          <AdminCard flush>
             <AdminEmpty
-              title="Aucun retour à traiter"
-              description="Les demandes de retour déposées par les clients apparaîtront ici, avec leur motif et le montant à rembourser."
+              title={returns.length === 0 ? 'Aucun retour à traiter' : 'Aucun retour ne correspond'}
+              description={
+                returns.length === 0
+                  ? 'Les demandes de retour déposées par les clients apparaîtront ici, avec leur motif et le montant à rembourser.'
+                  : 'Effacez la recherche ou changez de filtre pour voir les autres demandes.'
+              }
             />
-          </div>
+          </AdminCard>
         ) : (
-          <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="bg-[#F5F2EA] text-[#4B2E05]/70 text-xs uppercase tracking-wider">
-                <tr>
-                  <th className="px-4 py-3">Commande</th>
-                  <th className="px-4 py-3">Motif</th>
-                  <th className="px-4 py-3">Statut</th>
-                  <th className="px-4 py-3">Remboursement</th>
-                  <th className="px-4 py-3 text-right">Décision</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#4B2E05]/10">
-                {returns.map((item) => {
-                  const id = item.id || item._id || '';
-                  const decided = item.status === 'approved' || item.status === 'rejected';
-                  return (
-                    <tr key={id} className="align-top">
-                      <td className="px-4 py-4">
-                        <p className="font-seasons text-[#4B2E05]">
-                          {item.orderNumber || id.slice(0, 8).toUpperCase()}
-                        </p>
-                        <p className="text-xs text-[#4B2E05]/45">
-                          {item.createdAt ? new Date(item.createdAt).toLocaleDateString('fr-FR') : '—'}
-                        </p>
-                      </td>
-                      <td className="px-4 py-4 text-sm text-[#4B2E05]/75">
-                        {REASON_LABEL[item.reason] || item.reason}
-                        {item.notes && <p className="text-xs text-[#4B2E05]/45 mt-1">{item.notes}</p>}
-                      </td>
-                      <td className="px-4 py-4">
-                        <span className="inline-flex text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F5F2EA] text-[#4B2E05]">
-                          {STATUS_LABEL[item.status] || item.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4 text-sm text-[#4B2E05]/75">
-                        {amount(item) > 0 ? `${amount(item).toFixed(3)} TND` : '—'}
-                      </td>
-                      <td className="px-4 py-4">
-                        <div className="flex flex-wrap justify-end gap-2">
-                          {decided ? (
-                            <span className="text-xs text-[#4B2E05]/45">Décision enregistrée</span>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                disabled={pendingId === id}
-                                onClick={() => decide(item, 'approve')}
-                                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg bg-[#357A32] text-white hover:bg-[#4B2E05] disabled:opacity-50 transition-colors"
-                              >
-                                <Check className="h-3.5 w-3.5" /> Approuver
-                              </button>
-                              <button
-                                type="button"
-                                disabled={pendingId === id}
-                                onClick={() => decide(item, 'reject')}
-                                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 disabled:opacity-50 transition-colors"
-                              >
-                                <X className="h-3.5 w-3.5" /> Refuser
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="space-y-3 lg:hidden">
+              {filtered.map((item) => {
+                const data = row(item);
+                return (
+                  <div key={data.key} className={`${SURFACE} p-4`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-black text-gray-900">{data.reference}</p>
+                        <p className="text-xs text-gray-400">{data.createdAt}</p>
+                      </div>
+                      <AdminBadge tone={STATUS_TONE[item.status] || 'neutral'} dot>
+                        {STATUS_LABEL[item.status] || item.status}
+                      </AdminBadge>
+                    </div>
+                    <div className="mt-2 space-y-1 text-sm">
+                      <p className="font-semibold text-gray-800">{data.reason}</p>
+                      {data.notes && <p className="text-xs text-gray-400">{data.notes}</p>}
+                      <p className="text-xs text-gray-500">Remboursement : {data.amount > 0 ? money(data.amount) : '—'}</p>
+                    </div>
+                    <div className="mt-3 flex justify-end border-t border-gray-50 pt-3">{decisionButtons(item)}</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden lg:block">
+              <AdminTable aria-label="Demandes de retour">
+                <AdminThead>
+                  <tr>
+                    <AdminTh>Commande</AdminTh>
+                    <AdminTh>Motif</AdminTh>
+                    <AdminTh>Statut</AdminTh>
+                    <AdminTh>Remboursement</AdminTh>
+                    <AdminTh align="right">Décision</AdminTh>
+                  </tr>
+                </AdminThead>
+                <tbody>
+                  {filtered.map((item) => {
+                    const data = row(item);
+                    return (
+                      <tr key={data.key} className={ADMIN_ROW}>
+                        <AdminTd>
+                          <p className="font-bold text-gray-900">{data.reference}</p>
+                          <p className="text-xs text-gray-400">{data.createdAt}</p>
+                        </AdminTd>
+                        <AdminTd>
+                          <p className="font-medium text-gray-800">{data.reason}</p>
+                          {data.notes && <p className="text-xs text-gray-400">{data.notes}</p>}
+                        </AdminTd>
+                        <AdminTd>
+                          <AdminBadge tone={STATUS_TONE[item.status] || 'neutral'} dot>
+                            {STATUS_LABEL[item.status] || item.status}
+                          </AdminBadge>
+                        </AdminTd>
+                        <AdminTd className="font-semibold text-gray-900">
+                          {data.amount > 0 ? money(data.amount) : '—'}
+                        </AdminTd>
+                        <AdminTd align="right">{decisionButtons(item)}</AdminTd>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </AdminTable>
+            </div>
+          </>
         )}
       </div>
+
+      {/* Modale de décision — même gabarit que les autres fenêtres */}
+      <AdminModal
+        open={Boolean(decision)}
+        onClose={() => {
+          setDecision(null);
+          setDecisionError(null);
+        }}
+        size="md"
+        title={decision?.kind === 'approve' ? 'Approuver le retour' : 'Refuser le retour'}
+        description={
+          decision
+            ? `Commande ${decision.item.orderNumber || (decision.item.id || decision.item._id || '').slice(0, 8).toUpperCase()} — ${money(amount(decision.item))}`
+            : undefined
+        }
+        footer={
+          <>
+            <AdminButton
+              variant="secondary"
+              onClick={() => {
+                setDecision(null);
+                setDecisionError(null);
+              }}
+            >
+              Annuler
+            </AdminButton>
+            <AdminButton
+              onClick={submitDecision}
+              disabled={pendingId !== null}
+              variant={decision?.kind === 'reject' ? 'danger' : 'primary'}
+            >
+              {decision?.kind === 'approve' ? 'Confirmer l’approbation' : 'Confirmer le refus'}
+            </AdminButton>
+          </>
+        }
+      >
+        {decision?.kind === 'approve' ? (
+          <p className="text-sm text-gray-600">
+            Le remboursement est déclenché et la décision est <strong>définitive</strong>. Le client en est informé.
+          </p>
+        ) : (
+          <AdminField
+            label="Motif du refus"
+            required
+            hint="Enregistré avec la décision et visible en interne uniquement."
+          >
+            <textarea
+              value={rejectionReason}
+              onChange={(event) => setRejectionReason(event.target.value)}
+              rows={3}
+              autoFocus
+              placeholder="Ex. : hors délai légal de rétractation"
+              className={INPUT}
+            />
+          </AdminField>
+        )}
+        {decisionError && (
+          <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+            {decisionError}
+          </p>
+        )}
+      </AdminModal>
     </AdminShell>
   );
 };

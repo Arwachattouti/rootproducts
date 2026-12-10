@@ -94,7 +94,7 @@ const LogoutButton = styled.button`
   }
 `;
 
-const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
+const Sidebar: React.FC<SidebarProps> = () => {
   const location = useLocation();
 
   const isActive = (path: string) => location.pathname === path;

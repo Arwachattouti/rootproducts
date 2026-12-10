@@ -20,7 +20,7 @@ const MainContent = styled.div`
   overflow: auto;
 `;
 
-const SidebarWrapper = styled.div`
+const SidebarWrapper = styled.div<{ sidebarOpen: boolean }>`
   width: 250px;
   background-color: #2c3e50;
   color: white;
@@ -35,7 +35,7 @@ const SidebarWrapper = styled.div`
     top: 0;
     height: 100vh;
     z-index: 100;
-    transform: ${props => (props as any).sidebarOpen ? 'translateX(0)' : 'translateX(-100%)'};
+    transform: ${(props) => (props.sidebarOpen ? 'translateX(0)' : 'translateX(-100%)')};
     width: 250px;
     transition: transform 0.3s ease;
   }
