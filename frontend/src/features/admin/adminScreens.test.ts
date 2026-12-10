@@ -98,6 +98,55 @@ describe('back-office : un seul layout par écran', () => {
   });
 });
 
+describe('navigation : chaque écran admin est atteignable depuis le menu', () => {
+  const router = read('src/routes/AppRouter.tsx');
+  const layout = read('src/components/AdminLayout.tsx');
+
+  /** Routes enfants de /admin telles que déclarées dans le routeur. */
+  const declaredPaths: string[] = [
+    ...(router.includes('<Route index element=') ? ['/admin'] : []),
+    ...[...router.matchAll(/<Route path="([a-z-]+)" element=\{<Admin\w+/g)].map(
+      (match) => `/admin/${match[1]}`,
+    ),
+  ];
+
+  it('le routeur déclare bien tous les écrans d’administration', () => {
+    expect(declaredPaths.sort()).toEqual(
+      [
+        '/admin',
+        '/admin/analytics',
+        '/admin/blog',
+        '/admin/coupons',
+        '/admin/crm',
+        '/admin/customers',
+        '/admin/inventory',
+        '/admin/orders',
+        '/admin/producers',
+        '/admin/products',
+        '/admin/returns',
+        '/admin/settings',
+        '/admin/workshops',
+      ].sort(),
+    );
+  });
+
+  it.each(declaredPaths)('%s est joignable depuis la barre latérale', (path) => {
+    // La page d'accueil est atteignable par le logo ; les autres par le menu.
+    if (path === '/admin') {
+      expect(layout).toMatch(/<Link to="\/admin"/);
+      return;
+    }
+    expect(layout, `écran injoignable depuis le menu : ${path}`).toContain(`href: '${path}'`);
+  });
+
+  it('aucun lien du menu ne pointe vers une page supprimée', () => {
+    const declared = new Set(declaredPaths);
+    for (const href of [...layout.matchAll(/href: '([^']+)'/g)].map((match) => match[1])) {
+      expect(declared.has(href), `lien mort dans le menu : ${href}`).toBe(true);
+    }
+  });
+});
+
 describe('catalogue : un produit créé peut être rattaché à un producteur', () => {
   it('la fiche produit propose un sélecteur de producteur', () => {
     const source = page('AdminProducts');
