@@ -158,11 +158,49 @@ export class OrderService {
     return { orders, total: all.length, pages: Math.ceil(all.length / limit) };
   }
 
-  async getAllOrders(page = 1, limit = 20): Promise<{ orders: any[]; total: number; pages: number }> {
+  /**
+   * Liste des commandes pour le back-office.
+   *
+   * `status` et `search` filtrent côté serveur : la pagination porte donc sur
+   * le résultat filtré (sans quoi « page 2 des commandes annulées » serait
+   * incohérent). `search` porte sur la référence de commande et sur le
+   * prénom/nom/e-mail du client, une fois les comptes résolus.
+   */
+  async getAllOrders(
+    page = 1,
+    limit = 20,
+    filters: { status?: string; search?: string } = {}
+  ): Promise<{ orders: any[]; total: number; pages: number }> {
     const all = await selectRows('orders', { order: 'created_at.desc', limit: 1000 });
+    let rows = all;
+
+    if (filters.status) {
+      rows = rows.filter(order => String(order.status) === filters.status);
+    }
+
+    const search = (filters.search || '').trim().toLowerCase();
+    if (search) {
+      const withUsers = await this.populateUsers(rows);
+      rows = withUsers.filter(order => {
+        const reference = String(order.id || order._id || '').toLowerCase();
+        const haystack = [
+          reference,
+          order.orderNumber,
+          order.user?.firstName,
+          order.user?.lastName,
+          order.user?.email,
+        ]
+          .filter(Boolean)
+          .map((value: unknown) => String(value).toLowerCase())
+          .join(' ');
+        return haystack.includes(search);
+      });
+    }
+
     const skip = (page - 1) * limit;
-    const orders = await this.populateUsers(all.slice(skip, skip + limit));
-    return { orders, total: all.length, pages: Math.ceil(all.length / limit) };
+    const pageRows = rows.slice(skip, skip + limit);
+    const orders = search ? pageRows : await this.populateUsers(pageRows);
+    return { orders, total: rows.length, pages: Math.max(1, Math.ceil(rows.length / limit)) };
   }
 
   private async populateUsers(orders: any[]): Promise<any[]> {

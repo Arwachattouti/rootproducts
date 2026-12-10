@@ -84,7 +84,9 @@ import {
   getProducerForProduct,
   getPublishedProducerBySlug,
   listAllProducers,
+  getProducerById,
   listPublishedProducers,
+  setProducerForProduct,
   updateProducer,
   ProducerError,
 } from '../services/ProducerService';
@@ -203,6 +205,78 @@ describe('Producteurs — liens produits', () => {
     const created = await createProducer(producerInput);
     await expect(deleteProducer(String(created!.id))).resolves.toEqual({ id: created!.id });
     expect(await listAllProducers()).toHaveLength(0);
+  });
+});
+
+describe('Bout en bout — un produit créé dans l’admin apparaît sur la fiche producteur', () => {
+  it('rattache un produit neuf au producteur choisi et le fait apparaître en lecture publique', async () => {
+    // 1. Le producteur existe et est publié (créé depuis /admin/producers).
+    const producer = await createProducer(producerInput);
+    expect(await getPublishedProducerBySlug(producer!.slug)).toMatchObject({ productIds: [] });
+
+    // 2. Le catalogue crée un produit (POST /api/products).
+    db.products.push({ id: 'p9', name: 'Miel de romarin', price: 24, countInStock: 6, isDemo: false });
+
+    // 3. La fiche produit choisit son producteur (PUT /api/producers/by-product/:id).
+    const link = await setProducerForProduct('p9', String(producer!.id));
+    expect(link.producerIds).toEqual([String(producer!.id)]);
+
+    // 4. La fiche producteur publique expose bien le produit…
+    const portrait = await getPublishedProducerBySlug(producer!.slug);
+    expect(portrait?.productIds).toContain('p9');
+
+    // …et la fiche produit retrouve le producteur (« Produit par … »).
+    expect(await getProducerForProduct('p9')).toMatchObject({ slug: producer!.slug });
+  });
+
+  it('ne crée pas de doublon quand on réenregistre le même rattachement', async () => {
+    const producer = await createProducer(producerInput);
+    await setProducerForProduct('p1', String(producer!.id));
+    await setProducerForProduct('p1', String(producer!.id));
+
+    const links = db.producer_products || [];
+    expect(links.filter((row) => row.productId === 'p1')).toHaveLength(1);
+    expect((await listPublishedProducers())[0].productIds).toEqual(['p1']);
+  });
+
+  it('remplace l’ancien producteur quand on en choisit un autre', async () => {
+    const first = await createProducer(producerInput);
+    const second = await createProducer({ ...producerInput, name: 'Deuxième ferme', slug: 'deuxieme-ferme' });
+
+    await setProducerForProduct('p1', String(first!.id));
+    await setProducerForProduct('p1', String(second!.id));
+
+    const oldPortrait = await getPublishedProducerBySlug(first!.slug);
+    expect(oldPortrait?.productIds).not.toContain('p1');
+    expect(await getProducerForProduct('p1')).toMatchObject({ slug: 'deuxieme-ferme' });
+  });
+
+  it('détache le produit quand le champ producteur est vidé', async () => {
+    const producer = await createProducer(producerInput);
+    await setProducerForProduct('p1', String(producer!.id));
+    await setProducerForProduct('p1', null);
+
+    expect((await getPublishedProducerBySlug(producer!.slug))?.productIds).toEqual([]);
+    expect(await getProducerForProduct('p1')).toBeNull();
+  });
+
+  it('refuse un produit ou un producteur inexistant', async () => {
+    const producer = await createProducer(producerInput);
+    await expect(setProducerForProduct('fantome', String(producer!.id))).rejects.toMatchObject({
+      code: 'PRODUCT_NOT_FOUND',
+    });
+    await expect(setProducerForProduct('p1', 'producteur-fantome')).rejects.toMatchObject({
+      code: 'PRODUCER_NOT_FOUND',
+    });
+  });
+
+  it('accepte un brouillon mais ne l’expose pas avant publication', async () => {
+    const draft = await createProducer({ ...producerInput, name: 'Ferme en préparation', status: 'draft' });
+    await setProducerForProduct('p2', String(draft!.id));
+
+    expect(await listPublishedProducers()).toHaveLength(0);
+    expect(await getProducerForProduct('p2')).toBeNull();
+    expect((await getProducerById(String(draft!.id)))?.productIds).toEqual(['p2']);
   });
 });
 

@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import AdminLayout from '../../components/AdminLayout';
-import { useGetProductsQuery } from '../../state/apiService';
+import {
+  useGetAdminProducersQuery,
+  useGetProductsQuery,
+  useSetProducerForProductMutation,
+} from '../../state/apiService';
 import { writeHeaders } from '../../utils/csrf';
 import type { Product } from '../../types';
 
@@ -68,6 +72,10 @@ const toForm = (product: Product): ProductForm => ({
 
 const AdminProducts: React.FC = () => {
   const { data: products = [], isLoading, refetch } = useGetProductsQuery();
+  const { data: producers = [] } = useGetAdminProducersQuery();
+  const [setProducerForProduct] = useSetProducerForProductMutation();
+  // Producteur choisi dans le formulaire ('' = aucun rattachement).
+  const [producerId, setProducerId] = useState('');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -98,12 +106,20 @@ const AdminProducts: React.FC = () => {
 
   const openNew = () => {
     setForm(EMPTY);
+    setProducerId('');
     setEditing(null);
     setIsNew(true);
   };
 
+  const knownProducer = (productId?: string | null) => {
+    if (!productId) return '';
+    const holder = producers.find((producer) => (producer.productIds || []).includes(productId));
+    return holder?.id ? String(holder.id) : '';
+  };
+
   const openEdit = (product: Product) => {
     setForm(toForm(product));
+    setProducerId(knownProducer(product._id));
     setEditing(product._id || null);
     setIsNew(false);
   };
@@ -112,6 +128,7 @@ const AdminProducts: React.FC = () => {
     setEditing(null);
     setIsNew(false);
     setForm(EMPTY);
+    setProducerId('');
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -144,7 +161,22 @@ const AdminProducts: React.FC = () => {
           : '';
         throw new Error(details || body?.message || 'Enregistrement impossible.');
       }
-      setFeedback({ type: 'ok', text: isNew ? 'Produit créé.' : 'Produit enregistré.' });
+      const savedId = body?.data?._id || body?.data?.id || body?._id || body?.id;
+      const productId = isNew ? savedId : editing;
+
+      // Rattachement au producteur : c'est ce lien qui fait apparaître le
+      // produit sur la fiche publique du producteur (/producteurs/:slug).
+      let producerNote = '';
+      if (productId) {
+        try {
+          await setProducerForProduct({ productId: String(productId), producerId: producerId || null }).unwrap();
+          producerNote = producerId ? ' Rattaché au producteur sélectionné.' : '';
+        } catch {
+          producerNote = ' Enregistré, mais le rattachement au producteur a échoué : rouvrez la fiche pour réessayer.';
+        }
+      }
+
+      setFeedback({ type: 'ok', text: `${isNew ? 'Produit créé.' : 'Produit enregistré.'}${producerNote}` });
       closePanel();
       refetch();
     } catch (error: any) {
@@ -359,6 +391,21 @@ const AdminProducts: React.FC = () => {
                     <option key={category} value={category} />
                   ))}
                 </datalist>
+              </label>
+              <label className="block">
+                <span className="text-sm text-[#4B2E05] mb-1 block">Producteur</span>
+                <select value={producerId} onChange={(event) => setProducerId(event.target.value)} className={inputClass}>
+                  <option value="">Aucun rattachement</option>
+                  {producers.map((producer) => (
+                    <option key={producer.id} value={producer.id}>
+                      {producer.name}
+                      {producer.status === 'published' ? '' : ' (brouillon)'}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-xs text-[#4B2E05]/50 mt-1 block">
+                  Le produit apparaîtra sur la fiche publique du producteur si celui-ci est publié.
+                </span>
               </label>
               <label className="block">
                 <span className="text-sm text-[#4B2E05] mb-1 block">Référence (SKU)</span>

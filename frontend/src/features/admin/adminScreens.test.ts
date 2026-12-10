@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+/**
+ * Garde-fous des écrans du back-office.
+ *
+ * Ces tests figent trois régressions qui rendaient le back-office trompeur :
+ *  1. des boutons « Approve » / « Reject » / « Acknowledge » sans handler ;
+ *  2. des erreurs réseau avalées par un `console.error` (écran vide, sans
+ *     explication, l'admin croyant à une absence de données) ;
+ *  3. des écrans imbriquant leur propre layout alors que la route `/admin`
+ *     en fournit déjà un (barre latérale affichée deux fois).
+ */
+
+const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
+const page = (name: string) => read(`src/pages/admin/${name}.tsx`);
+
+const SCREENS_WITH_ACTIONS = ['AdminReturns', 'AdminInventory', 'AdminOrders'];
+
+describe('back-office : aucun bouton de décision inerte', () => {
+  it.each(SCREENS_WITH_ACTIONS)('%s donne un handler à chaque bouton', (screen) => {
+    const source = page(screen);
+    // Tous les <button> du fichier doivent porter un onClick ou un type="submit".
+    const buttons = source.match(/<button[\s\S]*?>/g) || [];
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) {
+      const hasHandler = /onClick=/.test(button) || /type="submit"/.test(button);
+      expect(hasHandler, `bouton sans action : ${button.slice(0, 80).replace(/\s+/g, ' ')}`).toBe(true);
+    }
+  });
+
+  it('les décisions de retour appellent les routes d’approbation et de refus', () => {
+    const source = page('AdminReturns');
+    expect(source).toMatch(/\/api\/returns\/\$\{id\}\/\$\{decision\}/);
+    expect(source).toMatch(/'approve'/);
+    expect(source).toMatch(/'reject'/);
+  });
+
+  it('l’acquittement d’une alerte de stock utilise bien un POST', () => {
+    const source = page('AdminInventory');
+    const call = source.match(/fetch\(`\/api\/orders\/admin\/inventory\/alerts[^`]*`,\s*\{[\s\S]*?\}/);
+    expect(call, 'appel d’acquittement introuvable').toBeTruthy();
+    expect(call![0]).toMatch(/method:\s*'POST'/);
+  });
+});
+
+describe('back-office : états de chargement, d’erreur et vide explicites', () => {
+  const SCREENS = [
+    'AdminOrders',
+    'AdminReturns',
+    'AdminInventory',
+    'AdminAnalytics',
+    'AdminCustomers',
+    'AdminCRM',
+    'AdminBlog',
+    'AdminCoupons',
+  ];
+
+  it.each(SCREENS)('%s affiche un état de chargement et un état d’erreur', (screen) => {
+    const source = page(screen);
+    expect(source).toMatch(/AdminLoading/);
+    expect(source).toMatch(/AdminError/);
+  });
+
+  it.each(SCREENS)('%s n’avale plus ses erreurs dans la console', (screen) => {
+    const source = page(screen);
+    expect(source).not.toMatch(/console\.(error|log)\(['"`][^'"`]*[Ff]ailed/);
+  });
+
+  it('les listes annoncent leur état vide en français', () => {
+    for (const screen of ['AdminOrders', 'AdminReturns', 'AdminInventory']) {
+      expect(page(screen)).toMatch(/AdminEmpty/);
+    }
+  });
+});
+
+describe('back-office : un seul layout par écran', () => {
+  const ROUTED_SCREENS = [
+    'AdminOrders',
+    'AdminReturns',
+    'AdminInventory',
+    'AdminAnalytics',
+    'AdminCustomers',
+    'AdminCRM',
+    'AdminBlog',
+    'AdminCoupons',
+    'AdminProducts',
+    'AdminProducers',
+    'AdminWorkshops',
+  ];
+
+  it.each(ROUTED_SCREENS)('%s utilise le layout Tailwind partagé', (screen) => {
+    const source = page(screen);
+    expect(source).toMatch(/import AdminLayout from '\.\.\/\.\.\/components\/AdminLayout'/);
+    // Le layout styled-components historique n'est plus utilisé par les routes actives.
+    expect(source).not.toMatch(/components\/admin\/AdminLayout/);
+  });
+});
+
+describe('catalogue : un produit créé peut être rattaché à un producteur', () => {
+  it('la fiche produit propose un sélecteur de producteur', () => {
+    const source = page('AdminProducts');
+    expect(source).toMatch(/Producteur/);
+    expect(source).toMatch(/useGetAdminProducersQuery/);
+    expect(source).toMatch(/setProducerForProduct/);
+  });
+
+  it('le rattachement passe par la route dédiée et non par un PUT producteur', () => {
+    const source = read('src/state/apiService.ts');
+    expect(source).toMatch(/producers\/by-product\/\$\{productId\}/);
+    expect(source).toMatch(/useSetProducerForProductMutation/);
+  });
+
+  it('l’admin est averti si le rattachement échoue après enregistrement', () => {
+    const source = page('AdminProducts');
+    expect(source).toMatch(/rattachement au producteur a échoué/);
+  });
+});
+
+describe('police de titrage : aucune dépendance à une police commerciale ou distante', () => {
+  it('tailwind mappe la police de titrage sur une police libre', () => {
+    const config = read('tailwind.config.js');
+    const seasons = config.match(/seasons:\s*\[([^\]]+)\]/);
+    expect(seasons, 'clé fontFamily.seasons introuvable').toBeTruthy();
+    expect(seasons![1]).toMatch(/'Lora'/);
+    // Aucune police commerciale ne doit être demandée par le CSS.
+    expect(config).not.toMatch(/'[A-Z][a-z]+ [A-Z][a-z]+'/);
+  });
+
+  it('les polices sont auto-hébergées (aucune requête vers un CDN de polices)', () => {
+    const css = read('src/index.css');
+    expect(css).toMatch(/@fontsource\/lora/);
+    expect(css).not.toMatch(/fonts\.googleapis\.com/);
+  });
+
+  it('le fichier public/fonts.css fantôme a été retiré', () => {
+    expect(() => read('public/fonts.css')).toThrow();
+  });
+});

@@ -1,181 +1,259 @@
-import React, { useEffect, useState } from 'react';
-import styled from 'styled-components';
-import AdminLayout from '../../components/admin/AdminLayout';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Check, RefreshCw, X } from 'lucide-react';
+import AdminLayout from '../../components/AdminLayout';
+import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
+import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
+import { writeHeaders } from '../../utils/csrf';
 
-interface Return {
-  _id: string;
-  orderNumber: string;
-  customer: string;
+type ReturnStatus = 'requested' | 'approved' | 'rejected' | 'in_transit' | 'received' | 'completed';
+
+interface AdminReturn {
+  id?: string;
+  _id?: string;
+  orderId?: string;
+  orderNumber?: string | null;
+  userId?: string;
   reason: string;
-  status: 'requested' | 'approved' | 'rejected';
-  refundAmount: number;
-  createdAt: string;
+  status: ReturnStatus;
+  refundAmount?: number | null;
+  refund?: { amount?: number } | null;
+  createdAt?: string;
+  notes?: string | null;
 }
 
-const Container = styled.div`
-  padding: 24px;
-  background-color: #f5f5f5;
-  min-height: 100vh;
-`;
+const STATUS_LABEL: Record<string, string> = {
+  requested: 'Demandé',
+  approved: 'Approuvé',
+  rejected: 'Refusé',
+  in_transit: 'En transit',
+  received: 'Reçu',
+  completed: 'Clôturé',
+};
 
-const Header = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-`;
+const REASON_LABEL: Record<string, string> = {
+  defective: 'Produit défectueux',
+  wrong_item: 'Erreur d’article',
+  not_as_described: 'Non conforme à la fiche',
+  changed_mind: 'Changement d’avis',
+  other: 'Autre',
+};
 
-const Title = styled.h1`
-  font-size: 28px;
-  font-weight: 600;
-  color: #333;
-`;
-
-const FilterSelect = styled.select`
-  padding: 10px 16px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-`;
-
-const Card = styled.div`
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  overflow: hidden;
-`;
-
-const Table = styled.table`
-  width: 100%;
-  border-collapse: collapse;
-
-  th {
-    text-align: left;
-    padding: 12px 16px;
-    background-color: #f8f9fa;
-    border-bottom: 1px solid #e0e0e0;
-    font-weight: 600;
-  }
-
-  td {
-    padding: 12px 16px;
-    border-bottom: 1px solid #e0e0e0;
-  }
-`;
-
-const StatusBadge = styled.span<{ $status: string }>`
-  display: inline-block;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  background-color: #d1ecf1;
-  color: #0c5460;
-`;
-
-const ActionButton = styled.button`
-  padding: 6px 12px;
-  background-color: #667eea;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  margin-right: 6px;
-  font-size: 12px;
-`;
-
+/**
+ * Retours et remboursements.
+ *
+ * Les boutons « Approve » / « Reject » étaient inertes : ils appellent
+ * maintenant PUT /api/returns/:id/approve|reject et reflètent le résultat
+ * (message de succès, erreur lisible, état vide, chargement).
+ */
 const AdminReturns: React.FC = () => {
-  const [returns, setReturns] = useState<Return[]>([]);
+  const [returns, setReturns] = useState<AdminReturn[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<FriendlyError | null>(null);
   const [status, setStatus] = useState('all');
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
 
-  useEffect(() => {
-    fetchReturns();
-  }, [status]);
-
-  const fetchReturns = async () => {
+  const fetchReturns = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
-      setLoading(true);
       const params = status !== 'all' ? `?status=${status}` : '';
       const response = await fetch(`/api/returns${params}`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+        credentials: 'include',
+        headers: await writeHeaders({ 'Content-Type': 'application/json' }),
       });
-
-      if (!response.ok) throw new Error('Failed to fetch returns');
-      const data = await response.json();
-      setReturns(data.data || data.returns || []);
-    } catch (error) {
-      console.error('Failed to fetch returns:', error);
+      if (!response.ok) {
+        setError(await errorFromResponse(response, 'Impossible de charger les retours.'));
+        setReturns([]);
+        return;
+      }
+      const body = await response.json();
+      setReturns(Array.isArray(body) ? body : body?.data || body?.returns || []);
+    } catch (err) {
+      setError(errorFromException(err, 'Impossible de charger les retours.'));
+      setReturns([]);
     } finally {
       setLoading(false);
     }
+  }, [status]);
+
+  useEffect(() => {
+    fetchReturns();
+  }, [fetchReturns]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const decide = async (item: AdminReturn, decision: 'approve' | 'reject') => {
+    const id = item.id || item._id;
+    if (!id) return;
+    const label = decision === 'approve' ? 'approuvé' : 'refusé';
+    if (
+      decision === 'approve' &&
+      !window.confirm('Approuver ce retour ? Le remboursement est déclenché et la décision est définitive.')
+    ) {
+      return;
+    }
+    setPendingId(id);
+    try {
+      const response = await fetch(`/api/returns/${id}/${decision}`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: await writeHeaders(),
+        body: JSON.stringify({}),
+      });
+      if (!response.ok) {
+        const friendly = await errorFromResponse(response, `Le retour n’a pas pu être ${label}.`);
+        setNotice({ type: 'error', text: friendly.message });
+        return;
+      }
+      setReturns((current) =>
+        current.map((row) =>
+          (row.id || row._id) === id
+            ? { ...row, status: decision === 'approve' ? ('approved' as ReturnStatus) : ('rejected' as ReturnStatus) }
+            : row,
+        ),
+      );
+      setNotice({ type: 'ok', text: `Retour ${label}.` });
+    } catch (err) {
+      setNotice({ type: 'error', text: errorFromException(err).message });
+    } finally {
+      setPendingId(null);
+    }
   };
+
+  const amount = (item: AdminReturn) =>
+    Number(item.refundAmount ?? item.refund?.amount ?? 0);
 
   return (
     <AdminLayout>
-      <Container>
-        <Header>
-          <Title>Return Requests</Title>
-          <FilterSelect
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            <option value="all">All Status</option>
-            <option value="requested">Requested</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-          </FilterSelect>
-        </Header>
+      <div className="space-y-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="font-seasons text-3xl text-[#4B2E05]">Retours</h1>
+            <p className="text-sm text-[#4B2E05]/60 mt-1">Demandes de retour et remboursements</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <select
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+              aria-label="Filtrer par statut"
+              className="px-4 py-2.5 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05]"
+            >
+              <option value="all">Tous les statuts</option>
+              {Object.entries(STATUS_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={fetchReturns}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#4B2E05]/20 text-[#4B2E05] text-sm font-seasons hover:border-[#357A32] transition-colors"
+            >
+              <RefreshCw className="h-4 w-4" /> Rafraîchir
+            </button>
+          </div>
+        </header>
 
-        <Card>
-          {loading ? (
-            <div style={{ padding: '40px', textAlign: 'center' }}>
-              Loading returns...
-            </div>
-          ) : returns.length === 0 ? (
-            <div style={{ padding: '60px 20px', textAlign: 'center', color: '#999' }}>
-              No return requests
-            </div>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <Table>
-                <thead>
-                  <tr>
-                    <th>Order ID</th>
-                    <th>Customer</th>
-                    <th>Reason</th>
-                    <th>Status</th>
-                    <th>Refund</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {returns.map(ret => (
-                    <tr key={ret._id}>
-                      <td>{ret.orderNumber}</td>
-                      <td>{ret.customer}</td>
-                      <td>{ret.reason}</td>
-                      <td>
-                        <StatusBadge $status={ret.status}>
-                          {ret.status}
-                        </StatusBadge>
+        {notice && (
+          <div
+            role={notice.type === 'error' ? 'alert' : 'status'}
+            className={`rounded-xl border p-4 text-sm font-seasons text-[#4B2E05] ${
+              notice.type === 'error' ? 'bg-red-50 border-red-200' : 'bg-[#357A32]/10 border-[#357A32]/30'
+            }`}
+          >
+            {notice.text}
+          </div>
+        )}
+
+        {error ? (
+          <AdminError error={error} onRetry={fetchReturns} />
+        ) : loading ? (
+          <AdminLoading label="Chargement des retours…" />
+        ) : returns.length === 0 ? (
+          <div className="bg-white border border-[#4B2E05]/10 rounded-2xl">
+            <AdminEmpty
+              title="Aucun retour à traiter"
+              description="Les demandes de retour déposées par les clients apparaîtront ici, avec leur motif et le montant à rembourser."
+            />
+          </div>
+        ) : (
+          <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="bg-[#F5F2EA] text-[#4B2E05]/70 text-xs uppercase tracking-wider">
+                <tr>
+                  <th className="px-4 py-3">Commande</th>
+                  <th className="px-4 py-3">Motif</th>
+                  <th className="px-4 py-3">Statut</th>
+                  <th className="px-4 py-3">Remboursement</th>
+                  <th className="px-4 py-3 text-right">Décision</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#4B2E05]/10">
+                {returns.map((item) => {
+                  const id = item.id || item._id || '';
+                  const decided = item.status === 'approved' || item.status === 'rejected';
+                  return (
+                    <tr key={id} className="align-top">
+                      <td className="px-4 py-4">
+                        <p className="font-seasons text-[#4B2E05]">
+                          {item.orderNumber || id.slice(0, 8).toUpperCase()}
+                        </p>
+                        <p className="text-xs text-[#4B2E05]/45">
+                          {item.createdAt ? new Date(item.createdAt).toLocaleDateString('fr-FR') : '—'}
+                        </p>
                       </td>
-                      <td>${ret.refundAmount.toFixed(2)}</td>
-                      <td>
-                        <ActionButton>Approve</ActionButton>
-                        <ActionButton style={{ backgroundColor: '#e74c3c' }}>
-                          Reject
-                        </ActionButton>
+                      <td className="px-4 py-4 text-sm text-[#4B2E05]/75">
+                        {REASON_LABEL[item.reason] || item.reason}
+                        {item.notes && <p className="text-xs text-[#4B2E05]/45 mt-1">{item.notes}</p>}
+                      </td>
+                      <td className="px-4 py-4">
+                        <span className="inline-flex text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F5F2EA] text-[#4B2E05]">
+                          {STATUS_LABEL[item.status] || item.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4 text-sm text-[#4B2E05]/75">
+                        {amount(item) > 0 ? `${amount(item).toFixed(3)} TND` : '—'}
+                      </td>
+                      <td className="px-4 py-4">
+                        <div className="flex flex-wrap justify-end gap-2">
+                          {decided ? (
+                            <span className="text-xs text-[#4B2E05]/45">Décision enregistrée</span>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled={pendingId === id}
+                                onClick={() => decide(item, 'approve')}
+                                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg bg-[#357A32] text-white hover:bg-[#4B2E05] disabled:opacity-50 transition-colors"
+                              >
+                                <Check className="h-3.5 w-3.5" /> Approuver
+                              </button>
+                              <button
+                                type="button"
+                                disabled={pendingId === id}
+                                onClick={() => decide(item, 'reject')}
+                                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 disabled:opacity-50 transition-colors"
+                              >
+                                <X className="h-3.5 w-3.5" /> Refuser
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
-          )}
-        </Card>
-      </Container>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </AdminLayout>
   );
 };

@@ -19,9 +19,11 @@ import {
     useDeleteMessageMutation 
 } from '../../state/apiService';
 import toast from 'react-hot-toast';
+import AdminLayout from '../../components/AdminLayout';
+import { AdminError, AdminLoading } from '../../components/admin/AdminState';
 
 const AdminCRM: React.FC = () => {
-    const { data: messages, isLoading, refetch } = useGetMessagesQuery();
+    const { data: messages, isLoading, isError, refetch } = useGetMessagesQuery();
     const [updateStatus] = useUpdateMessageStatusMutation();
     const [deleteMessage] = useDeleteMessageMutation();
 
@@ -62,13 +64,25 @@ const AdminCRM: React.FC = () => {
 
     if (isLoading) {
         return (
-            <div className="flex items-center justify-center min-h-[400px]">
-                <Loader2 className="w-10 h-10 animate-spin text-[#357A32]" />
-            </div>
+            <AdminLayout>
+                <AdminLoading label="Chargement des messages…" />
+            </AdminLayout>
+        );
+    }
+
+    if (isError) {
+        return (
+            <AdminLayout>
+                <AdminError
+                    error={{ message: 'Impossible de charger les messages.', hint: 'Réessayez dans un instant.', retryable: true }}
+                    onRetry={() => refetch()}
+                />
+            </AdminLayout>
         );
     }
 
     return (
+        <AdminLayout>
         <div className="p-4 sm:p-6 lg:p-8 bg-[#FDFCF9] min-h-screen">
             <div className="max-w-7xl mx-auto">
                 {/* Header */}
@@ -243,6 +257,7 @@ const AdminCRM: React.FC = () => {
                 </div>
             </div>
         </div>
+        </AdminLayout>
     );
 };
 

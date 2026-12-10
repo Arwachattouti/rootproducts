@@ -10,6 +10,8 @@ import {
   useUpdateBlogMutation,
   useDeleteBlogMutation
 } from '../../state/apiService';
+import AdminLayout from '../../components/AdminLayout';
+import { AdminError, AdminLoading } from '../../components/admin/AdminState';
 import { BlogPost } from '../../types';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -113,9 +115,27 @@ const AdminBlog: React.FC = () => {
     }
   };
 
-  if (isLoading) return <div className="flex h-96 items-center justify-center"><Loader2 className="animate-spin text-green-600" size={40} /></div>;
+  if (isLoading) {
+    return (
+      <AdminLayout>
+        <AdminLoading label="Chargement des articles…" />
+      </AdminLayout>
+    );
+  }
+
+  if (isError) {
+    return (
+      <AdminLayout>
+        <AdminError
+          error={{ message: 'Impossible de charger les articles du blog.', hint: 'Réessayez dans un instant.', retryable: true }}
+          onRetry={() => refetch()}
+        />
+      </AdminLayout>
+    );
+  }
 
   return (
+    <AdminLayout>
     <div className="space-y-8">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -326,6 +346,7 @@ const AdminBlog: React.FC = () => {
         )}
       </AnimatePresence>
     </div>
+    </AdminLayout>
   );
 };
 

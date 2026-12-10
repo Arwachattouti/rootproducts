@@ -4,9 +4,11 @@ import toast from 'react-hot-toast';
 import { Ticket, Plus, Trash2, Loader2, Calendar, ShoppingBag, X } from 'lucide-react';
 import { Coupon } from '../../types';
 import { motion, AnimatePresence } from 'framer-motion';
+import AdminLayout from '../../components/AdminLayout';
+import { AdminError, AdminLoading } from '../../components/admin/AdminState';
 
 const AdminCoupons: React.FC = () => {
-  const { data: coupons, isLoading, refetch } = useGetCouponsQuery();
+  const { data: coupons, isLoading, isError, refetch } = useGetCouponsQuery();
   const [createCoupon, { isLoading: isCreating }] = useCreateCouponMutation();
   const [deleteCoupon] = useDeleteCouponMutation();
 
@@ -57,13 +59,25 @@ const AdminCoupons: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center h-96">
-        <Loader2 className="animate-spin h-10 w-10 text-green-600" />
-      </div>
+      <AdminLayout>
+        <AdminLoading label="Chargement des codes promo…" />
+      </AdminLayout>
+    );
+  }
+
+  if (isError) {
+    return (
+      <AdminLayout>
+        <AdminError
+          error={{ message: 'Impossible de charger les codes promo.', hint: 'Réessayez dans un instant.', retryable: true }}
+          onRetry={() => refetch()}
+        />
+      </AdminLayout>
     );
   }
 
   return (
+    <AdminLayout>
     <div className="space-y-6 pb-12">
       {/* Header section optimized for mobile */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-[2rem] shadow-sm border border-gray-100">
@@ -302,6 +316,7 @@ const AdminCoupons: React.FC = () => {
         )}
       </AnimatePresence>
     </div>
+    </AdminLayout>
   );
 };
 

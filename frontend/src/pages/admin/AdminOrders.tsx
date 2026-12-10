@@ -1,220 +1,344 @@
-import React, { useEffect, useState } from 'react';
-import styled from 'styled-components';
-import AdminLayout from '../../components/admin/AdminLayout';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, ExternalLink, Eye, RefreshCw, Search } from 'lucide-react';
+import AdminLayout from '../../components/AdminLayout';
+import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
+import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
+import { writeHeaders } from '../../utils/csrf';
 
-interface Order {
-  _id: string;
-  orderNumber: string;
-  customer: string;
-  email: string;
+type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+
+interface AdminOrder {
+  _id?: string;
+  id?: string;
+  userId?: string;
+  status: OrderStatus;
   total: number;
-  status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
-  createdAt: string;
-  items: number;
+  isPaid?: boolean;
+  createdAt?: string;
+  trackingNumber?: string | null;
+  user?: { firstName?: string; lastName?: string; email?: string } | null;
+  items?: Array<{ name?: string; quantity?: number; price?: number }>;
 }
 
-const Container = styled.div`
-  padding: 24px;
-  background-color: #f5f5f5;
-  min-height: 100vh;
-`;
+const STATUS_LABEL: Record<OrderStatus, string> = {
+  pending: 'En attente',
+  confirmed: 'Confirmée',
+  shipped: 'Expédiée',
+  delivered: 'Livrée',
+  cancelled: 'Annulée',
+};
 
-const Header = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-`;
-
-const Title = styled.h1`
-  font-size: 28px;
-  font-weight: 600;
-  color: #333;
-`;
-
-const Controls = styled.div`
-  display: flex;
-  gap: 12px;
-`;
-
-const FilterInput = styled.input`
-  padding: 10px 16px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-`;
-
-const SelectInput = styled.select`
-  padding: 10px 16px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-`;
-
-const Button = styled.button`
-  padding: 10px 16px;
-  background-color: #667eea;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-`;
-
-const Card = styled.div`
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  overflow: hidden;
-`;
-
-const Table = styled.table`
-  width: 100%;
-  border-collapse: collapse;
-
-  th {
-    text-align: left;
-    padding: 12px 16px;
-    background-color: #f8f9fa;
-    border-bottom: 1px solid #e0e0e0;
-    font-weight: 600;
-    color: #666;
-  }
-
-  td {
-    padding: 12px 16px;
-    border-bottom: 1px solid #e0e0e0;
-  }
-`;
-
-const StatusBadge = styled.span<{ $status: string }>`
-  display: inline-block;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
-`;
-
-const ActionButton = styled.button`
-  padding: 6px 12px;
-  background-color: #667eea;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  font-size: 12px;
-  cursor: pointer;
-`;
+/** Transitions proposées : on ne « rétrograde » pas une commande livrée. */
+const NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['shipped', 'cancelled'],
+  shipped: ['delivered'],
+  delivered: [],
+  cancelled: [],
+};
 
 const AdminOrders: React.FC = () => {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<FriendlyError | null>(null);
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState('all');
+  const [status, setStatus] = useState<'all' | OrderStatus>('all');
+  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
 
-  useEffect(() => {
-    fetchOrders();
-  }, [page, status, search]);
+  const query = useMemo(() => {
+    const params = new URLSearchParams({ page: String(page), limit: '20' });
+    if (status !== 'all') params.set('status', status);
+    if (search.trim()) params.set('search', search.trim());
+    return params.toString();
+  }, [page, search, status]);
 
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
-      setLoading(true);
-      const params = new URLSearchParams({
-        page: page.toString(),
-        limit: '10',
-        ...(status !== 'all' && { status }),
-        ...(search && { search })
+      const response = await fetch(`/api/orders?${query}`, {
+        credentials: 'include',
+        headers: await writeHeaders({ 'Content-Type': 'application/json' }),
       });
-
-      const response = await fetch(`/api/orders?${params}`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+      if (!response.ok) {
+        setError(await errorFromResponse(response, 'Impossible de charger les commandes.'));
+        setOrders([]);
+        return;
+      }
+      const body = await response.json();
+      const rows: AdminOrder[] = Array.isArray(body) ? body : body?.data || body?.orders || [];
+      setOrders(rows);
+      setPagination({
+        page: body?.pagination?.page ?? page,
+        pages: body?.pagination?.pages ?? 1,
+        total: body?.pagination?.total ?? rows.length,
       });
-
-      if (!response.ok) throw new Error('Failed to fetch orders');
-      const data = await response.json();
-      setOrders(data.data || data.orders || []);
-    } catch (error) {
-      console.error('Failed to fetch orders:', error);
+    } catch (err) {
+      setError(errorFromException(err, 'Impossible de charger les commandes.'));
+      setOrders([]);
     } finally {
       setLoading(false);
     }
+  }, [query]);
+
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
+
+  // Changement de filtre → retour à la première page.
+  useEffect(() => {
+    setPage(1);
+  }, [status]);
+
+  // Recherche « au repos » : on n'interroge le serveur qu'après 350 ms sans frappe.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  // Le statut et la recherche sont filtrés par l'API (GET /api/orders?status=&search=) :
+  // la pagination et le compteur portent donc sur le résultat filtré.
+  const filtered = orders;
+
+  const changeStatus = async (order: AdminOrder, next: OrderStatus) => {
+    const id = order.id || order._id;
+    if (!id) return;
+    setPendingId(id);
+    try {
+      const response = await fetch(`/api/orders/${id}/status`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: await writeHeaders(),
+        body: JSON.stringify({ status: next }),
+      });
+      if (!response.ok) {
+        const friendly = await errorFromResponse(response, 'Le statut n’a pas pu être modifié.');
+        setNotice({ type: 'error', text: friendly.message });
+        return;
+      }
+      setOrders((current) =>
+        current.map((row) => ((row.id || row._id) === id ? { ...row, status: next } : row)),
+      );
+      setNotice({ type: 'ok', text: `Commande passée en « ${STATUS_LABEL[next]} ».` });
+    } catch (err) {
+      setNotice({ type: 'error', text: errorFromException(err).message });
+    } finally {
+      setPendingId(null);
+    }
   };
+
+  const units = (order: AdminOrder) =>
+    (order.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0);
 
   return (
     <AdminLayout>
-      <Container>
-        <Header>
-          <Title>Orders Management</Title>
-          <Controls>
-            <FilterInput
-              type="text"
-              placeholder="Search..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <SelectInput
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
-              <option value="all">All Status</option>
-              <option value="pending">Pending</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="shipped">Shipped</option>
-              <option value="delivered">Delivered</option>
-              <option value="cancelled">Cancelled</option>
-            </SelectInput>
-            <Button onClick={fetchOrders}>Refresh</Button>
-          </Controls>
-        </Header>
+      <div className="space-y-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="font-seasons text-3xl text-[#4B2E05]">Commandes</h1>
+            <p className="text-sm text-[#4B2E05]/60 mt-1">
+              {pagination.total > 0
+                ? `${pagination.total} commande${pagination.total > 1 ? 's' : ''} enregistrée${pagination.total > 1 ? 's' : ''}`
+                : 'Suivi et changement de statut des commandes'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={fetchOrders}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#4B2E05]/20 text-[#4B2E05] text-sm font-seasons hover:border-[#357A32] transition-colors"
+          >
+            <RefreshCw className="h-4 w-4" /> Rafraîchir
+          </button>
+        </header>
 
-        <Card>
-          {loading ? (
-            <div style={{ padding: '40px', textAlign: 'center' }}>
-              Loading orders...
-            </div>
-          ) : orders.length === 0 ? (
-            <div style={{ padding: '60px 20px', textAlign: 'center', color: '#999' }}>
-              No orders found
-            </div>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <Table>
-                <thead>
-                  <tr>
-                    <th>Order ID</th>
-                    <th>Customer</th>
-                    <th>Items</th>
-                    <th>Total</th>
-                    <th>Status</th>
-                    <th>Date</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders.map(order => (
-                    <tr key={order._id}>
-                      <td>{order.orderNumber}</td>
-                      <td>{order.customer}</td>
-                      <td>{order.items}</td>
-                      <td style={{ fontWeight: 600, color: '#27ae60' }}>
-                        ${order.total.toFixed(2)}
+        {notice && (
+          <div
+            role={notice.type === 'error' ? 'alert' : 'status'}
+            className={`rounded-xl border p-4 text-sm font-seasons ${
+              notice.type === 'error'
+                ? 'bg-red-50 border-red-200 text-[#4B2E05]'
+                : 'bg-[#357A32]/10 border-[#357A32]/30 text-[#4B2E05]'
+            }`}
+          >
+            {notice.text}
+          </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <label className="relative flex-1">
+            <span className="sr-only">Rechercher une commande</span>
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#4B2E05]/40" aria-hidden="true" />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Client, e-mail ou référence…"
+              className="w-full pl-11 pr-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05] focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
+            />
+          </label>
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value as typeof status)}
+            aria-label="Filtrer par statut"
+            className="px-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05]"
+          >
+            <option value="all">Tous les statuts</option>
+            {(Object.keys(STATUS_LABEL) as OrderStatus[]).map((value) => (
+              <option key={value} value={value}>
+                {STATUS_LABEL[value]}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {error ? (
+          <AdminError error={error} onRetry={fetchOrders} />
+        ) : loading ? (
+          <AdminLoading label="Chargement des commandes…" />
+        ) : filtered.length === 0 ? (
+          <div className="bg-white border border-[#4B2E05]/10 rounded-2xl">
+            <AdminEmpty
+              title={orders.length === 0 ? 'Aucune commande pour le moment' : 'Aucune commande ne correspond'}
+              description={
+                orders.length === 0
+                  ? 'Les commandes passées sur la boutique apparaîtront ici dès la première vente.'
+                  : 'Modifiez le statut ou effacez la recherche pour voir les autres commandes.'
+              }
+            />
+          </div>
+        ) : (
+          <div className="bg-white border border-[#4B2E05]/10 rounded-2xl overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="bg-[#F5F2EA] text-[#4B2E05]/70 text-xs uppercase tracking-wider">
+                <tr>
+                  <th className="px-4 py-3">Référence</th>
+                  <th className="px-4 py-3">Client</th>
+                  <th className="px-4 py-3">Articles</th>
+                  <th className="px-4 py-3">Total</th>
+                  <th className="px-4 py-3">Statut</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#4B2E05]/10">
+                {filtered.map((order) => {
+                  const id = order.id || order._id || '';
+                  return (
+                    <tr key={id} className="align-top">
+                      <td className="px-4 py-4">
+                        <p className="font-seasons text-[#4B2E05]">{id.slice(0, 8).toUpperCase()}</p>
+                        <p className="text-xs text-[#4B2E05]/45">
+                          {order.createdAt ? new Date(order.createdAt).toLocaleDateString('fr-FR') : '—'}
+                        </p>
                       </td>
-                      <td>
-                        <StatusBadge $status={order.status}>
-                          {order.status}
-                        </StatusBadge>
+                      <td className="px-4 py-4 text-sm text-[#4B2E05]/80">
+                        {order.user ? (
+                          <>
+                            <p>
+                              {order.user.firstName} {order.user.lastName}
+                            </p>
+                            <p className="text-xs text-[#4B2E05]/45">{order.user.email}</p>
+                          </>
+                        ) : (
+                          <span className="text-[#4B2E05]/40">Compte supprimé</span>
+                        )}
                       </td>
-                      <td>{new Date(order.createdAt).toLocaleDateString()}</td>
-                      <td>
-                        <ActionButton>View</ActionButton>
+                      <td className="px-4 py-4 text-sm text-[#4B2E05]/70">
+                        {units(order)} article{units(order) > 1 ? 's' : ''}
+                      </td>
+                      <td className="px-4 py-4 text-sm font-semibold text-[#357A32]">
+                        {Number(order.total).toFixed(3)} TND
+                        <span className="block text-xs font-normal text-[#4B2E05]/45">
+                          {order.isPaid ? 'Payée' : 'À encaisser'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4">
+                        <span className="inline-flex text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F5F2EA] text-[#4B2E05]">
+                          {STATUS_LABEL[order.status] || order.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4">
+                        <div className="flex flex-wrap justify-end gap-2">
+                          {id && (
+                            <Link
+                              to={`/commande/${id}`}
+                              className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg border border-[#4B2E05]/20 hover:border-[#357A32] text-[#4B2E05] transition-colors"
+                            >
+                              <Eye className="h-3.5 w-3.5" /> Voir
+                            </Link>
+                          )}
+                          {NEXT_STATUS[order.status]?.map((next) => (
+                            <button
+                              key={next}
+                              type="button"
+                              disabled={pendingId === id}
+                              onClick={() => changeStatus(order, next)}
+                              className={`text-xs font-semibold px-3 py-2 rounded-lg transition-colors disabled:opacity-50 ${
+                                next === 'cancelled'
+                                  ? 'border border-red-200 text-red-700 hover:bg-red-50'
+                                  : 'bg-[#357A32] text-white hover:bg-[#4B2E05]'
+                              }`}
+                            >
+                              {next === 'cancelled' ? 'Annuler' : STATUS_LABEL[next]}
+                            </button>
+                          ))}
+                          {id && (
+                            <a
+                              href={`/api/orders/${id}/invoice`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg border border-[#4B2E05]/20 hover:border-[#357A32] text-[#4B2E05] transition-colors"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" /> Facture
+                            </a>
+                          )}
+                        </div>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
-          )}
-        </Card>
-      </Container>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {!error && !loading && pagination.pages > 1 && (
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setPage((value) => Math.max(1, value - 1))}
+              disabled={page <= 1}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#4B2E05]/20 text-sm text-[#4B2E05] disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" /> Précédent
+            </button>
+            <p className="text-sm text-[#4B2E05]/60">
+              Page {pagination.page} sur {pagination.pages}
+            </p>
+            <button
+              type="button"
+              onClick={() => setPage((value) => Math.min(pagination.pages, value + 1))}
+              disabled={page >= pagination.pages}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#4B2E05]/20 text-sm text-[#4B2E05] disabled:opacity-40"
+            >
+              Suivant <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+      </div>
     </AdminLayout>
   );
 };

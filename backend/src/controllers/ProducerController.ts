@@ -9,6 +9,7 @@ import {
   listAllProducers,
   listPublishedProducers,
   ProducerError,
+  setProducerForProduct,
   updateProducer,
 } from '../services/ProducerService';
 import { getRouteParam } from '../utils/RouteParams';
@@ -52,6 +53,26 @@ export const getProducerOfProduct = async (req: Request, res: Response): Promise
   try {
     const producer = await getProducerForProduct(getRouteParam(req, 'productId'));
     res.status(200).json({ success: true, data: producer });
+  } catch (error) {
+    handleError(res, error);
+  }
+};
+
+/** PUT /api/producers/by-product/:productId — rattacher/détacher depuis la fiche produit. */
+export const putProducerOfProduct = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const raw = req.body?.producerId;
+    if (raw !== null && raw !== undefined && typeof raw !== 'string') {
+      res.status(400).json({ success: false, message: 'producerId doit être une chaîne ou null.' });
+      return;
+    }
+    const producerId = raw === null || raw === undefined || raw === '' ? null : String(raw).trim();
+    const link = await setProducerForProduct(getRouteParam(req, 'productId'), producerId);
+    res.status(200).json({
+      success: true,
+      message: producerId ? 'Produit rattaché au producteur.' : 'Produit détaché de son producteur.',
+      data: link,
+    });
   } catch (error) {
     handleError(res, error);
   }
