@@ -150,7 +150,7 @@ alors leur état « en préparation » ou « introuvable », sans erreur serveur
 
 | Commande | Portée |
 | --- | --- |
-| `npm --prefix backend test` | 48 tests : API (producteurs, ateliers, commandes, tableau de bord) |
+| `npm --prefix backend test` | 60 tests : API (producteurs, ateliers, catalogue, commandes, tableau de bord) |
 | `npm --prefix frontend test` | 137 tests : contrats back-office, formatage, rendu avec données |
 | `npm --prefix backend run build` / `npm --prefix frontend run build` | Compilation TypeScript + build Vite |
 
@@ -178,6 +178,12 @@ Les écrans du back-office sont verrouillés par
 un état de chargement / d'erreur / vide par écran, un seul layout par page.
 `backend/src/tests/adminOrdersFilters.test.ts` vérifie que
 `GET /api/orders?status=&search=` filtre et pagine côté serveur.
+
+**Catalogue** : `backend/src/tests/productCatalog.test.ts` (12 tests) verrouille ce que
+l'admin enregistre réellement — slug généré, `isDemo` forcé à `false`, **SKU conservé**
+(il était silencieusement supprimé par le schéma de validation), produit visible dans la
+boutique juste après création, fiche consultable par slug, suppression, et absence de
+perte de champs lors d'une modification.
 
 ---
 

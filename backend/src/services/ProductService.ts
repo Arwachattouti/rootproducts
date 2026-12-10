@@ -81,7 +81,9 @@ export class ProductService {
    */
   async createProduct(data: any): Promise<any> {
     const slug = data.slug || String(data.name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const product = await insertRow('products', { ...data, slug });
+    // `isDemo` est forcé : un produit créé par l'admin est toujours un vrai
+    // produit de catalogue (la boutique publique filtre isDemo = true).
+    const product = await insertRow('products', { ...data, slug, isDemo: false });
 
     logger.info('Product created', { productId: product._id, name: product.name });
     return product;

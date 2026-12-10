@@ -7,6 +7,9 @@ export const productSchema = z.object({
   images: z.array(z.string()).min(1, "Au moins une image est requise"),
   category: z.string().min(1, "La catégorie est requise"),
   countInStock: z.number().int().nonnegative().default(0),
+  // Référence interne (facultative) : sans cette ligne, zod la supprimait en
+  // silence et le SKU saisi dans le back-office n'était jamais enregistré.
+  sku: z.string().trim().max(60).optional(),
   weight: z.string().optional(),
   ingredients: z.array(z.string()).optional(),
   benefits: z.array(z.string()).optional(),
