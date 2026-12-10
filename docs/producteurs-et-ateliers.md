@@ -151,7 +151,7 @@ alors leur état « en préparation » ou « introuvable », sans erreur serveur
 | Commande | Portée |
 | --- | --- |
 | `npm --prefix backend test` | 60 tests : API (producteurs, ateliers, catalogue, commandes, tableau de bord) |
-| `npm --prefix frontend test` | 152 tests : contrats back-office, navigation, formatage, rendu avec données |
+| `npm --prefix frontend test` | 191 tests : contrats back-office, navigation, mise en page, formatage, rendu |
 | `npm --prefix backend run build` / `npm --prefix frontend run build` | Compilation TypeScript + build Vite |
 
 `frontend/src/pages/utilisateur/ProducersWorkshops.test.tsx` rend les rubriques
@@ -182,6 +182,12 @@ c'est ce qui a révélé `/admin/inventory` et `/admin/returns` inaccessibles).
 `backend/src/tests/adminOrdersFilters.test.ts` vérifie que
 `GET /api/orders?status=&search=` filtre et pagine côté serveur.
 
+**Mise en page** : `frontend/src/features/admin/adminLayout.test.ts` (39 tests) vérifie,
+faute de navigateur exécutable dans l'environnement de développement, les causes classiques
+de casse responsive : tableau large sans conteneur `overflow-x-auto`, largeur fixe en pixels
+non conditionnée, grille à plusieurs colonnes sur téléphone, barre latérale non repliable.
+Trois défauts réels y ont été trouvés et corrigés.
+
 **Catalogue** : `backend/src/tests/productCatalog.test.ts` (12 tests) verrouille ce que
 l'admin enregistre réellement — slug généré, `isDemo` forcé à `false`, **SKU conservé**
 (il était silencieusement supprimé par le schéma de validation), produit visible dans la
@@ -197,3 +203,18 @@ perte de champs lors d'une modification.
 - **Pas de paiement en ligne** pour les ateliers (décision propriétaire).
 - Les pages légales restent masquées tant que `frontend/src/config/company.ts`
   contient `[À COMPLÉTER]`.
+
+## 6. Ce qu'il reste à fournir par le propriétaire
+
+Ces éléments ne peuvent pas être inventés (raison sociale, immatriculation, adresse
+du siège, hébergeur, médiateur de la consommation, zones et frais de livraison).
+Ils sont regroupés dans **un seul fichier**, `frontend/src/config/company.ts` :
+tant qu'une valeur vaut `[À COMPLÉTER]`, la page qui en dépend (mentions légales,
+CGV, livraison et retours) reste masquée et le lien correspondant n'est pas
+affiché — aucun texte juridique faux n'est donc publié.
+
+Pour activer les pages légales : remplacer les 18 valeurs du fichier, puis réactiver
+leurs routes dans `frontend/src/routes/AppRouter.tsx` (les composants `Legal`,
+`Privacy`, `Terms`, `FAQ` et `DeliveryReturns` sont déjà écrits, simplement non
+montés ; leurs imports et leurs routes sont regroupés en commentaire à l'endroit
+prévu).

@@ -189,7 +189,8 @@ const AdminCoupons: React.FC = () => {
                     </button>
                 </div>
                 
-                <div className="grid grid-cols-2 gap-4 mb-4">
+                {/* Duo de valeurs chiffrées : deux colonnes restent lisibles dès 320 px. */}
+                <div className="grid grid-cols-2 gap-4 mb-4" data-layout="value-pair">
                     <div>
                         <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Réduction</p>
                         <p className="text-lg font-black text-gray-900">
@@ -255,7 +256,7 @@ const AdminCoupons: React.FC = () => {
                             />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Type</label>
                                 <select

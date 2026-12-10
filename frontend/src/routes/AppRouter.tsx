@@ -33,10 +33,11 @@ import AtelierProducteurs from '../pages/utilisateur/AtelierProducteurs';
 import Blog from '../pages/utilisateur/Blog';
 import BlogDetail from '../pages/utilisateur/BlogDetail'; 
 import Account from '../pages/utilisateur/Account';
-// F-04 (audit Phase 1) : Legal, Privacy, Terms, FAQ et DeliveryReturns sont
-// déroutées tant que les informations d'entreprise sont « [À COMPLÉTER] »
-// (décision propriétaire). Composants conservés dans le dépôt pour
-// réactivation ultérieure. Seule /privacy/preferences reste active.
+// F-04 (audit Phase 1) : Legal, Privacy, Terms, FAQ et DeliveryReturns ne sont
+// pas montées tant que les informations d'entreprise valent « [À COMPLÉTER] »
+// (décision propriétaire). Les composants restent dans le dépôt, prêts à être
+// branchés dès que frontend/src/config/company.ts est complété — voir
+// docs/producteurs-et-ateliers.md §6. Seule /privacy/preferences est active.
 import PrivacyPreferences from '../pages/utilisateur/PrivacyPreferences';
 import SiteMapPage from '../pages/utilisateur/SiteMapPage';
 import NotFound from '../pages/utilisateur/NotFound';
