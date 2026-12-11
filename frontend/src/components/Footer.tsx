@@ -4,10 +4,11 @@ import { Link } from 'react-router-dom';
 import {MapPin, Phone, Mail,Facebook, Instagram, 
 } from 'lucide-react';
 import { FaTiktok } from "react-icons/fa";
-import { company, isCompanyValueComplete } from '../config/company';
+import { company, contactDetails, isCompanyValueComplete } from '../config/company';
 
 const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
+  const contact = contactDetails();
 
   return (
     <footer className="bg-[#373E02] text-white">
@@ -58,9 +59,10 @@ const Footer: React.FC = () => {
                     text-xs sm:text-sm md:text-base lg:text-xl
                   "
                 >
-                  {company.address}, {company.country}
+                  {contact.address ? `${contact.address}, ${contact.country}` : contact.country}
                 </span>
               </li>
+              {contact.phone && (
               <li className="flex items-center group">
                 <Phone
                   className="
@@ -76,9 +78,11 @@ const Footer: React.FC = () => {
                     text-xs sm:text-sm md:text-base lg:text-xl
                   "
                 >
-                  {company.contactPhone}
+                  {contact.phone}
                 </span>
               </li>
+              )}
+              {contact.email && (
               <li className="flex items-center group">
                 <Mail
                   className="
@@ -89,16 +93,17 @@ const Footer: React.FC = () => {
                   "
                 />
                 <a
-                  href={isCompanyValueComplete(company.contactEmail) ? `mailto:${company.contactEmail}` : '/contact'}
+                  href={`mailto:${contact.email}`}
                   className="
                     font-seasons hover:text-white transition-colors
                     break-all
                     text-[10px] sm:text-sm md:text-base lg:text-xl
                   "
                 >
-                  {company.contactEmail}
+                  {contact.email}
                 </a>
               </li>
+              )}
             </ul>
           </div>
 
@@ -209,6 +214,9 @@ const Footer: React.FC = () => {
             <ul className="space-y-1.5 sm:space-y-2">
               {[
                 { name: 'Notre histoire', path: '/about' },
+                { name: 'Mentions légales', path: '/mentions-legales' },
+                { name: 'Conditions générales de vente', path: '/conditions-generales-de-vente' },
+                { name: 'Politique de confidentialité', path: '/privacy' },
                 { name: 'Préférences de confidentialité', path: '/privacy/preferences' },
               ].map((link) => (
                 <li key={link.path}>

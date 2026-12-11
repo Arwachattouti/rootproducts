@@ -35,3 +35,20 @@ export const getSiteUrl = (): string => {
 
 export const isCompanyValueComplete = (value: string): boolean =>
   value.trim().length > 0 && !value.includes('[À COMPLÉTER]');
+
+/**
+ * Valeur publiable : renvoie `null` tant que le propriétaire n'a pas renseigné
+ * l'information. Les pages publiques n'affichent alors rien (ou un renvoi vers
+ * le formulaire de contact) au lieu du marqueur interne « [À COMPLÉTER] »,
+ * qui était visible tel quel par les visiteurs et les moteurs de recherche.
+ */
+export const displayCompanyValue = (value: string): string | null =>
+  isCompanyValueComplete(value) ? value : null;
+
+/** Bloc « coordonnées » du pied de page : masque ce qui n'est pas renseigné. */
+export const contactDetails = () => ({
+  address: displayCompanyValue(company.address),
+  country: company.country,
+  phone: displayCompanyValue(company.contactPhone),
+  email: displayCompanyValue(company.contactEmail),
+});

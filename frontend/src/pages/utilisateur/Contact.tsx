@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { MapPin, Phone, Mail, Clock, Send, CheckCircle2, Loader2, ArrowRight, ChevronDown, ExternalLink } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, Send, CheckCircle2, Loader2, ArrowRight, ChevronDown, ExternalLink, MessageCircle } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useSendMessageMutation } from '../../state/apiService';
-import { company, isCompanyValueComplete } from '../../config/company';
+import { company, displayCompanyValue } from '../../config/company';
 
 const Contact: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -129,24 +129,34 @@ const Contact: React.FC = () => {
                 Coordonnées
               </h2>
               <div className="space-y-5 sm:space-y-6 md:space-y-8 lg:space-y-10">
-                <ContactInfoItem
-                  icon={<Phone />}
-                  title="Ligne Directe"
-                  content={company.contactPhone}
-                  href={isCompanyValueComplete(company.contactPhone) ? `tel:${company.contactPhone.replace(/\s/g, '')}` : undefined}
-                />
+                {displayCompanyValue(company.contactPhone) ? (
+                  <ContactInfoItem
+                    icon={<Phone />}
+                    title="Ligne Directe"
+                    content={displayCompanyValue(company.contactPhone) as string}
+                    href={`tel:${(displayCompanyValue(company.contactPhone) as string).replace(/\s/g, '')}`}
+                  />
+                ) : null}
+
+                {displayCompanyValue(company.contactEmail) ? (
+                  <ContactInfoItem
+                    icon={<Mail />}
+                    title="Email"
+                    content={displayCompanyValue(company.contactEmail) as string}
+                    href={`mailto:${displayCompanyValue(company.contactEmail) as string}`}
+                  />
+                ) : null}
 
                 <ContactInfoItem
-                  icon={<Mail />}
-                  title="Email"
-                  content={company.contactEmail}
-                  href={isCompanyValueComplete(company.contactEmail) ? `mailto:${company.contactEmail}` : undefined}
+                  icon={<MessageCircle />}
+                  title="Formulaire"
+                  content="Réponse sous 24 h ouvrées"
                 />
 
                 <ContactInfoItem
                   icon={<Clock />}
                   title="Disponibilité"
-                  content="Réponse sous 24 h ouvrées"
+                  content="Du lundi au samedi, 9 h – 18 h"
                 />
               </div>
             </div>
@@ -180,7 +190,11 @@ const Contact: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <MapPin className="w-5 h-5" />
-                    <span className="font-seasons text-sm sm:text-base">Adresse : {company.address}</span>
+                    <span className="font-seasons text-sm sm:text-base">
+                      {displayCompanyValue(company.address)
+                        ? `Adresse : ${displayCompanyValue(company.address)}`
+                        : 'Écrivez-nous : réponse sous 24 h ouvrées'}
+                    </span>
                   </div>
                   <ArrowRight className="w-4 h-4" />
                 </div>

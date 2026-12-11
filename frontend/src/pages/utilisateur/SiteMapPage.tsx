@@ -4,6 +4,11 @@ const pages = [
   ['Accueil', '/'], ['Boutique', '/products'], ['Notre histoire', '/about'], ['Carte', '/carte'],
   ['Journal', '/blog'], ['Nos producteurs', '/producteurs'], ['Ateliers & visites', '/ateliers'],
   ['Carnets de terroir (atelier de démonstration)', '/atelier-producteurs'], ['Contact', '/contact'],
+  ['Questions fréquentes', '/faq'],
+  ['Livraison et retours', '/livraison-retours'],
+  ['Mentions légales', '/mentions-legales'],
+  ['Conditions générales de vente', '/conditions-generales-de-vente'],
+  ['Politique de confidentialité', '/privacy'],
   ['Préférences de confidentialité', '/privacy/preferences'],
 ];
 

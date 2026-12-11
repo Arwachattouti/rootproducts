@@ -33,11 +33,15 @@ import AtelierProducteurs from '../pages/utilisateur/AtelierProducteurs';
 import Blog from '../pages/utilisateur/Blog';
 import BlogDetail from '../pages/utilisateur/BlogDetail'; 
 import Account from '../pages/utilisateur/Account';
-// F-04 (audit Phase 1) : Legal, Privacy, Terms, FAQ et DeliveryReturns ne sont
-// pas montées tant que les informations d'entreprise valent « [À COMPLÉTER] »
-// (décision propriétaire). Les composants restent dans le dépôt, prêts à être
-// branchés dès que frontend/src/config/company.ts est complété — voir
-// docs/producteurs-et-ateliers.md §6. Seule /privacy/preferences est active.
+// Pages légales et d'information : le pied de page les lie déjà depuis toutes
+// les pages. Elles étaient auparavant non montées (liens morts → 404) ; elles
+// sont désormais actives. Les informations d'entreprise non renseignées ne
+// s'affichent plus sous forme de « [À COMPLÉTER] » (voir config/company.ts).
+import FAQ from '../pages/utilisateur/FAQ';
+import DeliveryReturns from '../pages/utilisateur/DeliveryReturns';
+import Legal from '../pages/utilisateur/Legal';
+import Privacy from '../pages/utilisateur/Privacy';
+import Terms from '../pages/utilisateur/Terms';
 import PrivacyPreferences from '../pages/utilisateur/PrivacyPreferences';
 import SiteMapPage from '../pages/utilisateur/SiteMapPage';
 import NotFound from '../pages/utilisateur/NotFound';
@@ -138,6 +142,11 @@ const AppRoutes = () => {
                   </ProtectedRoute>
                 } />
                 <Route path="/privacy/preferences" element={<PrivacyPreferences />} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/faq" element={<FAQ />} />
+                <Route path="/livraison-retours" element={<DeliveryReturns />} />
+                <Route path="/mentions-legales" element={<Legal />} />
+                <Route path="/conditions-generales-de-vente" element={<Terms />} />
                 <Route path="/plan-du-site" element={<SiteMapPage />} />
                 <Route path="/order-confirmation" element={
                   <div className="min-h-screen bg-gray-50 flex items-center justify-center">
