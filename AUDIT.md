@@ -7,7 +7,7 @@
 > morte supprimée, sitemap/robots et paiement Paymee rendus fonctionnels.
 > Les constats ci-dessous décrivent l'état du dépôt **avant** ces corrections ;
 > ils sont conservés comme historique.
-# Audit technique et produit — ROOT history
+
 
 **Date de l’audit : 24 novembre 2026**  
 **Périmètre :** dépôt local `rootproducts` (code, configuration, routes, pages, styles, assets et dépendances verrouillées). Audit statique ; aucune modification applicative n’a été faite. Les notes reflètent le code observé et ne valent pas validation juridique ni test en production.
