@@ -26,7 +26,7 @@ import {
 import { useGetProductsQuery } from '../../state/apiService';
 import { useShippingSettings } from '../../utils/shippingSettings';
 import { GUEST_CART_EVENT, readGuestCart, removeGuestCartLine } from '../../utils/guestCart';
-import { PRODUCT_IMAGE_PLACEHOLDER } from '../../utils/productImage';
+import ProductImage from '../../components/ProductImage';
 
 const Cart: React.FC = () => {
   const navigate = useNavigate();
@@ -174,9 +174,11 @@ const Cart: React.FC = () => {
                 className="relative bg-[#FDFCF9] p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem] border border-dashed border-[#357A32]/30 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 md:gap-10"
               >
                 <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 shrink-0 overflow-hidden rounded-xl sm:rounded-2xl md:rounded-[2rem] bg-white">
-                  <img
-                    src={product.images?.[0] || PRODUCT_IMAGE_PLACEHOLDER}
+                  <ProductImage
+                    image={product.images?.[0]}
                     alt={product.name}
+                    width={320}
+                    sizes="144px"
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -213,7 +215,6 @@ const Cart: React.FC = () => {
             if (!item.product) return null;
 
             const { _id, name, images, weight } = item.product;
-            const imageUrl = images?.[0] || PRODUCT_IMAGE_PLACEHOLDER;
             // C-03 : prix unitaire de la variante choisie (repli prix produit)
             const formattedPrice = getLineUnitPrice(item).toFixed(3);
 
@@ -224,9 +225,11 @@ const Cart: React.FC = () => {
               >
                 {/* Image produit */}
                 <div className="relative w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 shrink-0 overflow-hidden rounded-xl sm:rounded-2xl md:rounded-[2rem] bg-[#FDFCF9]">
-                  <img
-                    src={imageUrl}
+                  <ProductImage
+                    image={images?.[0]}
                     alt={name}
+                    width={320}
+                    sizes="144px"
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                 </div>

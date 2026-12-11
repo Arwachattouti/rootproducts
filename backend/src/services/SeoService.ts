@@ -15,6 +15,8 @@ import { logger } from '../utils/logger';
 export interface SeoProduct {
   _id?: string;
   id?: string;
+  /** P1-22 : slug d'URL renseigné en base (peut être absent). */
+  slug?: string | null;
   name: string;
   description: string;
   category: string;
@@ -62,16 +64,46 @@ const publicProducts = async (select?: string): Promise<SeoProduct[]> => {
 
 export class SeoService {
   /**
+   * Slug d'URL des articles, par identifiant. Renvoie une table vide tant que
+   * la migration `202612060005` n'est pas appliquée (colonne `slug` absente) :
+   * le sitemap retombe alors sur les identifiants, sans erreur 500.
+   */
+  private async blogSlugs(ids: string[]): Promise<Map<string, string>> {
+    const slugs = new Map<string, string>();
+    if (ids.length === 0) return slugs;
+    try {
+      const rows = await selectRows<Record<string, any>>('blog_posts', {
+        filters: { isPublished: true, isDemo: false },
+        select: 'id,slug',
+        limit: 1000,
+      });
+      for (const row of rows) {
+        const id = String(row.id || '');
+        const slug = typeof row.slug === 'string' ? row.slug.trim() : '';
+        if (id && slug) slugs.set(id, slug);
+      }
+    } catch (error) {
+      logger.warn('Sitemap: colonne blog_posts.slug indisponible', { error });
+    }
+    return slugs;
+  }
+
+  /**
    * Générer le sitemap XML pour tous les produits et articles publiés.
    */
   async generateSitemap(baseUrl: string): Promise<string> {
     try {
-      const products = await publicProducts('id,name,updated_at');
+      const products = await publicProducts('id,slug,name,updated_at');
+      // `slug` n'existe qu'après la migration 202612060005 : on tolère son
+      // absence pour que le sitemap continue d'être servi avant déploiement.
       const articles = (await selectRows<Record<string, any>>('blog_posts', {
         filters: { isPublished: true, isDemo: false },
         select: 'id,updated_at',
         limit: 1000,
       })).filter((article) => article.isDemo !== true);
+      const articleSlugs = await this.blogSlugs(
+        articles.map((article) => String(article.id || '')),
+      );
 
       // Pages statiques réellement servies par le routeur du frontend.
       const staticPages = [
@@ -96,8 +128,10 @@ export class SeoService {
       for (const product of products) {
         const id = productId(product);
         if (!id) continue;
+        // P1-22 : URL lisible dès qu'un slug existe, identifiant sinon.
+        const key = product.slug?.trim() || id;
         sitemap += this.buildSitemapEntry(
-          `${baseUrl}/product/${encodeURIComponent(id)}`,
+          `${baseUrl}/product/${encodeURIComponent(key)}`,
           'weekly',
           0.8,
           product.updatedAt ? new Date(product.updatedAt) : undefined
@@ -107,8 +141,9 @@ export class SeoService {
       for (const article of articles) {
         const id = String(article.id || article._id || '');
         if (!id) continue;
+        const key = articleSlugs.get(id) || id;
         sitemap += this.buildSitemapEntry(
-          `${baseUrl}/blog/${encodeURIComponent(id)}`,
+          `${baseUrl}/blog/${encodeURIComponent(key)}`,
           'monthly',
           0.6,
           article.updatedAt ? new Date(article.updatedAt) : undefined

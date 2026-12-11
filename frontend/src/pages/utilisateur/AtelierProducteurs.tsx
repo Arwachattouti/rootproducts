@@ -28,6 +28,7 @@ import {
   type NotebookProducer,
   type NotebookProducerInput,
 } from '../../features/atelier/producerNotebook';
+import { productImage } from '../../utils/productImage';
 
 /**
  * Atelier « Carnets de terroir » — collection de démonstration de portraits
@@ -276,8 +277,11 @@ const AtelierProducteurs: React.FC = () => {
         {featured && (
           <section className="grid md:grid-cols-2 gap-0 rounded-3xl overflow-hidden border border-[#556B2F]/20 shadow-sm bg-white mb-6">
             <img
-              src={getNotebookImage(featured).src}
+              src={productImage(getNotebookImage(featured).src, 960)}
               alt={getNotebookImage(featured).alt}
+              width={960}
+              height={640}
+              decoding="async"
               className="w-full h-64 md:h-full object-cover"
             />
             <div className="p-6 sm:p-10 flex flex-col justify-center">
@@ -416,7 +420,15 @@ const AtelierProducteurs: React.FC = () => {
                   className="text-left bg-white border border-[#556B2F]/20 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow group"
                 >
                   <span className="relative block">
-                    <img src={image.src} alt={image.alt} className="w-full h-44 object-cover group-hover:scale-[1.02] transition-transform duration-500" loading="lazy" />
+                    <img
+                      src={productImage(image.src, 640)}
+                      alt={image.alt}
+                      width={640}
+                      height={352}
+                      className="w-full h-44 object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                      loading="lazy"
+                      decoding="async"
+                    />
                     {producer.exampleLabel && (
                       <span className="absolute top-3 left-3 bg-[#FAF5E9]/95 text-[#4A5303] text-[11px] font-bold uppercase tracking-wider rounded-full px-3 py-1">
                         {producer.exampleLabel}
@@ -450,7 +462,14 @@ const AtelierProducteurs: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label={`Portrait de ${selected.name}`}>
           <div className="bg-[#FAF5E9] w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl">
             <div className="relative">
-              <img src={getNotebookImage(selected).src} alt={getNotebookImage(selected).alt} className="w-full h-60 sm:h-72 object-cover" />
+              <img
+                src={productImage(getNotebookImage(selected).src, 960)}
+                alt={getNotebookImage(selected).alt}
+                width={960}
+                height={720}
+                decoding="async"
+                className="w-full h-60 sm:h-72 object-cover"
+              />
               <button
                 type="button"
                 onClick={() => { setSelectedId(null); setConfirmingDeleteId(null); }}
@@ -578,7 +597,14 @@ const AtelierProducteurs: React.FC = () => {
                     aria-pressed={form.image === key}
                     className={`rounded-2xl overflow-hidden border-2 transition-all ${form.image === key ? 'border-[#556B2F] ring-2 ring-[#556B2F]/30' : 'border-transparent opacity-80 hover:opacity-100'}`}
                   >
-                    <img src={NOTEBOOK_IMAGES[key].src} alt={NOTEBOOK_IMAGES[key].alt} className="w-full h-20 sm:h-24 object-cover" />
+                    <img
+                      src={productImage(NOTEBOOK_IMAGES[key].src, 320)}
+                      alt={NOTEBOOK_IMAGES[key].alt}
+                      width={320}
+                      height={192}
+                      decoding="async"
+                      className="w-full h-20 sm:h-24 object-cover"
+                    />
                   </button>
                 ))}
               </div>

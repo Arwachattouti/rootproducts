@@ -153,8 +153,8 @@
       "destination": "frontend/index.html"
     },
     {
-      "source": "/(.*)",
-      "destination": "frontend/$1"
+      "source": "/((?!api/).*)",
+      "destination": "frontend/index.html"
     }
   ]
 }

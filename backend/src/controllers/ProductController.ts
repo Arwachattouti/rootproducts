@@ -36,12 +36,21 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
   );
 };
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * GET /api/v1/products/:id - Récupérer un produit par ID
+ * GET /api/v1/products/:id - Récupérer un produit par identifiant OU par slug.
+ *
+ * P1-22 : l'URL publique devient lisible (`/product/huile-olive-…`). Ce même
+ * point d'entrée accepte encore l'identifiant historique pour que les liens
+ * déjà partagés et le sitemap précédent continuent de fonctionner.
+ * Les routes d'écriture (`PUT`/`DELETE`) restent strictement par identifiant.
  */
 export const getProductById = async (req: Request, res: Response): Promise<void> => {
   const id = getRouteParam(req, 'id');
-  const product = await productService.getProductById(id);
+  const product = UUID_PATTERN.test(id)
+    ? await productService.getProductById(id)
+    : await productService.getProductBySlug(decodeURIComponent(id));
 
   res.status(200).json({
     success: true,

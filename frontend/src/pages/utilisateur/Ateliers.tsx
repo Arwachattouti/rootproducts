@@ -156,9 +156,12 @@ const Ateliers: React.FC = () => {
                       {workshop.photoUrl ? (
                         <img
                           src={workshop.photoUrl}
+                          width={768}
+                          height={352}
                           alt={workshop.photoAlt || workshop.title}
                           className="w-full h-44 object-cover group-hover:scale-[1.02] transition-transform duration-500"
                           loading="lazy"
+                          decoding="async"
                         />
                       ) : (
                         <div className="w-full h-44 bg-[#F5F2EA] flex items-center justify-center" aria-hidden="true">

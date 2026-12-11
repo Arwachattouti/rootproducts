@@ -12,6 +12,8 @@ import { useGetBlogsQuery } from '../../state/apiService';
 import { BlogPost } from '../../types';
 import { Helmet } from 'react-helmet-async';
 import { getSiteUrl } from '../../config/company';
+import { PRODUCT_IMAGE_PLACEHOLDER } from '../../utils/productImage';
+import { blogPath } from '../../utils/blogUrl';
 
 const FeaturedPost: React.FC<{ post: BlogPost }> = ({ post }) => (
   <div className="group relative bg-white rounded-2xl sm:rounded-[2rem] border border-gray-100 overflow-hidden transition-all duration-500 hover:shadow-[0_30px_60px_rgba(0,0,0,0.05)] mb-8 sm:mb-12 md:mb-20">
@@ -19,8 +21,12 @@ const FeaturedPost: React.FC<{ post: BlogPost }> = ({ post }) => (
       {/* Image */}
       <div className="relative overflow-hidden h-52 sm:h-64 md:h-80 lg:h-[550px]">
         <img
-          src={post.image}
+          src={post.image || PRODUCT_IMAGE_PLACEHOLDER}
+          width={960}
+          height={540}
           alt={post.title}
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
         />
         <div className="absolute top-3 left-3 sm:top-4 sm:left-4 md:top-6 md:left-6">
@@ -63,7 +69,7 @@ const FeaturedPost: React.FC<{ post: BlogPost }> = ({ post }) => (
           </div>
 
           <Link
-            to={`/blog/${post._id}`}
+            to={blogPath(post)}
             className="text-[9px] sm:text-[10px] md:text-sm font-seasons text-[#357A32] uppercase tracking-wider sm:tracking-widest flex items-center gap-1.5 sm:gap-2 transition-all underline underline-offset-4"
           >
             Lire{' '}
@@ -199,8 +205,12 @@ const Blog: React.FC = () => {
                   {/* Image */}
                   <div className="relative h-44 sm:h-52 md:h-56 lg:h-64 rounded-xl sm:rounded-2xl overflow-hidden mb-3 sm:mb-4 md:mb-5 bg-gray-100">
                     <img
-                      src={post.image}
+                      src={post.image || PRODUCT_IMAGE_PLACEHOLDER}
+                      width={640}
+                      height={360}
                       alt={post.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     />
                     <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3">
@@ -238,7 +248,7 @@ const Blog: React.FC = () => {
 
                   {/* Lien */}
                   <Link
-                    to={`/blog/${post._id}`}
+                    to={blogPath(post)}
                     className="mt-auto text-[9px] sm:text-[10px] md:text-xs lg:text-sm font-seasons text-[#357A32] uppercase tracking-[0.15em] sm:tracking-[0.2em] flex items-center gap-1.5 sm:gap-2 group-hover:gap-2.5 sm:group-hover:gap-3 transition-all"
                   >
                     Lire l'article

@@ -64,16 +64,23 @@ export class ProductService {
   }
 
   /**
-   * Récupérer un produit par slug (SEO)
+   * Récupérer un produit par slug (SEO) — ou par identifiant historique.
+   *
+   * P1-22 : les anciennes URL `/product/<uuid>` restent valides. La recherche
+   * par slug est tentée d'abord ; si elle ne donne rien et que la valeur
+   * ressemble à un UUID, on retombe sur l'identifiant. Un produit de
+   * démonstration n'est jamais renvoyé par cette voie, comme par l'id.
    */
   async getProductBySlug(slug: string): Promise<any> {
-    const product = await selectOne('products', { slug });
+    const bySlug = await selectOne('products', { slug });
+    if (bySlug && !bySlug.isDemo) return bySlug;
 
-    if (!product) {
-      throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
+    const looksLikeId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
+    if (looksLikeId) {
+      return this.getProductById(slug);
     }
 
-    return product;
+    throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
   }
 
   /**

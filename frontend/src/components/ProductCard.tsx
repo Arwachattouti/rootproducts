@@ -7,6 +7,8 @@ import { useUpdateCartMutation } from '../state/apiService';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../state/slices/userSlice';
 import { addGuestCartLine } from '../utils/guestCart';
+import ProductImage from './ProductImage';
+import { productPath } from '../utils/productUrl';
 
 interface ProductCardProps {
     product: Product;
@@ -65,14 +67,16 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     };
 
     return (
-    <Link to={`/product/${product._id}`} className="group block w-full">
+    <Link to={productPath(product)} className="group block w-full">
         <div className="flex flex-col bg-white rounded-2xl overflow-hidden transition-all duration-500 border border-gray-100 hover:border-[#357A32]/20 hover:shadow-[0_15px_35px_rgba(0,0,0,0.05)] h-[300px] md:h-[500px] ">
             
             {/* 1. Image & Badges */}
             <div className="relative h-48 md:h-64 overflow-hidden bg-gray-50 flex-shrink-0">
-                <img
-                    src={product.images[0]}
+                <ProductImage
+                    image={product.images?.[0]}
                     alt={product.name}
+                    width={640}
+                    sizes="(min-width: 768px) 33vw, 100vw"
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     loading="lazy"
                 />

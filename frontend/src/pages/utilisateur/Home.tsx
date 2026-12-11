@@ -13,6 +13,7 @@ import { useScrollReveal } from '../../hooks/useScrollReveal';
 import { Helmet } from 'react-helmet-async';
 import { getSiteUrl } from '../../config/company';
 import { PRODUCT_FAMILIES, familyHref } from '../../utils/productFamilies';
+import { productImage } from '../../utils/productImage';
 
 const Home: React.FC = () => {
   const {
@@ -341,8 +342,10 @@ const Home: React.FC = () => {
               >
                 {family.image ? (
                   <img
-                    src={family.image}
+                    src={productImage(family.image, 640)}
                     alt=""
+                    width={640}
+                    height={480}
                     className="
                       absolute inset-0 w-full h-full object-cover
                       transition-transform duration-700

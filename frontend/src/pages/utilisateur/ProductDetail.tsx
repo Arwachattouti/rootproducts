@@ -22,6 +22,7 @@ import { messageFromApiError } from '../../utils/apiError';
 import { addGuestCartLine } from '../../utils/guestCart';
 import { ShippingNoticeInline } from '../../components/ShippingNotice';
 import { pricePerReference } from '../../utils/pricePerUnit';
+import ProductImage from '../../components/ProductImage';
 
 /** États de commande, dits au client sans promesse de délai. */
 const REVIEW_ORDER_STATUS: Record<string, string> = {
@@ -32,22 +33,42 @@ const REVIEW_ORDER_STATUS: Record<string, string> = {
 };
 
 const ProductDetail: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
+  const { id: rawId } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [selectedVariationIndex, setSelectedVariationIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
 
+  /**
+   * P1-22 : `useParams` est déjà décodé par react-router, mais une URL copiée à
+   * la main peut conserver des `%C3%A9`. On interroge la forme décodée (repli
+   * sur la forme brute), et le même identifiant sert à construire l'URL
+   * canonique sur le slug une fois le produit chargé.
+   */
+  const id = (() => {
+    if (!rawId) return '';
+    try {
+      return decodeURIComponent(rawId);
+    } catch {
+      return rawId;
+    }
+  })();
+
   // Rattachement produit → producteur, lu depuis la base (pas de registre local).
-  const { data: producer } = useGetProducerOfProductQuery(id || '', { skip: !id });
+  // La requête part d'abord sur le paramètre d'URL, puis sur l'identifiant
+  // réel dès que la fiche est chargée (l'URL peut porter un slug).
+  const [productId, setProductId] = useState('');
+  const { data: producer } = useGetProducerOfProductQuery(productId || id, {
+    skip: !(productId || id),
+  });
 
   const [updateCart, { isLoading: isAdding }] = useUpdateCartMutation();
   const [createReview, { isLoading: isSubmittingReview }] = useCreateProductReviewMutation();
   const { isAuthenticated } = useSelector(selectUser);
   // P0-4 : le formulaire n'est proposé que si le serveur confirme un achat livré.
-  const { data: eligibility } = useGetReviewEligibilityQuery(id || '', {
-    skip: !id || !isAuthenticated,
+  const { data: eligibility } = useGetReviewEligibilityQuery(productId || id, {
+    skip: !(productId || id) || !isAuthenticated,
   });
   const [reviewSent, setReviewSent] = useState(false);
 
@@ -57,6 +78,13 @@ const ProductDetail: React.FC = () => {
   const { data: product, isLoading, isError } = useGetProductDetailsQuery(id || '', {
     skip: !id,
   });
+
+
+  // L'URL peut porter un slug : les appels qui exigent un identifiant
+  // (producteur, éligibilité à un avis) utilisent l'identifiant réel.
+  useEffect(() => {
+    if (product?._id && product._id !== productId) setProductId(product._id);
+  }, [product?._id, productId]);
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,7 +101,7 @@ const ProductDetail: React.FC = () => {
       return;
     }
     try {
-      const result = await createReview({ id: id!, rating, comment }).unwrap();
+      const result = await createReview({ id: product?._id || id!, rating, comment }).unwrap();
       // Le serveur répond 202 : l'avis est enregistré, PAS publié.
       toast.success(
         result?.message ??
@@ -111,7 +139,10 @@ const ProductDetail: React.FC = () => {
   const pricePerUnit = pricePerReference(currentPrice, currentWeight);
 
   const productDesc = product?.description || "Découvrez ce produit de terroir tunisien exceptionnel sur ROOT history.";
-  const productUrl = `${getSiteUrl()}/product/${id}`;
+  // P1-22 : URL canonique construite sur le slug renseigné en base (repli sur
+  // l'identifiant demandé tant que la fiche n'a pas de slug).
+  const canonicalKey = product?.slug?.trim() || id;
+  const productUrl = `${getSiteUrl()}/product/${canonicalKey}`;
 
   // Structured Data (JSON-LD)
   const jsonLd = {
@@ -282,15 +313,16 @@ const ProductDetail: React.FC = () => {
                 aspect-square relative
               "
             >
-              <img
-                src={product.images[selectedImageIndex]}
+              <ProductImage
+                image={product.images?.[selectedImageIndex]}
                 alt={product.name}
+                width={960}
+                sizes="(min-width: 768px) 50vw, 100vw"
                 className="
                   w-full h-full object-cover
                   transition-transform duration-700
                   sm:hover:scale-105
                 "
-                loading="lazy"
               />
 
               {/* Badge Promo */}
@@ -343,11 +375,12 @@ const ProductDetail: React.FC = () => {
                       }
                     `}
                   >
-                    <img
-                      src={image}
+                    <ProductImage
+                      image={image}
                       alt=""
+                      width={320}
+                      sizes="160px"
                       className="w-full h-full object-cover"
-                      loading="lazy"
                     />
                   </button>
                 ))}

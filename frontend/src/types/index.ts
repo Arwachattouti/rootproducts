@@ -53,6 +53,12 @@ export interface Product {
   _id: string;
   /** Référence interne (facultative) — utilisée par le back-office. */
   sku?: string;
+  /**
+   * P1-22 : identifiant d'URL lisible (`/product/huile-olive`) renseigné en
+   * base par le back-office. Absent → on retombe sur `_id`, jamais sur un
+   * slug calculé côté navigateur (celui du serveur ferait doublon).
+   */
+  slug?: string;
   name: string;
   description: string;
   price?: number;
@@ -119,6 +125,8 @@ export interface Customer {
 
 export interface BlogPost {
   _id: string;
+  /** P1-22 : slug d'URL renseigné en base (`/journal/<slug>`). */
+  slug?: string;
   title: string;
   category: 'Nutrition' | 'Culture' | 'Jardinage' | 'Cuisine' | 'Technique';
   author: string;

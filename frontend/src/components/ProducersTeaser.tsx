@@ -22,9 +22,12 @@ const ProducersTeaser: React.FC = () => {
           {producer?.photoUrl && (
             <img
               src={producer.photoUrl}
+              width={576}
+              height={512}
               alt={producer.photoAlt || `Photo de ${producer.name}`}
               className="w-full md:w-72 h-56 md:h-64 object-cover rounded-2xl shadow-lg"
               loading="lazy"
+              decoding="async"
             />
           )}
           <div className="flex-1 text-center md:text-left">

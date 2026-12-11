@@ -175,9 +175,12 @@ const Producteurs: React.FC = () => {
                     {producer.photoUrl ? (
                       <img
                         src={producer.photoUrl}
+                        width={768}
+                        height={384}
                         alt={producer.photoAlt || `Photo de ${producer.name}`}
                         className="w-full h-48 object-cover group-hover:scale-[1.02] transition-transform duration-500"
                         loading="lazy"
+                        decoding="async"
                       />
                     ) : (
                       <div className="w-full h-48 bg-[#F5F2EA] flex items-center justify-center" aria-hidden="true">

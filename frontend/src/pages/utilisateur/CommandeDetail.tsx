@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGetOrderByIdQuery } from '../../state/apiService';
 import { formatTunisianPhone } from '../../utils/phone';
+import { PRODUCT_IMAGE_PLACEHOLDER } from '../../utils/productImage';
 import {
   ArrowLeft,
   Package,
@@ -166,8 +167,12 @@ const CommandeDetail: React.FC = () => {
                   <div key={index} className="flex gap-4 pb-4 border-b border-gray-100 last:border-0 last:pb-0">
                     {item.image && (
                       <img
-                        src={item.image}
+                        src={item.image || PRODUCT_IMAGE_PLACEHOLDER}
+                        width={160}
+                        height={160}
                         alt={item.name}
+                        loading="lazy"
+                        decoding="async"
                         className="w-20 h-20 object-cover rounded-lg flex-shrink-0"
                       />
                     )}

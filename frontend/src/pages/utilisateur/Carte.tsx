@@ -10,6 +10,7 @@ import {
 import { Helmet } from 'react-helmet-async';
 import { getSiteUrl } from '../../config/company';
 import { useGetProductsQuery } from '../../state/apiService';
+import { productPath } from '../../utils/productUrl';
 import type { Product } from '../../types';
 import {
   PRODUCER_REGIONS,
@@ -173,7 +174,7 @@ const Carte: React.FC = () => {
                   {region.products.slice(0, 4).map((product) => (
                     <li key={product._id}>
                       <Link
-                        to={`/product/${product._id}`}
+                        to={productPath(product)}
                         className="text-sm text-[#4B2E05] hover:text-[#357A32] underline-offset-4 hover:underline"
                       >
                         {product.name}
@@ -210,7 +211,7 @@ const Carte: React.FC = () => {
               {withoutRegion.slice(0, 12).map((product) => (
                 <li key={product._id}>
                   <Link
-                    to={`/product/${product._id}`}
+                    to={productPath(product)}
                     className="inline-block text-xs px-2.5 py-1 rounded-full bg-white border border-[#4B2E05]/15 text-[#4B2E05] hover:border-[#357A32]"
                   >
                     {product.name}

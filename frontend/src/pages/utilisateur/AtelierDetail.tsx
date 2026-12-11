@@ -152,7 +152,11 @@ const AtelierDetail: React.FC = () => {
             {workshop.photoUrl && (
               <img
                 src={workshop.photoUrl}
+                width={768}
+                height={640}
                 alt={workshop.photoAlt || workshop.title}
+                loading="lazy"
+                decoding="async"
                 className="w-full md:w-96 h-64 md:h-80 object-cover rounded-2xl shadow-lg"
               />
             )}

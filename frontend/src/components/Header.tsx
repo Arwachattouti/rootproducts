@@ -7,6 +7,7 @@ import { useSelector } from 'react-redux';
 import { selectUser } from '../state/slices/userSlice';
 import { Link, useNavigate } from 'react-router-dom';
 import { guestCartCount, GUEST_CART_EVENT } from '../utils/guestCart';
+import { productPath } from '../utils/productUrl';
 import {
   ALL_PRODUCTS_FAMILY,
   PRODUCT_FAMILIES,
@@ -263,7 +264,7 @@ const closeProductMenu = () => {
                   {searchResults.map((product) => (
                     <li key={product._id}>
                       <Link
-                        to={`/product/${product._id}`}
+                        to={productPath(product)}
                         onClick={() => setSearchQuery('')}
                         className="block px-4 py-2 text-sm text-[#4B2E05] hover:bg-[#F5F2EA]"
                       >
@@ -434,7 +435,7 @@ const closeProductMenu = () => {
                     {searchResults.map((product) => (
                       <li key={product._id}>
                         <Link
-                          to={`/product/${product._id}`}
+                          to={productPath(product)}
                           onClick={() => {
                             setSearchQuery('');
                             closeProductMenu();

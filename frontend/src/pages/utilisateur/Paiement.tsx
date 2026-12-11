@@ -46,7 +46,7 @@ import {
 } from '../../utils/guestCart';
 import toast from 'react-hot-toast';
 import { messageFromApiError } from '../../utils/apiError';
-import { PRODUCT_IMAGE_PLACEHOLDER } from '../../utils/productImage';
+import ProductImage from '../../components/ProductImage';
 
 const Checkout: React.FC = () => {
   const navigate = useNavigate();
@@ -1166,8 +1166,10 @@ const Checkout: React.FC = () => {
                       key={product._id}
                       className="flex gap-3 sm:gap-4 items-center"
                     >
-                      <img
-                        src={product.images?.[0] || PRODUCT_IMAGE_PLACEHOLDER}
+                      <ProductImage
+                        image={product.images?.[0]}
+                        width={96}
+                        sizes="48px"
                         className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-lg sm:rounded-xl object-cover border border-gray-50 shrink-0"
                         alt={product.name}
                       />

@@ -167,7 +167,11 @@ const PortraitProducteur: React.FC = () => {
             {producer.photoUrl && (
               <img
                 src={producer.photoUrl}
+                width={640}
+                height={640}
                 alt={producer.photoAlt || `Photo de ${producer.name}`}
+                loading="lazy"
+                decoding="async"
                 className="w-full md:w-80 h-64 md:h-80 object-cover rounded-2xl shadow-lg"
               />
             )}

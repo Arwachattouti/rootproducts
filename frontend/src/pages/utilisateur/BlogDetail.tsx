@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useGetBlogDetailsQuery } from '../../state/apiService';
 import { Helmet } from 'react-helmet-async';
 import { getSiteUrl } from '../../config/company';
+import { PRODUCT_IMAGE_PLACEHOLDER } from '../../utils/productImage';
+import { blogPath } from '../../utils/blogUrl';
 import { 
   Calendar, 
   Loader2, 
@@ -93,7 +95,7 @@ const BlogDetail: React.FC = () => {
       <Helmet>
         <title>{blog.title} | ROOT history</title>
         <meta name="description" content={blog.excerpt?.slice(0, 160)} />
-        <link rel="canonical" href={`${getSiteUrl()}/blog/${blog._id}`} />
+        <link rel="canonical" href={`${getSiteUrl()}${blogPath(blog)}`} />
         <meta property="og:type" content="article" />
         <meta property="og:title" content={`${blog.title} | ROOT history`} />
         <meta property="og:description" content={blog.excerpt?.slice(0, 160)} />
@@ -107,7 +109,7 @@ const BlogDetail: React.FC = () => {
           datePublished: blog.date,
           dateModified: blog.updatedAt || blog.date,
           author: { '@type': 'Person', name: blog.author },
-          mainEntityOfPage: `${getSiteUrl()}/blog/${blog._id}`,
+          mainEntityOfPage: `${getSiteUrl()}${blogPath(blog)}`,
           publisher: { '@type': 'Organization', name: 'ROOT history' },
         })}</script>
       </Helmet>
@@ -252,11 +254,14 @@ const BlogDetail: React.FC = () => {
 
             {/* ==================== IMAGE PRINCIPALE ==================== */}
             <div className="relative aspect-[4/3] sm:aspect-[16/10] md:aspect-[16/9] lg:aspect-[21/9] rounded-xl sm:rounded-2xl md:rounded-[2rem] lg:rounded-[3rem] overflow-hidden shadow-lg sm:shadow-xl md:shadow-2xl mb-8 sm:mb-10 md:mb-12 lg:mb-16 border-2 sm:border-4 border-white">
-              <img 
-                src={blog.image} 
-                alt={blog.title} 
+              <img
+                src={blog.image || PRODUCT_IMAGE_PLACEHOLDER}
+                width={1600}
+                height={900}
+                alt={blog.title}
                 className="w-full h-full object-cover"
                 loading="eager"
+                decoding="async"
               />
               {/* Overlay gradient pour mobile */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent sm:hidden" />

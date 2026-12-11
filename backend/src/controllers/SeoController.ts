@@ -14,9 +14,15 @@ const reviewCount = (product: SeoProduct): number => {
 };
 
 /** Produit public (jamais un produit de démonstration) ou `null`. */
-const findProduct = async (id: string): Promise<SeoProduct | null> => {
-  if (!id) return null;
-  const product = await selectOne<SeoProduct>('products', { id });
+/**
+ * P1-22 : ces points d'entrée SEO acceptent le slug comme l'identifiant, pour
+ * suivre la même adresse que la fiche produit publique.
+ */
+const findProduct = async (key: string): Promise<SeoProduct | null> => {
+  if (!key) return null;
+  const decoded = decodeURIComponent(key);
+  const bySlug = await selectOne<SeoProduct>('products', { slug: decoded });
+  const product = bySlug || (await selectOne<SeoProduct>('products', { id: decoded }));
   if (!product || product.isDemo === true) return null;
   return product;
 };
