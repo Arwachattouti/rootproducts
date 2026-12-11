@@ -512,10 +512,10 @@ const Home: React.FC = () => {
             Des produits du terroir, sans détour
           </h2>
           <p className="font-seasons text-[#4B2E05]/70 text-sm sm:text-base md:text-lg leading-relaxed">
-            Nous ne publions pas d'avis avant d'avoir une commande réelle à
-            vérifier. Chaque produit est décrit avec son origine, son poids et
-            ses ingrédients — et rien d'autre. Les retours de nos clientes et
-            clients apparaîtront ici, signés, dès les premières commandes.
+            Les avis affichés sur ce site proviennent uniquement de clients dont
+            la commande a été livrée : nous ne publions aucun témoignage inventé,
+            et chaque avis est relu avant publication. Chaque produit est décrit
+            avec son origine, son poids et ses ingrédients — et rien d’autre.
           </p>
         </div>
       </section>

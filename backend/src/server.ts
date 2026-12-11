@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import hpp from 'hpp';
 import productRoutes from './routes/ProductRoutes';
+import reviewRoutes from './routes/ReviewRoutes';
 import userRoutes from './routes/UserRoutes';
 import orderRoutes from './routes/OrderRoutes';
 import cartRoutes from './routes/CartRoutes';
@@ -143,6 +144,9 @@ connectDB();
 // Routes
 
 app.use('/api/products', productRoutes);
+// Avis vérifiés (P0-4) : routes dédiées, contrôle d'achat livré côté serveur.
+app.use('/api/reviews', reviewRoutes);
+
 app.use('/api/users', userRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/cart', cartRoutes);

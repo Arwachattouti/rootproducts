@@ -142,15 +142,35 @@ export const updateOrderStatusSchema = z.object({
 }).strict();
 
 // Validation pour l'évaluation de produit
+/**
+ * Avis client (P0-4). La longueur minimale est celle de la contrainte SQL
+ * (`char_length(comment) between 10 and 1000`) : plus de refus en base après
+ * une validation passée.
+ */
 export const createReviewSchema = z.object({
   rating: z.number()
     .int('La note doit être un nombre entier')
     .min(1, 'La note doit être au minimum 1')
     .max(5, 'La note doit être au maximum 5'),
   comment: z.string()
+    .trim()
     .min(10, 'L\'avis doit contenir au moins 10 caractères')
     .max(1000, 'L\'avis ne doit pas dépasser 1000 caractères'),
 }).strict();
+
+/**
+ * Décision de modération. Un refus doit être motivé : c'est ce motif qui est
+ * conservé et qui explique au client pourquoi son avis n'est pas publié.
+ */
+export const moderateReviewSchema = z.object({
+  status: z.enum(['approved', 'rejected'], {
+    message: 'Décision invalide : approuver ou refuser',
+  }),
+  rejectionReason: z.string().trim().max(500).optional(),
+}).strict().refine(
+  (value) => value.status === 'approved' || Boolean(value.rejectionReason?.trim()),
+  { message: 'Le motif du refus est obligatoire', path: ['rejectionReason'] },
+);
 
 // Types TypeScript générés
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
@@ -161,3 +181,4 @@ export type CreateReviewInput = z.infer<typeof createReviewSchema>;
 export const validateCreateOrder = (data: unknown) => createOrderSchema.safeParse(data);
 export const validateUpdateOrderStatus = (data: unknown) => updateOrderStatusSchema.safeParse(data);
 export const validateCreateReview = (data: unknown) => createReviewSchema.safeParse(data);
+export const validateModerateReview = (data: unknown) => moderateReviewSchema.safeParse(data);

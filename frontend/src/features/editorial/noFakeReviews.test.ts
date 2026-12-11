@@ -3,9 +3,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /**
- * Garde-fou éditorial : le site ne doit jamais afficher d'avis client
- * inventé. Les notes produits sont à 0 et aucun témoignage n'est publié
- * tant qu'il ne correspond pas à une commande réelle.
+ * Garde-fou éditorial : le site ne doit jamais afficher d'avis client inventé.
+ *
+ * Depuis le lot 2 (6 décembre 2026), les avis existent — mais uniquement
+ * vérifiés : achat livré contrôlé côté serveur, modération avant publication,
+ * note et compteur recalculés depuis les seuls avis approuvés. Ce test vérifie
+ * donc deux choses : aucun témoignage fabriqué en dur, et aucune note affichée
+ * quand un produit n'a aucun avis publié.
  */
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
@@ -26,9 +30,34 @@ describe('aucun faux avis client sur le site public', () => {
     expect(source).not.toMatch(/date:\s*['"]Il y a \d/i);
   });
 
-  it('l’accueil explique l’absence d’avis plutôt que de les fabriquer', () => {
+  it('l’accueil explique la règle de publication plutôt que d’inventer des avis', () => {
     const home = read('src/pages/utilisateur/Home.tsx');
-    expect(home).toMatch(/Nous ne publions pas d'avis/i);
+    // La promesse doit rester vraie : avis issus d'une commande livrée + relecture.
+    expect(home).toMatch(/commande a été livrée/i);
+    expect(home).toMatch(/relu avant publication/i);
+    expect(home).not.toMatch(/des milliers de clients|satisfaction garantie/i);
+  });
+
+  it('la fiche produit n’affiche des étoiles que s’il existe des avis publiés', () => {
+    const detail = read('src/pages/utilisateur/ProductDetail.tsx');
+    expect(detail).toMatch(/Number\(product\.reviewCount\) > 0/);
+    // Plus de date inventée pour un avis sans date.
+    expect(detail).not.toMatch(/'Récemment'/);
+    // Le formulaire dépend de l'éligibilité vérifiée par le serveur.
+    expect(detail).toMatch(/useGetReviewEligibilityQuery/);
+    expect(detail).toMatch(/eligibility\.canReview/);
+  });
+
+  it('la carte produit n’affiche pas d’étoile sans avis publié', () => {
+    const card = read('src/components/ProductCard.tsx');
+    expect(card).toMatch(/Number\(product\.reviewCount\) > 0/);
+    expect(card).toMatch(/Aucun avis/);
+  });
+
+  it('l’avis déposé est annoncé comme modéré, pas publié immédiatement', () => {
+    const detail = read('src/pages/utilisateur/ProductDetail.tsx');
+    expect(detail).toMatch(/vérifié par l’équipe/);
+    expect(detail).not.toMatch(/avis a été publié avec succès/i);
   });
 
   it('les étoiles de notation ne sont plus affichées en dur sur l’accueil', () => {

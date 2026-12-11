@@ -6,7 +6,6 @@ import {
     updateProduct,
     deleteProduct,
     updateExistingProducts,
-    createProductReview,
     getPopularProducts,
     getLowStockProducts,
 } from '../controllers/ProductController';
@@ -32,7 +31,12 @@ router.get('/:id', asyncHandler(getProductById));
 router.put('/:id', protect, admin, asyncHandler(updateProduct));
 router.delete('/:id', protect, admin, asyncHandler(deleteProduct));
 
-// Avis et reviews
-router.post('/:id/reviews', protect, asyncHandler(createProductReview));
+// Avis et reviews — RETIRÉS de cette route (P0-4, audit du 6 décembre 2026).
+// `POST /api/products/:id/reviews` écrivait dans `products.reviews` sans
+// vérifier d'achat, sans modération et sans anti-doublon. Les avis passent
+// désormais par `/api/reviews/:productId` (contrôle serveur de la commande
+// livrée, statut `pending`, modération). Cette route est supprimée pour qu'il
+// n'existe AUCUN chemin d'écriture non contrôlé : un ancien client reçoit 404
+// au lieu de publier un faux avis.
 
 export default router;

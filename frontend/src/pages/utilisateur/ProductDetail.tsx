@@ -10,6 +10,7 @@ import {
   useGetProducerOfProductQuery,
   useUpdateCartMutation,
   useCreateProductReviewMutation,
+  useGetReviewEligibilityQuery,
 } from '../../state/apiService';
 import { Helmet } from 'react-helmet-async';
 import { getSiteUrl } from '../../config/company';
@@ -20,6 +21,14 @@ import toast from 'react-hot-toast';
 import { messageFromApiError } from '../../utils/apiError';
 import { addGuestCartLine } from '../../utils/guestCart';
 import { ShippingNoticeInline } from '../../components/ShippingNotice';
+
+/** États de commande, dits au client sans promesse de délai. */
+const REVIEW_ORDER_STATUS: Record<string, string> = {
+  pending: 'en attente de confirmation',
+  confirmed: 'confirmée, pas encore expédiée',
+  shipped: 'expédiée, pas encore livrée',
+  cancelled: 'annulée',
+};
 
 const ProductDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -35,16 +44,18 @@ const ProductDetail: React.FC = () => {
   const [updateCart, { isLoading: isAdding }] = useUpdateCartMutation();
   const [createReview, { isLoading: isSubmittingReview }] = useCreateProductReviewMutation();
   const { isAuthenticated } = useSelector(selectUser);
+  // P0-4 : le formulaire n'est proposé que si le serveur confirme un achat livré.
+  const { data: eligibility } = useGetReviewEligibilityQuery(id || '', {
+    skip: !id || !isAuthenticated,
+  });
+  const [reviewSent, setReviewSent] = useState(false);
 
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
 
-  const {
-    data: product,
-    isLoading,
-    isError,
-    refetch,
-  } = useGetProductDetailsQuery(id || '', { skip: !id });
+  const { data: product, isLoading, isError } = useGetProductDetailsQuery(id || '', {
+    skip: !id,
+  });
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,14 +67,24 @@ const ProductDetail: React.FC = () => {
       toast.error('Veuillez remplir tous les champs');
       return;
     }
+    if (comment.trim().length < 10) {
+      toast.error('Votre commentaire doit contenir au moins 10 caractères.');
+      return;
+    }
     try {
-      await createReview({ id: id!, rating, comment }).unwrap();
-      toast.success('Votre avis a été publié avec succès');
+      const result = await createReview({ id: id!, rating, comment }).unwrap();
+      // Le serveur répond 202 : l'avis est enregistré, PAS publié.
+      toast.success(
+        result?.message ??
+          'Merci, votre avis a bien été enregistré. Il sera publié après vérification.',
+      );
       setRating(5);
       setComment('');
-      refetch(); // Rafraîchir les données du produit pour voir le nouvel avis
+      setReviewSent(true);
     } catch (err) {
-      toast.error(messageFromApiError(err, 'Erreur lors de la publication de l’avis'));
+      toast.error(
+        messageFromApiError(err, 'Votre avis n’a pas pu être enregistré. Réessayez.'),
+      );
     }
   };
 
@@ -385,32 +406,37 @@ const ProductDetail: React.FC = () => {
               {product.name}
             </h1>
 
-            {/* Notes + Avis */}
-            <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
-              <div className="flex items-center text-yellow-400">
-                {[...Array(5)].map((_, i) => (
-                  <Star
-                    key={i}
-                    className={`
-                      h-3 w-3 sm:h-3.5 sm:w-3.5 md:h-4 md:w-4
-                      ${i < Math.floor(product.rating)
-                        ? 'fill-current'
-                        : 'text-gray-200'
-                      }
-                    `}
-                  />
-                ))}
+            {/* Notes + Avis — P0-5 : aucune étoile quand il n'y a aucun avis.
+                Une étoile jaune à 0/5 se lit « mal noté », ce qui est faux. */}
+            {Number(product.reviewCount) > 0 ? (
+              <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
+                <div
+                  className="flex items-center text-[#B45309]"
+                  role="img"
+                  aria-label={`Note moyenne ${Number(product.rating).toFixed(1)} sur 5, ${product.reviewCount} avis vérifiés`}
+                >
+                  {[...Array(5)].map((_, i) => (
+                    <Star
+                      key={i}
+                      aria-hidden="true"
+                      className={`
+                        h-3 w-3 sm:h-3.5 sm:w-3.5 md:h-4 md:w-4
+                        ${i < Math.round(Number(product.rating)) ? 'fill-current' : 'text-gray-300'}
+                      `}
+                    />
+                  ))}
+                </div>
+                <span className="font-seasons text-[#4B2E05]/85 text-[10px] sm:text-xs tracking-wider">
+                  {Number(product.rating).toFixed(1)}/5 · {product.reviewCount}{' '}
+                  {product.reviewCount > 1 ? 'avis vérifiés' : 'avis vérifié'}
+                </span>
               </div>
-              <span
-                className="
-                  font-seasons text-gray-500
-                  text-[9px] sm:text-[10px] md:text-xs
-                  tracking-wider
-                "
-              >
-                {product.rating} ({product.reviewCount} avis)
-              </span>
-            </div>
+            ) : (
+              <p className="mb-4 sm:mb-6 text-[11px] sm:text-xs text-[#4B2E05]/80 leading-relaxed">
+                Pas encore d’avis sur ce produit. Les avis sont publiés après une commande
+                livrée et une vérification par l’équipe — nous n’affichons aucune note inventée.
+              </p>
+            )}
 
             {/* Prix */}
             <div className="flex items-baseline gap-2 sm:gap-3 mb-4 sm:mb-6">
@@ -733,10 +759,26 @@ const ProductDetail: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Formulaire d'ajout */}
           <div className="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 h-fit">
-            <h3 className="font-seasons text-lg mb-4 text-[#4B2E05]">Laissez votre avis</h3>
+            <h3 className="font-seasons text-lg mb-2 text-[#4B2E05]">Votre avis</h3>
+            <p className="text-[11px] text-[#4B2E05]/80 leading-relaxed mb-4">
+              Seuls les clients dont la commande contenant ce produit a été livrée peuvent
+              noter. Chaque avis est relu avant publication : un avis par produit et par client.
+            </p>
             {!isAuthenticated ? (
-              <div className="text-sm text-gray-500 bg-gray-50 p-4 rounded-xl text-center">
+              <div className="text-sm text-gray-600 bg-gray-50 p-4 rounded-xl text-center">
                 Veuillez vous <button onClick={() => navigate('/login')} className="text-[#357A32] font-bold underline">connecter</button> pour laisser un avis.
+              </div>
+            ) : reviewSent || eligibility?.alreadyReviewed ? (
+              <div className="text-sm text-[#357A32] bg-[#357A32]/10 p-4 rounded-xl text-center leading-relaxed">
+                {reviewSent
+                  ? 'Merci ! Votre avis est enregistré et sera publié après vérification.'
+                  : 'Vous avez déjà déposé un avis sur ce produit.'}
+              </div>
+            ) : eligibility && !eligibility.canReview ? (
+              <div className="text-sm text-[#4B2E05] bg-[#4B2E05]/5 p-4 rounded-xl text-center leading-relaxed">
+                {eligibility.pendingOrderStatus
+                  ? `Votre commande contenant ce produit est en cours (${REVIEW_ORDER_STATUS[eligibility.pendingOrderStatus] ?? 'en traitement'}). Le formulaire s’ouvrira une fois la commande livrée.`
+                  : 'Aucune commande livrée contenant ce produit n’est rattachée à votre compte. Les avis sont donc réservés aux clients qui ont reçu le produit.'}
               </div>
             ) : (
               <form onSubmit={handleSubmitReview} className="space-y-4">
@@ -771,8 +813,11 @@ const ProductDetail: React.FC = () => {
                   disabled={isSubmittingReview}
                   className="w-full bg-[#4B2E05] text-white py-3 rounded-xl font-bold text-sm hover:bg-[#357A32] transition-colors flex justify-center items-center"
                 >
-                  {isSubmittingReview ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Publier mon avis'}
+                  {isSubmittingReview ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Envoyer mon avis'}
                 </button>
+                <p className="text-[10px] text-[#4B2E05]/70 text-center leading-relaxed">
+                  Votre avis ne s’affiche pas immédiatement : il est vérifié par l’équipe.
+                </p>
               </form>
             )}
           </div>
@@ -785,13 +830,23 @@ const ProductDetail: React.FC = () => {
                   <div className="flex justify-between items-start mb-3">
                     <div>
                       <span className="font-bold text-[#4B2E05] block">{review.name}</span>
-                      <span className="text-xs text-gray-400">
-                        {review.createdAt ? new Date(review.createdAt).toLocaleDateString('fr-FR') : 'Récemment'}
+                      <span className="text-xs text-[#4B2E05]/70">
+                        {review.createdAt
+                          ? `Achat vérifié · ${new Date(review.createdAt).toLocaleDateString('fr-FR')}`
+                          : 'Achat vérifié'}
                       </span>
                     </div>
-                    <div className="flex text-yellow-400">
+                    <div
+                      className="flex text-[#B45309]"
+                      role="img"
+                      aria-label={`${review.rating} sur 5`}
+                    >
                       {[...Array(5)].map((_, i) => (
-                        <Star key={i} className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${i < review.rating ? 'fill-current' : 'text-gray-200'}`} />
+                        <Star
+                          key={i}
+                          aria-hidden="true"
+                          className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${i < review.rating ? 'fill-current' : 'text-gray-300'}`}
+                        />
                       ))}
                     </div>
                   </div>
@@ -800,7 +855,12 @@ const ProductDetail: React.FC = () => {
               ))
             ) : (
               <div className="text-center py-12 bg-white rounded-2xl border border-dashed border-gray-200">
-                <p className="text-gray-500 font-seasons">Aucun avis pour le moment. Soyez le premier !</p>
+                <p className="text-[#4B2E05]/80 font-seasons leading-relaxed">
+                  Aucun avis publié pour le moment.
+                  <span className="block mt-1 text-xs not-italic">
+                    Nous n’affichons que des avis de clients dont la commande a été livrée.
+                  </span>
+                </p>
               </div>
             )}
           </div>

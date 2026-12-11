@@ -3,7 +3,6 @@ import { ZodIssue } from 'zod';
 import { AuthenticatedRequest } from '../middleware/AuthMiddleware';
 import { productService } from '../services/ProductService';
 import { validateProduct } from '../validations/ProductValidation';
-import { validateCreateReview } from '../validations/OrderValidation';
 import { getPaginationParams, formatPaginatedResponse } from '../utils/PaginationHelper';
 import { errors } from '../middleware/AsyncHandler';
 import { logger } from '../utils/logger';
@@ -114,46 +113,6 @@ export const deleteProduct = async (req: AuthenticatedRequest, res: Response): P
   res.status(200).json({
     success: true,
     message: 'Produit supprimé',
-    data: product,
-  });
-};
-
-/**
- * POST /api/v1/products/:id/reviews - Ajouter un avis (utilisateur connecté)
- */
-export const createProductReview = async (
-  req: AuthenticatedRequest,
-  res: Response
-): Promise<void> => {
-  if (!req.user) {
-    throw errors.unauthorized();
-  }
-
-  const id = getRouteParam(req, 'id');
-
-  // Valider les données
-  const validation = validateCreateReview(req.body);
-  if (!validation.success) {
-    res.status(400).json({
-      success: false,
-      message: 'Données d\'avis invalides',
-      errors: validation.error.issues,
-    });
-    return;
-  }
-
-  const { rating, comment } = validation.data;
-
-  const product = await productService.addProductReview(
-    id,
-    req.user._id.toString(),
-    rating,
-    comment
-  );
-
-  res.status(201).json({
-    success: true,
-    message: 'Avis ajouté avec succès',
     data: product,
   });
 };

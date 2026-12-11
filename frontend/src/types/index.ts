@@ -18,14 +18,35 @@ export interface SEO {
   keywords?: string[];
 }
 
+/** Avis public : uniquement des avis vérifiés et approuvés. */
 export interface Review {
   _id?: string;
+  id?: string;
   user: string;
   name: string;
   rating: number;
   comment: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+/** Avis dans la file de modération (back-office). */
+export interface ProductReview {
+  id: string;
+  productId: string;
+  userId: string;
+  orderId: string;
+  rating: number;
+  comment: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+  moderatedAt?: string | null;
+  rejectionReason?: string | null;
+  productName?: string;
+  userName?: string;
+  userEmail?: string;
+  /** Référence courte de la commande qui prouve l'achat (null si introuvable). */
+  orderNumber?: string | null;
 }
 
 export interface Product {

@@ -63,6 +63,7 @@ const AdminCRM = lazy(() => import('../pages/admin/AdminCRM'));
 // C-07 : pages inventaire et retours (existaient mais jamais routées)
 const AdminInventory = lazy(() => import('../pages/admin/AdminInventory'));
 const AdminReturns = lazy(() => import('../pages/admin/AdminReturns'));
+const AdminReviews = lazy(() => import('../pages/admin/AdminReviews'));
 const AdminProducers = lazy(() => import('../pages/admin/AdminProducers'));
 const AdminWorkshops = lazy(() => import('../pages/admin/AdminWorkshops'));
 
@@ -95,6 +96,7 @@ const AppRoutes = () => {
           <Route path="crm" element={<AdminCRM />} />
           <Route path="inventory" element={<AdminInventory />} />
           <Route path="returns" element={<AdminReturns />} />
+          <Route path="reviews" element={<AdminReviews />} />
           <Route path="producers" element={<AdminProducers />} />
           <Route path="workshops" element={<AdminWorkshops />} />
           <Route path="settings" element={<AdminSettings />} />

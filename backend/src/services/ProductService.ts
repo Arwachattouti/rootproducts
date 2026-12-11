@@ -119,42 +119,12 @@ export class ProductService {
     return product;
   }
 
-  /**
-   * Ajouter un avis/review à un produit
-   */
-  async addProductReview(
-    productId: string,
-    userId: string,
-    rating: number,
-    comment: string
-  ): Promise<any> {
-    const product = await selectOne('products', { id: productId });
-
-    if (!product) {
-      throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
-    }
-
-    // Ajouter l'avis
-    const reviews = [...(product.reviews || []), {
-      user: userId as any,
-      name: '', // À récupérer du user si nécessaire
-      rating,
-      comment,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }];
-
-    // Recalculer la note moyenne
-    const totalRating = reviews.reduce((sum: number, r: any) => sum + Number(r.rating), 0);
-    const updated = (await updateRows('products', { id: productId }, {
-      reviews,
-      rating: Math.round((totalRating / reviews.length) * 10) / 10,
-      reviewCount: reviews.length,
-    }))[0];
-
-    logger.info('Review added', { productId, userId, rating });
-    return updated;
-  }
+  // `addProductReview` a été RETIRÉ (P0-4, audit du 6 décembre 2026) : la
+  // méthode écrivait un avis dans `products.reviews` sans vérifier d'achat, sans
+  // modération et sans anti-doublon, et recalculait `rating` sur des avis non
+  // approuvés. Les avis passent par `ReviewService` (commande livrée obligatoire,
+  // statut `pending`, moyennes recalculées depuis les seuls avis approuvés).
+  // Aucun autre code ne doit utiliser ce service pour publier un avis.
 
   /**
    * Obtenir les produits populaires

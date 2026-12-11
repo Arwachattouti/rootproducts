@@ -111,10 +111,25 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                     <span className="text-[8px] md:text-[10px] font-bold text-[#357A32] uppercase tracking-[0.1em] md:tracking-[0.15em]">
                         {product.category || "Terroir"}
                     </span>
-                    <div className="flex items-center">
-                        <Star className="h-2.5 w-2.5 md:h-3 md:w-3 text-yellow-400 fill-current" />
-                        <span className="text-xs md:text-base ml-1">{product.rating}</span>
-                    </div>
+                    {/* P0-5 : une étoile jaune à côté de « 0 » se lit comme une
+                        mauvaise note, et une note sans avis est inventée. On
+                        n'affiche la note que si des avis publiés existent. */}
+                    {Number(product.reviewCount) > 0 ? (
+                        <div className="flex items-center">
+                            <Star
+                                className="h-2.5 w-2.5 md:h-3 md:w-3 text-[#B45309] fill-current"
+                                aria-hidden="true"
+                            />
+                            <span className="text-xs md:text-base ml-1">
+                                {Number(product.rating).toFixed(1)}
+                                <span className="sr-only">
+                                    {' '}sur 5, {product.reviewCount} avis vérifiés
+                                </span>
+                            </span>
+                        </div>
+                    ) : (
+                        <span className="text-[10px] md:text-xs text-[#4B2E05]/70">Aucun avis</span>
+                    )}
                 </div>
 
                 <h3 className="font-seasons text-base md:text-2xl text-[#4B2E05] mt-1 mb-1 line-clamp-1 md:line-clamp-1 group-hover:text-[#357A32] transition-colors leading-tight">

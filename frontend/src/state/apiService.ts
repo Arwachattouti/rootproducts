@@ -80,7 +80,7 @@ export const apiService = createApi({
      // Si on est en production sur Vercel, on autorise l'origine du site
     // Sinon en local, on garde localhost
     baseQuery: csrfBaseQuery,
-    tagTypes: ['Product', 'User', 'Order', 'Cart', 'Blog', 'Settings', 'Coupon', 'Message', 'Producer', 'Workshop', 'Booking'],
+    tagTypes: ['Product', 'User', 'Order', 'Cart', 'Blog', 'Settings', 'Coupon', 'Message', 'Producer', 'Workshop', 'Booking', 'Review'],
     endpoints: (builder) => ({
         login: builder.mutation<User, LoginCredentials>({
             query: (credentials) => ({
@@ -419,13 +419,64 @@ export const apiService = createApi({
                 body: data,
             }),
         }),
-        createProductReview: builder.mutation<{ message: string }, { id: string; rating: number; comment: string }>({
+        /**
+         * P0-4 : l'avis n'est plus publié immédiatement. Le serveur vérifie
+         * qu'une commande livrée contient le produit, puis place l'avis en
+         * modération (`202`). La réponse le dit explicitement au client.
+         */
+        createProductReview: builder.mutation<
+            { message: string; data?: unknown },
+            { id: string; rating: number; comment: string }
+        >({
             query: ({ id, rating, comment }) => ({
-                url: `products/${id}/reviews`,
+                url: `reviews/${id}`,
                 method: 'POST',
                 body: { rating, comment },
             }),
-            invalidatesTags: ['Product'],
+            invalidatesTags: ['Review'],
+        }),
+
+        /** Ce client peut-il noter ce produit, et pourquoi ? */
+        getReviewEligibility: builder.query<
+            {
+                canReview: boolean;
+                alreadyReviewed: boolean;
+                pendingOrderStatus: string | null;
+                deliveredOrderId: string | null;
+            },
+            string
+        >({
+            query: (productId) => `reviews/eligibility/${productId}`,
+            transformResponse: (response: { data?: unknown } | unknown) =>
+                ((response as { data?: unknown })?.data ?? response) as {
+                    canReview: boolean;
+                    alreadyReviewed: boolean;
+                    pendingOrderStatus: string | null;
+                    deliveredOrderId: string | null;
+                },
+            providesTags: ['Review'],
+        }),
+
+        // --- MODÉRATION DES AVIS (admin) ---
+        getReviewsForModeration: builder.query<
+            import('../types').ProductReview[],
+            'pending' | 'approved' | 'rejected' | void
+        >({
+            query: (status) => (status ? `reviews/moderation?status=${status}` : 'reviews/moderation'),
+            transformResponse: (response: import('../types').ProductReview[] | { data: import('../types').ProductReview[] }) =>
+                unwrapList<import('../types').ProductReview>(response),
+            providesTags: ['Review'],
+        }),
+        moderateReview: builder.mutation<
+            { message: string },
+            { id: string; status: 'approved' | 'rejected'; rejectionReason?: string }
+        >({
+            query: ({ id, ...body }) => ({
+                url: `reviews/moderation/${id}`,
+                method: 'PUT',
+                body,
+            }),
+            invalidatesTags: ['Review', 'Product'],
         }),
 
         // --- PRODUCTEURS PARTENAIRES (base de données) ---
@@ -598,6 +649,9 @@ export const {
     useDeleteCouponMutation,
     useValidateCouponMutation,
     useCreateProductReviewMutation,
+    useGetReviewEligibilityQuery,
+    useGetReviewsForModerationQuery,
+    useModerateReviewMutation,
     useGetMessagesQuery,
     useSendMessageMutation,
     useUpdateMessageStatusMutation,

@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Package, ShoppingCart, Users, Settings, 
   LogOut, Menu, X, Home, Bell, Search, User, ChevronRight,
   HelpCircle, BookOpen, LineChart, Mail, Sprout, CalendarDays,
-  Boxes, Undo2, Ticket
+  Boxes, Undo2, Ticket, MessageSquare
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -26,6 +26,7 @@ const AdminLayout: React.FC = () => {
     { name: 'Commandes', href: '/admin/orders', icon: ShoppingCart },
     { name: 'Inventaire', href: '/admin/inventory', icon: Boxes },
     { name: 'Retours', href: '/admin/returns', icon: Undo2 },
+    { name: 'Avis clients', href: '/admin/reviews', icon: MessageSquare },
     { name: 'Clients', href: '/admin/customers', icon: Users },
     { name: 'Producteurs', href: '/admin/producers', icon: Sprout },
     { name: 'Ateliers & réservations', href: '/admin/workshops', icon: CalendarDays },

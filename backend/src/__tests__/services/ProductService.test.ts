@@ -189,37 +189,8 @@ describe('ProductService', () => {
     });
   });
 
-  describe('addProductReview', () => {
-    it('should add review to product', async () => {
-      const mockProduct = {
-        _id: 'prod-1',
-        reviews: [],
-        save: jest.fn().mockResolvedValue({
-          _id: 'prod-1',
-          reviews: [{
-            user: 'user-1',
-            rating: 5,
-            comment: 'Great product',
-          }],
-        }),
-      };
-
-      (ProductModel.findById as jest.Mock).mockResolvedValue(mockProduct);
-
-      const result = await productService.addProductReview('prod-1', 'user-1', 5, 'Great product');
-
-      expect(ProductModel.findById).toHaveBeenCalledWith('prod-1');
-      expect(result.reviews.length).toBeGreaterThan(0);
-    });
-
-    it('should throw error for invalid rating', async () => {
-      (ProductModel.findById as jest.Mock).mockResolvedValue(null);
-
-      await expect(
-        productService.addProductReview('prod-1', 'user-1', 10, 'Great product')
-      ).rejects.toThrow();
-    });
-  });
+  // `addProductReview` a été retiré (P0-4) : il publiait sans preuve d'achat ni
+  // modération. Les avis sont couverts par `src/tests/reviewModeration.test.ts`.
 
   describe('getPopularProducts', () => {
     it('should retrieve popular products sorted by rating', async () => {

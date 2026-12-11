@@ -103,6 +103,7 @@ describe('back-office : un seul layout par écran', () => {
     'AdminProducers',
     'AdminWorkshops',
     'AdminSettings',
+    'AdminReviews',
   ];
 
   it.each(ROUTED_SCREENS)('%s ne rend pas son propre layout (pas de barre latérale en double)', (screen) => {
@@ -156,6 +157,7 @@ describe('navigation : chaque écran admin est atteignable depuis le menu', () =
         '/admin/producers',
         '/admin/products',
         '/admin/returns',
+        '/admin/reviews',
         '/admin/settings',
         '/admin/workshops',
       ].sort(),

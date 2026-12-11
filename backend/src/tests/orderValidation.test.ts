@@ -15,6 +15,10 @@
 
 import { describe, it, expect } from '@jest/globals';
 import { validateCreateOrder } from '../validations/OrderValidation';
+import {
+  validateCreateReview,
+  validateModerateReview,
+} from '../validations/OrderValidation';
 
 const validPayload = () => ({
   items: [
@@ -186,5 +190,48 @@ describe('liste des gouvernorats : front et back identiques', () => {
     expect(backList).toHaveLength(24);
     expect(frontList).toHaveLength(24);
     expect([...frontList].sort()).toEqual([...backList].sort());
+  });
+});
+
+/**
+ * P0-4 : avis vérifiés. La longueur minimale et la motivation du refus sont
+ * alignées sur les contraintes SQL de `product_reviews` : un avis accepté par
+ * la validation doit pouvoir être écrit en base.
+ */
+describe('validateCreateReview', () => {
+  it('accepte un avis de 10 caractères avec une note entière', () => {
+    expect(validateCreateReview({ rating: 4, comment: 'Très bon produit' }).success).toBe(true);
+  });
+
+  it('refuse un commentaire trop court (contrainte SQL : 10 minimum)', () => {
+    expect(validateCreateReview({ rating: 4, comment: 'Bon' }).success).toBe(false);
+  });
+
+  it('refuse une note hors 1–5 ou non entière', () => {
+    expect(validateCreateReview({ rating: 0, comment: 'Très bon produit' }).success).toBe(false);
+    expect(validateCreateReview({ rating: 6, comment: 'Très bon produit' }).success).toBe(false);
+    expect(validateCreateReview({ rating: 4.5, comment: 'Très bon produit' }).success).toBe(false);
+  });
+
+  it('refuse une note imposée par le client sous forme de chaîne', () => {
+    expect(validateCreateReview({ rating: '5', comment: 'Très bon produit' }).success).toBe(false);
+  });
+});
+
+describe('validateModerateReview', () => {
+  it('accepte une publication sans motif', () => {
+    expect(validateModerateReview({ status: 'approved' }).success).toBe(true);
+  });
+
+  it('exige un motif pour un refus', () => {
+    expect(validateModerateReview({ status: 'rejected' }).success).toBe(false);
+    expect(validateModerateReview({ status: 'rejected', rejectionReason: '   ' }).success).toBe(false);
+    expect(
+      validateModerateReview({ status: 'rejected', rejectionReason: 'Propos injurieux' }).success,
+    ).toBe(true);
+  });
+
+  it('refuse une décision autre que publier ou refuser', () => {
+    expect(validateModerateReview({ status: 'pending' }).success).toBe(false);
   });
 });
