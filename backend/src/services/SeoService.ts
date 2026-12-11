@@ -1,73 +1,126 @@
-import ProductModel from '../models/ProductModel';
+import { selectRows } from '../db/supabaseRest';
 import { logger } from '../utils/logger';
-import { IProduct } from '../models/ProductModel';
-import BlogModel from '../models/BlogModel';
 
 /**
- * SEO Service - Sitemap, Schema.org, Meta tags generation
+ * SEO Service - Sitemap, Schema.org, Meta tags generation.
+ *
+ * Les données proviennent de Supabase (PostgREST) : c'est la seule base
+ * réellement branchée en production. L'ancienne version interrogeait
+ * Mongoose, jamais connecté, ce qui faisait renvoyer 500 à `/sitemap.xml`
+ * et `/robots.txt` pour tous les moteurs de recherche.
  */
+
+/** Produit tel qu'exposé par l'API (champs camelCase, `_id` = `id`). */
+export interface SeoProduct {
+  _id?: string;
+  id?: string;
+  name: string;
+  description: string;
+  category: string;
+  price?: number | string | null;
+  countInStock?: number | null;
+  images?: string[] | null;
+  brand?: string | null;
+  rating?: number | string | null;
+  reviewCount?: number | string | null;
+  count_in_stock?: number | null;
+  review_count?: number | null;
+  createdAt?: string | Date | null;
+  updatedAt?: string | Date | null;
+  seo?: { title?: string; description?: string; keywords?: string[] };
+  [key: string]: any;
+}
+
+const productId = (product: SeoProduct): string => String(product._id || product.id || '');
+
+const stockOf = (product: SeoProduct): number => {
+  const raw = product.countInStock ?? product.count_in_stock ?? 0;
+  return Number.isFinite(Number(raw)) ? Number(raw) : 0;
+};
+
+const reviewCountOf = (product: SeoProduct): number => {
+  const raw = product.reviewCount ?? product.review_count ?? 0;
+  return Number.isFinite(Number(raw)) ? Number(raw) : 0;
+};
+
+const firstImage = (product: SeoProduct): string => {
+  const images = Array.isArray(product.images) ? product.images.filter(Boolean) : [];
+  return images[0] || '';
+};
+
+/** Le catalogue public ne contient jamais les produits de démonstration. */
+const publicProducts = async (select?: string): Promise<SeoProduct[]> => {
+  const rows = await selectRows<SeoProduct>('products', {
+    filters: { isDemo: false },
+    select,
+    limit: 1000,
+    order: 'created_at.desc',
+  });
+  return rows.filter((row) => row.isDemo !== true);
+};
 
 export class SeoService {
   /**
-   * Générer le sitemap XML pour tous les produits
+   * Générer le sitemap XML pour tous les produits et articles publiés.
    */
   async generateSitemap(baseUrl: string): Promise<string> {
     try {
-      const products = await ProductModel.find()
-        .select('_id name createdAt updatedAt')
-        .lean();
-      const articles = await BlogModel.find().select('_id title updatedAt').lean();
+      const products = await publicProducts('id,name,updated_at');
+      const articles = (await selectRows<Record<string, any>>('blog_posts', {
+        filters: { isPublished: true, isDemo: false },
+        select: 'id,updated_at',
+        limit: 1000,
+      })).filter((article) => article.isDemo !== true);
 
-      // Static pages
+      // Pages statiques réellement servies par le routeur du frontend.
       const staticPages = [
         { url: '/', changefreq: 'daily', priority: 1.0 },
         { url: '/products', changefreq: 'daily', priority: 0.9 },
-        { url: '/about', changefreq: 'monthly', priority: 0.7 },
-        { url: '/contact', changefreq: 'monthly', priority: 0.7 },
+        { url: '/carte', changefreq: 'weekly', priority: 0.7 },
+        { url: '/producteurs', changefreq: 'weekly', priority: 0.7 },
+        { url: '/ateliers', changefreq: 'weekly', priority: 0.7 },
+        { url: '/atelier-producteurs', changefreq: 'monthly', priority: 0.5 },
         { url: '/blog', changefreq: 'weekly', priority: 0.7 },
-        // Pages légales/FAQ masquées (F-04) : à réinclure quand elles seront reroutées.
+        { url: '/about', changefreq: 'monthly', priority: 0.6 },
+        { url: '/contact', changefreq: 'monthly', priority: 0.6 },
         { url: '/plan-du-site', changefreq: 'monthly', priority: 0.3 },
       ];
 
       let sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n';
       sitemap += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
 
-      // Add static pages
       for (const page of staticPages) {
-        sitemap += this.buildSitemapEntry(
-          `${baseUrl}${page.url}`,
-          page.changefreq,
-          page.priority
-        );
+        sitemap += this.buildSitemapEntry(`${baseUrl}${page.url}`, page.changefreq, page.priority);
       }
 
-      // Add product pages
       for (const product of products) {
-        const slug = this.generateSlug(product.name);
+        const id = productId(product);
+        if (!id) continue;
         sitemap += this.buildSitemapEntry(
-          `${baseUrl}/product/${product._id}`,
+          `${baseUrl}/product/${encodeURIComponent(id)}`,
           'weekly',
           0.8,
-          (product as any).updatedAt
+          product.updatedAt ? new Date(product.updatedAt) : undefined
         );
       }
 
       for (const article of articles) {
+        const id = String(article.id || article._id || '');
+        if (!id) continue;
         sitemap += this.buildSitemapEntry(
-          `${baseUrl}/blog/${article._id}`,
+          `${baseUrl}/blog/${encodeURIComponent(id)}`,
           'monthly',
           0.6,
-          (article as any).updatedAt
+          article.updatedAt ? new Date(article.updatedAt) : undefined
         );
       }
 
-      sitemap += '</urlset>';
+      sitemap += '</urlset>\n';
 
       logger.info('Sitemap generated', {
         staticPages: staticPages.length,
         productPages: products.length,
         articlePages: articles.length,
-        totalUrls: staticPages.length + products.length + articles.length,
       });
 
       return sitemap;
@@ -76,7 +129,6 @@ export class SeoService {
       throw error;
     }
   }
-
   /**
    * Construire une entrée sitemap
    */
@@ -127,16 +179,15 @@ Request-rate: 30/60
   /**
    * Générer les données Schema.org pour un produit
    */
-  generateProductSchema(product: IProduct, baseUrl: string): Record<string, any> {
-    const slug = this.generateSlug(product.name);
-    const productUrl = `${baseUrl}/products/${product._id}/${slug}`;
+  generateProductSchema(product: SeoProduct, baseUrl: string): Record<string, any> {
+    const productUrl = this.generateProductUrl(productId(product), product.name, baseUrl);
 
     return {
       '@context': 'https://schema.org/',
       '@type': 'Product',
       name: product.name,
       description: product.description,
-      image: product.images[0] || `${baseUrl}/placeholder.jpg`,
+      image: firstImage(product) || `${baseUrl}/placeholder.jpg`,
       brand: {
         '@type': 'Brand',
         name: product.brand || 'Root Products',
@@ -146,20 +197,19 @@ Request-rate: 30/60
         url: productUrl,
         priceCurrency: 'TND',
         price: product.price?.toString() || '0',
-        availability: 'https://schema.org/' +
-          ((product.countInStock || 0) > 0 ? 'InStock' : 'OutOfStock'),
+        availability: 'https://schema.org/' + (stockOf(product) > 0 ? 'InStock' : 'OutOfStock'),
         seller: {
           '@type': 'Organization',
           name: 'Root Products',
           url: baseUrl,
         },
       },
-      aggregateRating: product.reviewCount > 0 ? {
+      aggregateRating: reviewCountOf(product) > 0 ? {
         '@type': 'AggregateRating',
-        ratingValue: product.rating?.toString() || '0',
-        reviewCount: product.reviewCount?.toString() || '0',
+        ratingValue: String(product.rating ?? '0'),
+        reviewCount: String(reviewCountOf(product)),
       } : undefined,
-      sku: `RP-${product._id}`,
+      sku: product.sku || `RP-${productId(product)}`,
       category: product.category,
       inLanguage: 'fr-TN',
       datePublished: (product as any).createdAt,
@@ -255,20 +305,21 @@ Request-rate: 30/60
   /**
    * Générer les meta tags pour un produit
    */
-  generateProductMetaTags(product: IProduct, baseUrl: string): Record<string, string> {
-    const slug = this.generateSlug(product.name);
-    const productUrl = this.generateProductUrl(product._id.toString(), product.name, baseUrl);
-    
+  generateProductMetaTags(product: SeoProduct, baseUrl: string): Record<string, string> {
+    const description = String(product.description || '');
+    const productUrl = this.generateProductUrl(productId(product), product.name, baseUrl);
+
     return {
       title: `${product.name} - Root Products`,
-      description: product.description.substring(0, 160) || product.seo?.description || '',
+      // Une description vide ne doit pas produire `""` : on retombe sur le SEO.
+      description: this.generateMetaDescription(description || product.seo?.description || ''),
       keywords: product.seo?.keywords?.join(', ') || '',
       'og:title': product.name,
-      'og:description': product.description.substring(0, 160),
-      'og:image': product.images[0] || '',
+      'og:description': this.generateMetaDescription(description),
+      'og:image': firstImage(product),
       'og:url': productUrl,
       'og:type': 'product',
-      'product:price:amount': product.price?.toString() || '0',
+      'product:price:amount': String(product.price ?? '0'),
       'product:price:currency': 'TND',
     };
   }
@@ -297,17 +348,17 @@ Request-rate: 30/60
     productsWithoutDescription: number;
     recommendations: string[];
   }> {
-    const products = await ProductModel.find().lean();
-    
-    const productsWithSeoTags = products.filter(p => p.seo?.title && p.seo?.description).length;
-    const productsWithImages = products.filter(p => p.images && p.images.length > 0).length;
-    const productsWithoutDescription = products.filter(p => !p.description || p.description.length < 50).length;
-    
+    const products = await publicProducts('id,name,description,seo,images');
+
+    const productsWithSeoTags = products.filter((p) => Boolean(p.seo?.title && p.seo?.description)).length;
+    const productsWithImages = products.filter((p) => (p.images || []).length > 0).length;
+    const productsWithoutDescription = products.filter((p) => !p.description || p.description.length < 50).length;
+
     const recommendations: string[] = [];
-    if (productsWithSeoTags < products.length * 0.8) {
+    if (products.length > 0 && productsWithSeoTags < products.length * 0.8) {
       recommendations.push('Ajoutez des tags SEO à plus de produits (meta title, description)');
     }
-    if (productsWithImages < products.length * 0.9) {
+    if (products.length > 0 && productsWithImages < products.length * 0.9) {
       recommendations.push('Ajoutez des images à tous les produits');
     }
     if (productsWithoutDescription > 0) {
@@ -327,21 +378,29 @@ Request-rate: 30/60
    * Générer un slug à partir du nom
    */
   generateSlug(name: string): string {
-    return name
+    return String(name || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
       .trim()
-      .replace(/[^\w\s-]/g, '')
+      .replace(/[^a-z0-9\s-]/g, '')
       .replace(/\s+/g, '-')
       .replace(/-+/g, '-')
-      .substring(0, 50);
+      .replace(/^-|-$/g, '')
+      .substring(0, 50)
+      .replace(/-$/, '');
   }
 
   /**
    * Générer une URL SEO-friendly pour un produit
    */
-  generateProductUrl(productId: string, productName: string, baseUrl: string): string {
-    const slug = this.generateSlug(productName);
-    return `${baseUrl}/products/${productId}/${slug}`;
+  /**
+   * URL publique d'une fiche produit. Le routeur du frontend expose
+   * `/product/:id` : les anciennes URL `/products/:id/:slug` renvoyaient 404
+   * et polluaient le sitemap.
+   */
+  generateProductUrl(id: string, _productName: string, baseUrl: string): string {
+    return `${baseUrl}/product/${encodeURIComponent(id)}`;
   }
 
   /**
@@ -395,18 +454,17 @@ Request-rate: 30/60
   /**
    * Générer les Open Graph tags
    */
-  generateOpenGraphTags(product: IProduct, baseUrl: string): Record<string, string> {
-    const slug = this.generateSlug(product.name);
-    const productUrl = this.generateProductUrl(product._id.toString(), product.name, baseUrl);
+  generateOpenGraphTags(product: SeoProduct, baseUrl: string): Record<string, string> {
+    const productUrl = this.generateProductUrl(productId(product), product.name, baseUrl);
 
     return {
       'og:title': product.name,
-      'og:description': this.generateMetaDescription(product.description),
-      'og:image': product.images[0] || `${baseUrl}/placeholder.jpg`,
+      'og:description': this.generateMetaDescription(String(product.description || '')),
+      'og:image': firstImage(product) || `${baseUrl}/placeholder.jpg`,
       'og:url': productUrl,
       'og:type': 'product',
       'og:site_name': 'Root Products',
-      'product:price:amount': product.price?.toString() || '0',
+      'product:price:amount': String(product.price ?? '0'),
       'product:price:currency': 'TND',
     };
   }
@@ -414,12 +472,12 @@ Request-rate: 30/60
   /**
    * Générer les Twitter Card tags
    */
-  generateTwitterCardTags(product: IProduct, baseUrl: string): Record<string, string> {
+  generateTwitterCardTags(product: SeoProduct, baseUrl: string): Record<string, string> {
     return {
       'twitter:card': 'summary_large_image',
       'twitter:title': product.name,
-      'twitter:description': this.generateMetaDescription(product.description),
-      'twitter:image': product.images[0] || `${baseUrl}/placeholder.jpg`,
+      'twitter:description': this.generateMetaDescription(String(product.description || '')),
+      'twitter:image': firstImage(product) || `${baseUrl}/placeholder.jpg`,
       'twitter:site': '@rootproducts',
       'twitter:creator': '@rootproducts',
     };

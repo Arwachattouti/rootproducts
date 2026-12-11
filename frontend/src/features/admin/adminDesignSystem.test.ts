@@ -197,7 +197,7 @@ describe('structure : chaque page suit la même trame', () => {
     for (const screen of ROUTED_SCREENS) {
       const source = page(screen);
       // Le layout fournit déjà le rembourrage et la largeur maximale.
-      expect(source, `${screen} ajoute un fond de page local`).not.toMatch(/min-h-screen bg-\[\#|p-6 lg:p-10 bg-/);
+      expect(source, `${screen} ajoute un fond de page local`).not.toMatch(/min-h-screen bg-\[#|p-6 lg:p-10 bg-/);
     }
   });
 });

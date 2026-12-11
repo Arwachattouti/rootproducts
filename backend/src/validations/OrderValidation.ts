@@ -1,13 +1,25 @@
 import { z } from 'zod';
-import mongoose from 'mongoose';
 
-// Validation pour MongoDB ObjectId
-const objectIdSchema = z.string()
-  .regex(/^[0-9a-f]{24}$/i, 'ID produit invalide');
+/**
+ * Identifiant produit.
+ *
+ * Les produits vivent dans Supabase et leur clé primaire est un `uuid` (ou un
+ * texte libre issu des imports). L'ancienne validation n'acceptait que les
+ * ObjectId MongoDB sur 24 caractères hexadécimaux : chaque commande réelle
+ * était donc rejetée en 400 avant même d'atteindre la base.
+ */
+const productIdSchema = z.string()
+  .trim()
+  .min(1, 'ID produit manquant')
+  .max(64, 'ID produit invalide')
+  .regex(/^[A-Za-z0-9_-]+$/, 'ID produit invalide');
+
+// Identifiant de variante : même format, facultatif.
+const variationIdSchema = z.string().trim().min(1).max(64).optional();
 
 // Validation pour les items de commande
 const orderItemSchema = z.object({
-  product: objectIdSchema,
+  product: productIdSchema,
   quantity: z.number()
     .int('La quantité doit être un nombre entier')
     .min(1, 'La quantité doit être au minimum 1')
@@ -18,26 +30,34 @@ const orderItemSchema = z.object({
   name: z.string()
     .min(1, 'Le nom du produit est requis')
     .max(255, 'Le nom du produit est trop long'),
-  image: z.string()
-    .url('L\'URL de l\'image est invalide')
-    .optional(),
-  variationId: objectIdSchema.optional(),
+  // Les images du catalogue sont tantôt des URL absolues, tantôt des chemins
+  // locaux (`/images/...`) : exiger une URL absolue rejetait les commandes
+  // contenant un produit importé.
+  image: z.string().max(500).optional(),
+  variationId: variationIdSchema,
 });
 
 // Validation pour l'adresse de livraison
+/**
+ * Adresse de livraison. Le frontend envoie `address`, l'API historique
+ * attendait `street` : sans alias, toute commande était refusée. Les deux
+ * clés sont acceptées, `street` étant normalisé pour la suite du traitement.
+ */
 const shippingAddressSchema = z.object({
-  street: z.string()
-    .min(5, 'La rue doit contenir au moins 5 caractères')
-    .max(100, 'La rue ne doit pas dépasser 100 caractères'),
-  city: z.string()
-    .min(2, 'La ville doit contenir au moins 2 caractères')
-    .max(50, 'La ville ne doit pas dépasser 50 caractères'),
-  postalCode: z.string()
-    .regex(/^\d{4}$/, 'Le code postal doit être 4 chiffres'),
-  country: z.string()
-    .min(2, 'Le pays est invalide')
-    .max(50, 'Le pays est invalide'),
-}).strict();
+  address: z.string().trim().min(5, 'L’adresse doit contenir au moins 5 caractères').max(100).optional(),
+  street: z.string().trim().min(5, 'La rue doit contenir au moins 5 caractères').max(100).optional(),
+  city: z.string().trim().min(2, 'La ville doit contenir au moins 2 caractères').max(50),
+  postalCode: z.string().trim().regex(/^\d{4,5}$/, 'Le code postal doit contenir 4 ou 5 chiffres'),
+  country: z.string().trim().min(2, 'Le pays est invalide').max(50).default('Tunisie'),
+}).strict().refine((value) => Boolean(value.street || value.address), {
+  message: 'L’adresse de livraison est requise',
+  path: ['address'],
+}).transform((value) => ({
+  street: (value.street || value.address || '').trim(),
+  city: value.city.trim(),
+  postalCode: value.postalCode.trim(),
+  country: value.country?.trim() || 'Tunisie',
+}));
 
 // Validation pour la création de commande
 export const createOrderSchema = z.object({

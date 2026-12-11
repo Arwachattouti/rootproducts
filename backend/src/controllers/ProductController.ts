@@ -206,5 +206,3 @@ export const getLowStockProducts = async (
   });
 };
 
-// Import ProductModel pour seed
-import ProductModel from '../models/ProductModel';

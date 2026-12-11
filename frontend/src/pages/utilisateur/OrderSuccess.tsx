@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -9,14 +9,40 @@ import {
   Eye,
 } from 'lucide-react';
 
+/**
+ * Référence lisible d'une commande : `CMD-` + les 6 derniers caractères utiles.
+ * L'identifiant brut (uuid) n'apporte rien au client et prenait toute la place.
+ */
+const displayReference = (id: string): string => `CMD-${id.replace(/-/g, '').slice(-6).toUpperCase()}`;
+
 const OrderSuccess: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const orderId = (location.state as any)?.orderId;
+  // `location.state` disparaît dès qu'on recharge la page : on garde une
+  // copie en session pour que le numéro et le lien « suivre » survivent au
+  // rafraîchissement (comportement attendu après un paiement).
+  const [orderId, setOrderId] = useState<string | null>(() => {
+    const fromState = (location.state as { orderId?: string } | null)?.orderId;
+    if (fromState) return fromState;
+    try {
+      return sessionStorage.getItem('lastOrderId');
+    } catch {
+      return null;
+    }
+  });
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, []);
+    const fromState = (location.state as { orderId?: string } | null)?.orderId;
+    if (fromState) {
+      setOrderId(fromState);
+      try {
+        sessionStorage.setItem('lastOrderId', fromState);
+      } catch {
+        /* stockage indisponible (navigation privée) : l'affichage reste correct */
+      }
+    }
+  }, [location.state]);
 
   return (
     <div className="min-h-screen bg-white flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
@@ -47,7 +73,7 @@ const OrderSuccess: React.FC = () => {
           {orderId && (
             <div className="bg-[#357A32]/5 border border-[#357A32]/20 rounded-lg p-4 mb-8">
               <p className="text-xs sm:text-sm text-gray-600 mb-1">Numéro de commande</p>
-              <p className="text-lg sm:text-xl font-mono text-[#4B2E05]">#{orderId}</p>
+              <p className="text-lg sm:text-xl font-mono text-[#4B2E05]">{displayReference(orderId)}</p>
             </div>
           )}
 

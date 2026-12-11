@@ -1,16 +1,31 @@
 import { Request, Response } from 'express';
-import ProductModel from '../models/ProductModel';
-import { seoService } from '../services/SeoService';
+import { selectOne, selectRows } from '../db/supabaseRest';
+import { seoService, type SeoProduct } from '../services/SeoService';
 import { errors } from '../middleware/AsyncHandler';
 import { logger } from '../utils/logger';
 import { getRouteParam } from '../utils/RouteParams';
+
+const baseUrlOf = (): string => (process.env.FRONTEND_URL || 'https://rootproducts.tn').replace(/\/$/, '');
+
+const reviewCount = (product: SeoProduct): number => {
+  const raw = product.reviewCount ?? product.review_count ?? 0;
+  return Number.isFinite(Number(raw)) ? Number(raw) : 0;
+};
+
+/** Produit public (jamais un produit de démonstration) ou `null`. */
+const findProduct = async (id: string): Promise<SeoProduct | null> => {
+  if (!id) return null;
+  const product = await selectOne<SeoProduct>('products', { id });
+  if (!product || product.isDemo === true) return null;
+  return product;
+};
 
 /**
  * GET /sitemap.xml - Générer le sitemap XML
  */
 export const generateSitemap = async (req: Request, res: Response): Promise<void> => {
   try {
-    const baseUrl = process.env.FRONTEND_URL || 'https://rootproducts.tn';
+    const baseUrl = baseUrlOf();
     const sitemap = await seoService.generateSitemap(baseUrl);
 
     res.setHeader('Content-Type', 'application/xml');
@@ -32,7 +47,7 @@ export const generateSitemap = async (req: Request, res: Response): Promise<void
  */
 export const generateRobotsTxt = async (req: Request, res: Response): Promise<void> => {
   try {
-    const baseUrl = process.env.FRONTEND_URL || 'https://rootproducts.tn';
+    const baseUrl = baseUrlOf();
     const robotsTxt = seoService.generateRobotsTxt(baseUrl);
 
     res.setHeader('Content-Type', 'text/plain');
@@ -52,13 +67,13 @@ export const generateRobotsTxt = async (req: Request, res: Response): Promise<vo
 export const getProductSchema = async (req: Request, res: Response): Promise<void> => {
   const id = getRouteParam(req, 'id');
 
-  const product = await ProductModel.findById(id).lean();
+  const product = await findProduct(id);
   if (!product) {
     throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
   }
 
-  const baseUrl = process.env.FRONTEND_URL || 'https://rootproducts.tn';
-  const schema = seoService.generateProductSchema(product as any, baseUrl);
+  const baseUrl = baseUrlOf();
+  const schema = seoService.generateProductSchema(product, baseUrl);
 
   res.json({
     success: true,
@@ -70,7 +85,7 @@ export const getProductSchema = async (req: Request, res: Response): Promise<voi
  * GET /api/v1/seo/organization/schema - Obtenir le schema.org pour l'organisation
  */
 export const getOrganizationSchema = async (req: Request, res: Response): Promise<void> => {
-  const baseUrl = process.env.FRONTEND_URL || 'https://rootproducts.tn';
+  const baseUrl = baseUrlOf();
   const schema = seoService.generateOrganizationSchema(baseUrl);
 
   res.json({
@@ -83,7 +98,7 @@ export const getOrganizationSchema = async (req: Request, res: Response): Promis
  * GET /api/v1/seo/website/schema - Obtenir le schema.org pour le site
  */
 export const getWebsiteSchema = async (req: Request, res: Response): Promise<void> => {
-  const baseUrl = process.env.FRONTEND_URL || 'https://rootproducts.tn';
+  const baseUrl = baseUrlOf();
   const schema = seoService.generateWebsiteSchema(baseUrl);
 
   res.json({
@@ -98,26 +113,27 @@ export const getWebsiteSchema = async (req: Request, res: Response): Promise<voi
 export const getProductMetaTags = async (req: Request, res: Response): Promise<void> => {
   const id = getRouteParam(req, 'id');
 
-  const product = await ProductModel.findById(id).lean();
+  const product = await findProduct(id);
   if (!product) {
     throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
   }
 
-  const baseUrl = process.env.FRONTEND_URL || 'https://rootproducts.tn';
+  const baseUrl = baseUrlOf();
+  const description = String(product.description || '');
 
   const metaTags = {
     title: `${product.name} | Root Products`,
-    description: seoService.generateMetaDescription(product.description),
+    description: seoService.generateMetaDescription(description),
     keywords: seoService.extractKeywords(
       product.name,
-      product.description,
-      product.benefits || [],
-      product.category
+      description,
+      Array.isArray(product.benefits) ? product.benefits : [],
+      product.category || ''
     ),
     canonical: seoService.generateProductUrl(id, product.name, baseUrl),
-    openGraph: seoService.generateOpenGraphTags(product as any, baseUrl),
-    twitterCard: seoService.generateTwitterCardTags(product as any, baseUrl),
-    schema: seoService.generateProductSchema(product as any, baseUrl),
+    openGraph: seoService.generateOpenGraphTags(product, baseUrl),
+    twitterCard: seoService.generateTwitterCardTags(product, baseUrl),
+    schema: seoService.generateProductSchema(product, baseUrl),
   };
 
   res.json({
@@ -139,7 +155,7 @@ export const getBreadcrumbSchema = async (req: Request, res: Response): Promise<
     );
   }
 
-  const baseUrl = process.env.FRONTEND_URL || 'https://rootproducts.tn';
+  const baseUrl = baseUrlOf();
   const schema = seoService.generateBreadcrumbSchema(items, baseUrl);
 
   res.json({
@@ -154,17 +170,22 @@ export const getBreadcrumbSchema = async (req: Request, res: Response): Promise<
 export const getPopularProductsForSeo = async (req: Request, res: Response): Promise<void> => {
   const limit = Math.min(parseInt(req.query.limit as string) || 20, 100);
 
-  const products = await ProductModel.find()
-    .select('_id name rating reviewCount countInStock category price')
-    .sort({ rating: -1, reviewCount: -1 })
-    .limit(limit)
-    .lean();
+  // Tri en mémoire : PostgREST ne garantit pas l'ordre sur deux colonnes
+  // dérivées, et le catalogue public reste de taille modeste.
+  const products = (await selectRows<SeoProduct>('products', {
+    filters: { isDemo: false },
+    select: 'id,name,rating,review_count,count_in_stock,category,price',
+    limit: 1000,
+  }))
+    .filter((product) => product.isDemo !== true)
+    .sort((a, b) => Number(b.rating ?? 0) - Number(a.rating ?? 0) || reviewCount(b) - reviewCount(a))
+    .slice(0, limit);
 
-  const baseUrl = process.env.FRONTEND_URL || 'https://rootproducts.tn';
+  const baseUrl = baseUrlOf();
 
-  const productsWithUrls = products.map(p => ({
+  const productsWithUrls = products.map((p) => ({
     ...p,
-    url: seoService.generateProductUrl(p._id.toString(), p.name, baseUrl),
+    url: seoService.generateProductUrl(String(p.id || p._id || ''), p.name, baseUrl),
     slug: seoService.generateSlug(p.name),
   }));
 
@@ -180,12 +201,15 @@ export const getPopularProductsForSeo = async (req: Request, res: Response): Pro
  */
 export const getSeoHealth = async (req: Request, res: Response): Promise<void> => {
   try {
-    const [totalProducts, withImages, withDescription, withReviews] = await Promise.all([
-      ProductModel.countDocuments(),
-      ProductModel.countDocuments({ images: { $exists: true, $ne: [] } }),
-      ProductModel.countDocuments({ description: { $exists: true, $ne: '' } }),
-      ProductModel.countDocuments({ reviewCount: { $gt: 0 } }),
-    ]);
+    const products = await selectRows<SeoProduct>('products', {
+      filters: { isDemo: false },
+      select: 'id,images,description,review_count',
+      limit: 1000,
+    });
+    const totalProducts = products.length;
+    const withImages = products.filter((p) => (p.images || []).length > 0).length;
+    const withDescription = products.filter((p) => Boolean(p.description && p.description.length > 0)).length;
+    const withReviews = products.filter((p) => reviewCount(p) > 0).length;
 
     const health = {
       totalProducts,
@@ -195,8 +219,8 @@ export const getSeoHealth = async (req: Request, res: Response): Promise<void> =
       imageCompleteness: totalProducts > 0 ? Math.round((withImages / totalProducts) * 100) : 0,
       descriptionCompleteness: totalProducts > 0 ? Math.round((withDescription / totalProducts) * 100) : 0,
       reviewCompleteness: totalProducts > 0 ? Math.round((withReviews / totalProducts) * 100) : 0,
-      sitemapUrl: `${process.env.FRONTEND_URL || 'https://rootproducts.tn'}/sitemap.xml`,
-      robotsUrl: `${process.env.FRONTEND_URL || 'https://rootproducts.tn'}/robots.txt`,
+      sitemapUrl: `${baseUrlOf()}/sitemap.xml`,
+      robotsUrl: `${baseUrlOf()}/robots.txt`,
       recommendations: [] as string[],
     };
 

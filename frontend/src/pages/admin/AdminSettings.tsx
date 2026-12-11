@@ -123,7 +123,8 @@ const AdminSettings: React.FC = () => {
       await updateSettings(settings).unwrap();
       toast.success('Paramètres sauvegardés avec succès !');
     } catch (error) {
-      toast.error('Erreur lors de la sauvegarde des paramètres.');
+      const detail = (error as { data?: { message?: string } })?.data?.message;
+      toast.error(detail || 'Erreur lors de la sauvegarde des paramètres.');
     }
   };
 

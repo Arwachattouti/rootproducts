@@ -1,51 +1,23 @@
 import express from 'express';
-import {
-  getInventoryAlerts,
-  getInventoryStats,
-  getLowStockProducts,
-  getOutOfStockProducts,
-  acknowledgeAlert,
-  resolveAlert,
-  setAlertThreshold,
-} from '../controllers/InventoryController';
+import { getAdminInventoryAlerts, acknowledgeInventoryAlert } from '../controllers/AdminController';
+import { getLowStockProducts } from '../controllers/ProductController';
 import { protect, admin } from '../middleware/AuthMiddleware';
 import { asyncHandler } from '../middleware/AsyncHandler';
 
+/**
+ * Inventaire (admin). Les données viennent de Supabase via AdminController :
+ * l'ancienne implémentation Mongoose n'était branchée sur aucune base en
+ * production et renvoyait systématiquement une erreur.
+ *
+ * Cette route est conservée pour les clients existants ; elle est aussi
+ * accessible via `/api/orders/admin/inventory/...`.
+ */
 const router = express.Router();
 
-/**
- * Inventory Management Routes (Admin Only)
- */
+router.use(protect, admin);
 
-// GET /api/v1/inventory/alerts - List all unacknowledged alerts
-router.get('/alerts', protect, admin, asyncHandler(getInventoryAlerts));
-
-// GET /api/v1/inventory/stats - Inventory statistics
-router.get('/stats', protect, admin, asyncHandler(getInventoryStats));
-
-// GET /api/v1/inventory/low-stock - Low stock products
-router.get('/low-stock', protect, admin, asyncHandler(getLowStockProducts));
-
-// GET /api/v1/inventory/out-of-stock - Out of stock products
-router.get('/out-of-stock', protect, admin, asyncHandler(getOutOfStockProducts));
-
-// PATCH /api/v1/inventory/alerts/:id/acknowledge - Acknowledge an alert
-router.patch(
-  '/alerts/:id/acknowledge',
-  protect,
-  admin,
-  asyncHandler(acknowledgeAlert)
-);
-
-// PATCH /api/v1/inventory/alerts/:id/resolve - Resolve an alert
-router.patch('/alerts/:id/resolve', protect, admin, asyncHandler(resolveAlert));
-
-// PUT /api/v1/inventory/products/:id/threshold - Set alert threshold
-router.put(
-  '/products/:id/threshold',
-  protect,
-  admin,
-  asyncHandler(setAlertThreshold)
-);
+router.get('/alerts', asyncHandler(getAdminInventoryAlerts));
+router.patch('/alerts/:id/acknowledge', asyncHandler(acknowledgeInventoryAlert));
+router.get('/low-stock', asyncHandler(getLowStockProducts));
 
 export default router;

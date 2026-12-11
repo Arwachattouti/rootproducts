@@ -16,8 +16,8 @@ import analyticsRoutes from './routes/AnalyticsRoutes';
 import settingsRoutes from './routes/SettingsRoutes';
 import couponRoutes from './routes/CouponRoutes';
 import messageRoutes from './routes/MessageRoutes';
-import inventoryRoutes from './routes/InventoryRoutes';
 import returnRoutes from './routes/ReturnRoutes';
+import inventoryRoutes from './routes/InventoryRoutes';
 import seoRoutes from './routes/SeoRoutes';
 import paymentRoutes from './routes/paymentRoutes';
 import newsletterRoutes from './routes/NewsletterRoutes';
@@ -152,6 +152,8 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/api/messages', messageRoutes);
+// Inventaire : mêmes calculs Supabase que l'écran back-office. L'ancien
+// contrôleur Mongoose (jamais connecté) a été retiré.
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/returns', returnRoutes);
 app.use('/api/seo', seoRoutes);

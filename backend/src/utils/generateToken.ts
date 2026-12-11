@@ -2,7 +2,6 @@
 
 import jwt from 'jsonwebtoken';
 import { Response } from 'express';
-import { IUser } from '../models/UserModel'; 
 
 /**
  * Génère un JWT et le place dans un cookie HTTP-only.

@@ -224,7 +224,8 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
       await upsertMarketing(payload).unwrap();
       toast.success('Données Meta Ads mises à jour !');
     } catch (error) {
-      toast.error('Données non enregistrées : vérifiez les valeurs saisies.');
+      const detail = (error as { data?: { message?: string } })?.data?.message;
+      toast.error(detail || 'Données non enregistrées : vérifiez les valeurs saisies.');
     }
   };
 

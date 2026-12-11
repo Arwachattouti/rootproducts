@@ -7,9 +7,11 @@
     "start": "node dist/server.js",
     "build": "tsc",
     "dev": "nodemon --exec ts-node src/server.ts",
-    "seed": "ts-node src/seeder.ts",
+    "seed": "node scripts/seed-supabase.js",
     "test": "jest --detectOpenHandles",
-    "test:legacy": "jest --testMatch=\"**/__tests__/**/*.ts\" --detectOpenHandles"
+    "test:legacy": "jest --testMatch=\"**/__tests__/**/*.ts\" --detectOpenHandles",
+    "seed:schema": "node scripts/seed-supabase.js --schema",
+    "seed:dry": "node scripts/seed-supabase.js --dry-run"
   },
   "keywords": [],
   "author": "",
@@ -32,8 +34,6 @@
     "nodemailer": "^8.0.7",
     "pdfkit": "^0.18.0",
     "pg": "^8.23.1",
-    "react-redux": "^9.2.0",
-    "stream-to-array": "^2.3.0",
     "winston": "^3.19.0",
     "zod": "^4.3.6"
   },

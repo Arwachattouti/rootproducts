@@ -60,7 +60,7 @@ const userSlice = createSlice({
                     localStorage.setItem('userInfo', JSON.stringify(action.payload));
                 })
                 // État rejeté (Rejected - Échec)
-                .addMatcher(endpoint.matchRejected, (state, _action) => {
+                .addMatcher(endpoint.matchRejected, (state) => {
                     state.isLoading = false;
                     // Tente d'extraire le message d'erreur du backend
                     // Si le payload est une erreur sérialisée par RTK, elle est sous 'data.message'

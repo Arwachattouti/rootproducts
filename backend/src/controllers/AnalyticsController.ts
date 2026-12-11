@@ -1,234 +1,183 @@
 import { Request, Response } from 'express';
-import VisitModel from '../models/VisitModel';
-import OrderModel from '../models/OrderModel';
-import UserModel from '../models/UserModel';
-import ProductModel, { IProduct } from '../models/ProductModel';
-import mongoose from 'mongoose';
+import { selectRows } from '../db/supabaseRest';
+import { logger } from '../utils/logger';
 
 /**
- * @desc    Get analytics summary (visits, sessions, orders, conversion rate)
- * @route   GET /api/analytics/summary
- * @access  Private (Admin)
+ * Analyse d'audience et de ventes.
+ *
+ * Réécrit sur Supabase (PostgREST) : la version précédente utilisait les
+ * agrégations Mongoose (`$group`, `$dateToString`) alors que Mongoose n'est
+ * jamais connecté en production. Les trois routes renvoyaient donc 500.
+ *
+ * Côté back-office, l'écran Analyse utilise `/api/orders/admin/analytics` ;
+ * ces routes-ci servent le suivi de trafic et restent l'API publique du
+ * module.
+ */
+
+const asNumber = (value: unknown): number => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const startOfDay = (offsetDays = 0): Date => {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() - offsetDays);
+  return date;
+};
+
+const dayKey = (value: unknown): string => {
+  const date = value ? new Date(String(value)) : new Date();
+  return Number.isNaN(date.getTime()) ? new Date().toISOString().slice(0, 10) : date.toISOString().slice(0, 10);
+};
+
+const visitTimestamp = (visit: Record<string, any>): number =>
+  new Date(String(visit.visitedAt ?? visit.visited_at ?? visit.createdAt ?? 0)).getTime();
+
+const visitorKey = (visit: Record<string, any>): string => String(visit.visitorId ?? visit.visitor_id ?? visit.id ?? '');
+
+const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+const requestedDays = (req: Request, fallback = 30): number => {
+  const raw = parseInt(String(req.query.days ?? fallback), 10);
+  if (!Number.isFinite(raw)) return fallback;
+  return Math.min(Math.max(raw, 1), 365);
+};
+
+const loadVisits = async (): Promise<Record<string, any>[]> =>
+  selectRows('visits', { order: 'visited_at.desc', limit: 5000 }).catch((error) => {
+    logger.warn('Visits unavailable', { error: String(error) });
+    return [];
+  });
+
+/**
+ * GET /api/analytics/summary?days=30
+ * Trafic, commandes, revenu encaissé et produits les plus vendus.
  */
 export const getAnalyticsSummary = async (req: Request, res: Response) => {
-    try {
-        // Obtenir la période si spécifiée (par défaut: 30 jours)
-        const days = parseInt(req.query.days as string) || 30;
-        const startDate = new Date();
-        startDate.setDate(startDate.getDate() - days);
+  const days = requestedDays(req);
+  const since = startOfDay(days).getTime();
 
-        // Visites totales et pages vues
-        const periodFilter = { timestamp: { $gte: startDate } };
-        
-        const totalPageViews = await VisitModel.countDocuments(periodFilter);
-        const uniqueVisitorsArray = await VisitModel.distinct('visitorId', periodFilter);
-        const uniqueVisitors = uniqueVisitorsArray.length;
+  const [visits, orders, users] = await Promise.all([
+    loadVisits(),
+    selectRows('orders', { order: 'created_at.desc', limit: 2000 }),
+    selectRows('app_users', { select: 'id,role,created_at', limit: 2000 }),
+  ]);
 
-        // Total Commandes
-        const totalOrders = await OrderModel.countDocuments({ createdAt: { $gte: startDate } });
-        
-        // Utilisateurs enregistrés pendant la période
-        const newUsers = await UserModel.countDocuments({ role: 'customer', createdAt: { $gte: startDate } });
+  const periodVisits = visits.filter((visit) => visitTimestamp(visit) >= since);
+  const uniqueVisitors = new Set(periodVisits.map(visitorKey)).size;
 
-        // Taux de conversion : (Commandes / Visiteurs uniques) * 100
-        const conversionRate = uniqueVisitors > 0 ? ((totalOrders / uniqueVisitors) * 100).toFixed(2) : '0.00';
+  const periodOrders = orders.filter((order) => new Date(String(order.createdAt ?? order.created_at ?? 0)).getTime() >= since);
+  const validOrders = periodOrders.filter((order) => order.status !== 'cancelled');
+  const paidOrders = validOrders.filter((order) => order.isPaid === true);
+  const totalRevenue = paidOrders.reduce((sum, order) => sum + asNumber(order.total), 0);
 
-        // Revenu total généré (Paid only)
-        const revenueAggregate = await OrderModel.aggregate([
-            { $match: { createdAt: { $gte: startDate }, isPaid: true } },
-            { $group: { _id: null, totalRevenue: { $sum: '$total' } } }
-        ]);
-        const totalRevenue = revenueAggregate.length > 0 ? revenueAggregate[0].totalRevenue : 0;
+  const newUsers = users.filter((user) => new Date(String(user.createdAt ?? user.created_at ?? 0)).getTime() >= since).length;
 
-        // Group visites et revenus par jour pour graphique combiné
-        const statsByDay = await VisitModel.aggregate([
-            { $match: periodFilter },
-            { 
-               $group: { 
-                   _id: { $dateToString: { format: "%Y-%m-%d", date: "$timestamp" } },
-                   views: { $sum: 1 },
-                   uniqueVisitors: { $addToSet: "$visitorId" }
-               } 
-            },
-            { $sort: { _id: 1 } }
-        ]);
+  const viewsByDay = new Map<string, { views: number; visitors: Set<string> }>();
+  for (const visit of periodVisits) {
+    const key = dayKey(visit.visitedAt ?? visit.visited_at);
+    const entry = viewsByDay.get(key) || { views: 0, visitors: new Set<string>() };
+    entry.views += 1;
+    entry.visitors.add(visitorKey(visit));
+    viewsByDay.set(key, entry);
+  }
 
-        const revenueByDay = await OrderModel.aggregate([
-            { $match: { createdAt: { $gte: startDate }, isPaid: true } },
-            { 
-                $group: { 
-                    _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
-                    revenue: { $sum: "$total" },
-                    orders: { $sum: 1 }
-                } 
-            },
-            { $sort: { _id: 1 } }
-        ]);
+  const revenueByDay = new Map<string, { revenue: number; orders: number }>();
+  for (const order of paidOrders) {
+    const key = dayKey(order.createdAt);
+    const entry = revenueByDay.get(key) || { revenue: 0, orders: 0 };
+    entry.revenue += asNumber(order.total);
+    entry.orders += 1;
+    revenueByDay.set(key, entry);
+  }
 
-        // Fusionner les données par jour
-        const combinedGraph = statsByDay.map(day => {
-            const revDay = revenueByDay.find(r => r._id === day._id);
-            return {
-                date: day._id,
-                views: day.views,
-                visitors: day.uniqueVisitors.length,
-                revenue: revDay ? revDay.revenue : 0,
-                orders: revDay ? revDay.orders : 0
-            };
-        });
+  const graph = [...new Set([...viewsByDay.keys(), ...revenueByDay.keys()])]
+    .sort()
+    .map((date) => ({
+      date,
+      views: viewsByDay.get(date)?.views ?? 0,
+      visitors: viewsByDay.get(date)?.visitors.size ?? 0,
+      revenue: round2(revenueByDay.get(date)?.revenue ?? 0),
+      orders: revenueByDay.get(date)?.orders ?? 0,
+    }));
 
-        // Top Produits les plus vendus
-        const topProducts = await OrderModel.aggregate([
-            { $match: { createdAt: { $gte: startDate } } },
-            { $unwind: "$items" },
-            { 
-                $group: { 
-                    _id: "$items.product", 
-                    name: { $first: "$items.name" },
-                    image: { $first: "$items.image" },
-                    totalQty: { $sum: "$items.quantity" },
-                    totalRevenue: { $sum: { $multiply: ["$items.price", "$items.quantity"] } }
-                } 
-            },
-            { $sort: { totalQty: -1 } },
-            { $limit: 5 }
-        ]);
-
-        // Alertes de Stock (Produits avec stock global < 10 ou variations < 5)
-        const products = await ProductModel.find({}, 'name variations countInStock images');
-        const inventoryAlerts = (products as unknown as IProduct[]).filter((p: IProduct) => {
-            const lowGlobal = p.countInStock !== undefined && p.countInStock < 10 && (!p.variations || p.variations.length === 0);
-            const lowVariation = p.variations?.some((v: any) => v.countInStock < 5);
-            return lowGlobal || lowVariation;
-        }).map((p: IProduct) => ({
-            id: p._id,
-            name: p.name,
-            image: p.images?.[0] || '',
-            stock: p.countInStock || 0,
-            variations: p.variations?.map((v: any) => ({ weight: v.weight, stock: v.countInStock }))
-        })).slice(0, 5);
-
-        res.status(200).json({
-            summary: {
-                totalPageViews,
-                uniqueVisitors,
-                totalOrders,
-                newUsers,
-                conversionRate: parseFloat(conversionRate),
-                totalRevenue,
-                avgOrderValue: totalOrders > 0 ? (totalRevenue / totalOrders) : 0
-            },
-            visitsGraph: combinedGraph,
-            topProducts,
-            inventoryAlerts
-        });
-    } catch (error) {
-        console.error("Erreur Analytics Summary:", error);
-        res.status(500).json({ message: 'Erreur lors du calcul des statistiques.' });
+  const productTotals = new Map<string, { id: string; name: string; image: string; quantity: number; revenue: number }>();
+  for (const order of validOrders) {
+    for (const item of Array.isArray(order.items) ? order.items : []) {
+      const key = String(item.product || item.name || 'inconnu');
+      const entry = productTotals.get(key) || {
+        id: String(item.product ?? key),
+        name: String(item.name ?? 'Produit'),
+        image: String(item.image ?? ''),
+        quantity: 0,
+        revenue: 0,
+      };
+      entry.quantity += asNumber(item.quantity);
+      entry.revenue += asNumber(item.price) * asNumber(item.quantity);
+      productTotals.set(key, entry);
     }
+  }
+  const topProducts = [...productTotals.values()]
+    .sort((a, b) => b.quantity - a.quantity)
+    .slice(0, 5)
+    .map((entry) => ({ ...entry, revenue: round2(entry.revenue) }));
+
+  res.status(200).json({
+    period: { days, since: new Date(since).toISOString() },
+    totalVisits: periodVisits.length,
+    uniqueVisitors,
+    totalOrders: validOrders.length,
+    paidOrders: paidOrders.length,
+    totalRevenue: round2(totalRevenue),
+    averageOrderValue: validOrders.length ? round2(validOrders.reduce((sum, o) => sum + asNumber(o.total), 0) / validOrders.length) : 0,
+    conversionRate: uniqueVisitors > 0 ? round2((validOrders.length / uniqueVisitors) * 100) : 0,
+    newUsers,
+    graph,
+    topProducts,
+  });
 };
 
 /**
- * @desc    Get real-time visitors (active in last 15 min)
- * @route   GET /api/analytics/realtime
- * @access  Private (Admin)
+ * GET /api/analytics/realtime
+ * Visiteurs uniques sur les 5 dernières minutes.
  */
-export const getRealTimeVisitors = async (req: Request, res: Response) => {
-    try {
-        const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
-        
-        const activeVisitors = await VisitModel.aggregate([
-            { $match: { timestamp: { $gte: fifteenMinutesAgo } } },
-            { $sort: { timestamp: 1 } }, // Trier chronologiquement pour parcours exact
-            { $group: {
-                _id: "$visitorId",
-                userId: { $last: "$user" },
-                paths: { $push: { path: "$path", timestamp: "$timestamp" } },
-                lastSeen: { $last: "$timestamp" }
-            }},
-            // Lookup the user Profile if it exists
-            {
-                $lookup: {
-                    from: 'users',
-                    localField: 'userId',
-                    foreignField: '_id',
-                    as: 'userProfile'
-                }
-            },
-            {
-                $unwind: {
-                    path: "$userProfile",
-                    preserveNullAndEmptyArrays: true
-                }
-            },
-            {
-                $project: {
-                    visitorId: "$_id",
-                    lastSeen: 1,
-                    paths: 1,
-                    user: {
-                       $cond: {
-                          if: { $ifNull: ["$userProfile", false] },
-                          then: { 
-                             firstName: "$userProfile.firstName",
-                             lastName: "$userProfile.lastName", 
-                             email: "$userProfile.email" 
-                          },
-                          else: null
-                       }
-                    },
-                    _id: 0
-                }
-            },
-            { $sort: { lastSeen: -1 } }
-        ]);
+export const getRealTimeVisitors = async (_req: Request, res: Response) => {
+  const visits = await loadVisits();
+  const threshold = Date.now() - 5 * 60 * 1000;
+  const recent = visits.filter((visit) => visitTimestamp(visit) >= threshold);
 
-        // Compter les pages actives actuelles (dernière page vue de chaque visiteur actif)
-        const currentPagesCount: { [key: string]: number } = {};
-        activeVisitors.forEach(visitor => {
-            if (visitor.paths.length > 0) {
-                const lastPath = visitor.paths[visitor.paths.length - 1].path;
-                currentPagesCount[lastPath] = (currentPagesCount[lastPath] || 0) + 1;
-            }
-        });
-
-        const activePages = Object.entries(currentPagesCount)
-            .map(([path, count]) => ({ path, count }))
-            .sort((a, b) => b.count - a.count);
-
-        res.status(200).json({
-            activeCount: activeVisitors.length,
-            activePages: activePages,
-            activeProfiles: activeVisitors
-        });
-    } catch (error) {
-        console.error("Erreur Realtime Visitors:", error);
-        res.status(500).json({ message: 'Erreur temps réel.' });
-    }
+  res.status(200).json({
+    activeVisitors: new Set(recent.map(visitorKey)).size,
+    views: recent.length,
+    windowMinutes: 5,
+    pages: summarizePages(recent),
+  });
 };
 
 /**
- * @desc    Get top visited pages
- * @route   GET /api/analytics/pages
- * @access  Private (Admin)
+ * GET /api/analytics/pages?days=30&limit=10
+ * Pages les plus consultées.
  */
 export const getTopPages = async (req: Request, res: Response) => {
-    try {
-        const days = parseInt(req.query.days as string) || 30;
-        const startDate = new Date();
-        startDate.setDate(startDate.getDate() - days);
+  const days = requestedDays(req, 30);
+  const limit = Math.min(Math.max(parseInt(String(req.query.limit ?? 10), 10) || 10, 1), 100);
+  const since = startOfDay(days).getTime();
 
-        const topPages = await VisitModel.aggregate([
-            { $match: { timestamp: { $gte: startDate } } },
-            { $group: { _id: "$path", views: { $sum: 1 } } },
-            { $sort: { views: -1 } },
-            { $limit: 15 },
-            { $project: { path: "$_id", views: 1, _id: 0 } }
-        ]);
+  const visits = (await loadVisits()).filter((visit) => visitTimestamp(visit) >= since);
+  res.status(200).json({ period: { days }, pages: summarizePages(visits).slice(0, limit) });
+};
 
-        res.status(200).json(topPages);
-    } catch (error) {
-        console.error("Erreur Top Pages:", error);
-        res.status(500).json({ message: 'Erreur pages vues.' });
-    }
+const summarizePages = (visits: Record<string, any>[]): { path: string; views: number; visitors: number }[] => {
+  const pages = new Map<string, { path: string; views: number; visitors: Set<string> }>();
+  for (const visit of visits) {
+    const path = String(visit.path ?? '/');
+    const entry = pages.get(path) || { path, views: 0, visitors: new Set<string>() };
+    entry.views += 1;
+    entry.visitors.add(visitorKey(visit));
+    pages.set(path, entry);
+  }
+  return [...pages.values()]
+    .map((entry) => ({ path: entry.path, views: entry.views, visitors: entry.visitors.size }))
+    .sort((a, b) => b.views - a.views);
 };

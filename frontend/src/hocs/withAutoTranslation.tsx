@@ -149,7 +149,7 @@ const withAutoTranslation = <P extends object>(WrappedComponent: ComponentType<P
             // Anti-spam pour l'API gratuite
             await new Promise(r => setTimeout(r, 150));
           } catch (error) {
-            console.warn('Translation failed for:', originalText.substring(0, 30));
+            console.warn('Translation failed for:', originalText.substring(0, 30), error);
           }
         }
       } catch (error) {
