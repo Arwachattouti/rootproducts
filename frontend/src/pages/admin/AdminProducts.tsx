@@ -31,6 +31,7 @@ import {
 } from '../../state/apiService';
 import { writeHeaders } from '../../utils/csrf';
 import type { Product } from '../../types';
+import { messageFromApiError } from '../../utils/apiError';
 
 /**
  * Gestion du catalogue réel.
@@ -169,7 +170,7 @@ const AdminProducts: React.FC = () => {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setSaving(true);
-    const payload: Record<string, any> = {
+    const payload: Record<string, unknown> = {
       name: form.name.trim(),
       price: Number(form.price),
       description: form.description.trim(),
@@ -192,7 +193,10 @@ const AdminProducts: React.FC = () => {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
         const details = Array.isArray(body?.errors)
-          ? body.errors.map((item: any) => item?.message || item).join(' · ')
+          ? (body.errors as Array<{ message?: string } | string>)
+              .map((item) => (typeof item === 'string' ? item : item?.message || ''))
+              .filter(Boolean)
+              .join(' · ')
           : '';
         throw new Error(details || body?.message || 'Enregistrement impossible.');
       }
@@ -214,8 +218,8 @@ const AdminProducts: React.FC = () => {
       setFeedback({ type: 'ok', text: `${isNew ? 'Produit créé.' : 'Produit enregistré.'}${producerNote}` });
       closePanel();
       refetch();
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.message || 'Enregistrement impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: messageFromApiError(error, 'Enregistrement impossible.') });
     } finally {
       setSaving(false);
     }
@@ -234,8 +238,8 @@ const AdminProducts: React.FC = () => {
       setFeedback({ type: 'ok', text: 'Produit supprimé.' });
       setToDelete(null);
       refetch();
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.message || 'Suppression impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: messageFromApiError(error, 'Suppression impossible.') });
       setToDelete(null);
     } finally {
       setDeleting(false);

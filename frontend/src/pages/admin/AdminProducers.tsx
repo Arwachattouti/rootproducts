@@ -32,6 +32,7 @@ import {
   useUpdateProducerMutation,
 } from '../../state/apiService';
 import type { Producer, ProducerPayload } from '../../types';
+import { messageFromApiError } from '../../utils/apiError';
 
 const EMPTY: ProducerPayload = {
   name: '',
@@ -149,8 +150,8 @@ const AdminProducers: React.FC = () => {
         setFeedback({ type: 'ok', text: 'Producteur enregistré.' });
       }
       closePanel();
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Enregistrement impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: messageFromApiError(error, 'Enregistrement impossible.') });
     }
   };
 
@@ -164,8 +165,8 @@ const AdminProducers: React.FC = () => {
         type: 'ok',
         text: producer.status === 'published' ? 'Producteur retiré du site.' : 'Producteur publié.',
       });
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Changement de statut impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: messageFromApiError(error, 'Changement de statut impossible.') });
     }
   };
 
@@ -176,8 +177,8 @@ const AdminProducers: React.FC = () => {
       await deleteProducer(toDelete.id).unwrap();
       setFeedback({ type: 'ok', text: 'Producteur supprimé.' });
       setToDelete(null);
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Suppression impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: messageFromApiError(error, 'Suppression impossible.') });
       setToDelete(null);
     } finally {
       setDeleting(false);

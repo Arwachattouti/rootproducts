@@ -5,6 +5,7 @@ import { useRegisterMutation } from '../../state/apiService';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../../state/slices/userSlice';
 import { RegisterData } from '../../types';
+import { messageFromApiError } from '../../utils/apiError';
 
 const Register: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -58,8 +59,11 @@ const Register: React.FC = () => {
 
     try {
       await register(formData as RegisterData).unwrap();
-    } catch (err: any) {
-      console.error("Erreur d'inscription:", err);
+    } catch (err) {
+      // L'erreur est aussi exposée par `useRegisterMutation` : le message est
+      // rendu par `getErrorMessage(error)` plus bas. On journalise seulement
+      // le détail technique pour le diagnostic.
+      console.error('Échec de l’inscription :', messageFromApiError(err));
     }
   };
 
@@ -84,10 +88,8 @@ const Register: React.FC = () => {
 
   const passwordStrength = getPasswordStrength(formData.password);
 
-  const getErrorMessage = (err: any): string => {
-    if (err && 'data' in err) return (err.data as any)?.message || "Erreur serveur";
-    return "Une erreur est survenue lors de l'inscription.";
-  };
+  const getErrorMessage = (err: unknown): string =>
+    messageFromApiError(err, 'Une erreur est survenue lors de l’inscription.');
 
   return (
     <div className="min-h-screen bg-[#FDFCFB] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans">

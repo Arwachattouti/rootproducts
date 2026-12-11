@@ -1,7 +1,7 @@
 // frontend/src/state/apiService.ts
 
 import { createApi, fetchBaseQuery, type FetchArgs } from '@reduxjs/toolkit/query/react';
-import { Product, User, LoginCredentials, RegisterData, Order, BlogPost, AdminStats, Settings, Coupon, Message, Producer, ProducerPayload, Workshop, WorkshopPayload, WorkshopBooking, BookingPayload } from '../types';
+import { Product, User, LoginCredentials, RegisterData, Order, Cart, BlogPost, AdminStats, Settings, Coupon, Message, Producer, ProducerPayload, Workshop, WorkshopPayload, WorkshopBooking, BookingPayload } from '../types';
 
 const rawBaseQuery = fetchBaseQuery({
     baseUrl: '/api/',
@@ -202,12 +202,12 @@ export const apiService = createApi({
         }),
 
         // --- PANIER (CART) ---
-        getCart: builder.query<any, void>({
+        getCart: builder.query<Cart, void>({
             query: () => 'cart',
             providesTags: ['Cart'],
         }),
 
-        updateCart: builder.mutation<any, { productId: string; variationId?: string; quantity: number }>({
+        updateCart: builder.mutation<Cart, { productId: string; variationId?: string; quantity: number }>({
             query: (cartItem) => ({
                 url: 'cart',
                 method: 'POST',
@@ -216,7 +216,7 @@ export const apiService = createApi({
             invalidatesTags: ['Cart'],
         }),
 
-        removeFromCart: builder.mutation<any, string>({
+        removeFromCart: builder.mutation<Cart, string>({
             query: (productId) => ({
                 url: `cart/${productId}`,
                 method: 'DELETE',

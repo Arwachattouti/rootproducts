@@ -17,6 +17,7 @@ import { useSelector } from 'react-redux';
 import { selectUser } from '../../state/slices/userSlice';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { messageFromApiError } from '../../utils/apiError';
 
 const ProductDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -59,8 +60,8 @@ const ProductDetail: React.FC = () => {
       setRating(5);
       setComment('');
       refetch(); // Rafraîchir les données du produit pour voir le nouvel avis
-    } catch (err: any) {
-      toast.error(err?.data?.message || 'Erreur lors de la publication de l\'avis');
+    } catch (err) {
+      toast.error(messageFromApiError(err, 'Erreur lors de la publication de l’avis'));
     }
   };
 

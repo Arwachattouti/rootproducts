@@ -9,6 +9,7 @@ import ProductCard from '../../components/ProductCard';
 import { useGetProductsQuery } from '../../state/apiService';
 import { Helmet } from 'react-helmet-async';
 import { getSiteUrl } from '../../config/company';
+import { messageFromApiError } from '../../utils/apiError';
 
 const Products: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -216,7 +217,7 @@ const Products: React.FC = () => {
   // ── État d'erreur ──
   if (error) {
     const errorMessage =
-      (error as any)?.data?.message || 'Erreur lors du chargement.';
+      messageFromApiError(error, 'Erreur lors du chargement.');
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4">
         <AlertCircle className="h-8 w-8 text-red-500 mb-3" />

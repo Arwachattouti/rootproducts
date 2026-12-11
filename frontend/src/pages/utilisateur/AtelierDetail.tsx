@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
+import { messageFromApiError } from '../../utils/apiError';
 import { useBookWorkshopMutation, useGetWorkshopBySlugQuery } from '../../state/apiService';
 import {
   formatWorkshopDate,
@@ -38,7 +39,7 @@ const AtelierDetail: React.FC = () => {
     skip: !slug,
   });
   // 404 = atelier inexistant ou retiré ; toute autre erreur = service indisponible.
-  const missing = isError && (error as any)?.status === 404;
+  const missing = isError && (error as { status?: number } | undefined)?.status === 404;
   const [bookWorkshop, { isLoading: isBooking }] = useBookWorkshopMutation();
   const [form, setForm] = useState({ name: '', email: '', phone: '', seats: 1, message: '', consent: false });
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -72,15 +73,12 @@ const AtelierDetail: React.FC = () => {
       });
       setForm({ name: '', email: '', phone: '', seats: 1, message: '', consent: false });
       refetch();
-    } catch (error: any) {
-      const message = error?.data?.message || error?.message;
+    } catch (error) {
+      const message = messageFromApiError(error, 'Réessayez dans un instant, ou écrivez-nous à l’adresse de contact.');
       setFeedback({
         type: 'error',
         title: 'La réservation n’a pas pu être enregistrée.',
-        detail:
-          typeof message === 'string' && message.length > 0
-            ? message
-            : 'Réessayez dans un instant, ou écrivez-nous à l’adresse de contact.',
+        detail: message,
       });
       refetch();
     }

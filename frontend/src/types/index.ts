@@ -58,8 +58,19 @@ export interface Product {
 }
 
 export interface CartItem {
+  /** Le produit peut manquer si l'article a été supprimé du catalogue. */
   product: Product;
   quantity: number;
+  /** Variante choisie (poids, format) quand le produit en propose. */
+  variationId?: string | null;
+}
+
+/** Réponse de `GET /api/cart` : le panier d'un utilisateur authentifié. */
+export interface Cart {
+  _id?: string;
+  id?: string;
+  user?: string;
+  items: CartItem[];
 }
 
 export interface Customer {

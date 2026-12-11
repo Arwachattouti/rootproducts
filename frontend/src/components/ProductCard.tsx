@@ -43,7 +43,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                 await updateCart({ productId: product._id, quantity: 1 }).unwrap();
             } catch (err) {
                 console.error("Erreur ajout panier:", err);
-                if ((err as any).status === 401) {
+                if ((err as { status?: number }).status === 401) {
                     navigate('/login');
                 }
             }

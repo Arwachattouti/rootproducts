@@ -36,6 +36,11 @@ export const NO_NETWORK: FriendlyError = {
   retryable: true,
 };
 
+const errorFromHttpStatus = (status: number): FriendlyError => {
+  const known = HTTP_MESSAGES[status];
+  return known ? { ...known, retryable: status >= 500 || status === 429 } : { message: 'La demande n’a pas abouti.', retryable: true };
+};
+
 /** Réponse HTTP non-OK → message clair (le corps JSON est lu s'il contient un message). */
 export const errorFromResponse = async (response: Response, fallback?: string): Promise<FriendlyError> => {
   let serverMessage = '';
@@ -63,6 +68,23 @@ export const errorFromResponse = async (response: Response, fallback?: string): 
     hint: `Code HTTP ${response.status}`,
     retryable,
   };
+};
+
+/**
+ * Erreur RTK Query (`{ status, data: { message } }`) → message affichable.
+ * Utilisé par les écrans qui n'ont pas besoin du détail `hint`/`retryable`
+ * mais qui ne doivent jamais afficher « undefined » au client.
+ */
+export const messageFromApiError = (error: unknown, fallback = 'Une erreur est survenue.'): string => {
+  const data = (error as { data?: unknown })?.data;
+  if (typeof data === 'string' && data.trim()) return data.trim();
+  if (data && typeof data === 'object') {
+    const message = (data as { message?: unknown; error?: unknown }).message ?? (data as { error?: unknown }).error;
+    if (typeof message === 'string' && message.trim()) return message.trim();
+  }
+  const status = (error as { status?: unknown })?.status;
+  if (typeof status === 'number') return errorFromHttpStatus(status).message;
+  return errorFromException(error, fallback).message;
 };
 
 /** Exception (réseau, parsing, abort) → message clair. */

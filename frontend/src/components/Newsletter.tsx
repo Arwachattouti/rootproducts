@@ -23,8 +23,8 @@ const Newsletter: React.FC = () => {
       if (!res.ok) throw new Error(data?.message || 'Inscription impossible');
       setMessage(data?.message || 'Inscription enregistrée. Merci !');
       setStatus('success');
-    } catch (err: any) {
-      setMessage(err?.message || 'Impossible de vous inscrire pour le moment.');
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Impossible de vous inscrire pour le moment.');
       setStatus('error');
     }
   };

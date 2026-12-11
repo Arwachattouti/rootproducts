@@ -33,7 +33,7 @@ const Cart: React.FC = () => {
   const totalAmount = useMemo(() => {
     // C-03 : prix de la variante choisie quand applicable
     return (
-      cart?.items.reduce((acc: number, item: any) => {
+      cart?.items.reduce((acc: number, item) => {
         return acc + getLineUnitPrice(item) * (item.quantity || 0);
       }, 0) || 0
     );
@@ -125,7 +125,7 @@ const Cart: React.FC = () => {
 
        {/* LISTE PRODUITS */}
         <div className="lg:col-span-2 space-y-4 sm:space-y-6 md:space-y-8">
-          {cart.items.map((item: any) => {
+          {cart.items.map((item) => {
             if (!item.product) return null;
 
             const { _id, name, images, weight } = item.product;

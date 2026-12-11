@@ -37,6 +37,7 @@ import {
 } from '../../state/apiService';
 import type { Workshop, WorkshopBooking, WorkshopPayload } from '../../types';
 import { formatWorkshopDate, seatsLeft } from '../../features/ateliers/workshopFormat';
+import { messageFromApiError } from '../../utils/apiError';
 
 const EMPTY: WorkshopPayload = {
   title: '',
@@ -194,8 +195,8 @@ const AdminWorkshops: React.FC = () => {
         setFeedback({ type: 'ok', text: 'Atelier enregistré.' });
       }
       closePanel();
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Enregistrement impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: messageFromApiError(error, 'Enregistrement impossible.') });
     }
   };
 
@@ -206,8 +207,8 @@ const AdminWorkshops: React.FC = () => {
       await deleteWorkshop(toDelete.id).unwrap();
       setFeedback({ type: 'ok', text: 'Atelier supprimé.' });
       setToDelete(null);
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Suppression impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: messageFromApiError(error, 'Suppression impossible.') });
       setToDelete(null);
     } finally {
       setDeleting(false);
@@ -223,8 +224,8 @@ const AdminWorkshops: React.FC = () => {
           status === 'confirmed' ? 'confirmée' : status === 'cancelled' ? 'annulée' : 'remise en attente'
         }.`,
       });
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Mise à jour impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: messageFromApiError(error, 'Mise à jour impossible.') });
     }
   };
 
@@ -238,8 +239,8 @@ const AdminWorkshops: React.FC = () => {
         type: 'ok',
         text: workshop.status === 'published' ? 'Atelier retiré du site.' : 'Atelier publié.',
       });
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Changement de statut impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: messageFromApiError(error, 'Changement de statut impossible.') });
     }
   };
 

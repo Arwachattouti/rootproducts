@@ -27,6 +27,7 @@ import {
   FALLBACK_FREE_SHIPPING_THRESHOLD,
 } from '../../utils/pricing';
 import toast from 'react-hot-toast';
+import { messageFromApiError } from '../../utils/apiError';
 
 const Checkout: React.FC = () => {
   const navigate = useNavigate();
@@ -37,12 +38,12 @@ const Checkout: React.FC = () => {
   }, []);
 
   const items = useMemo(() => {
-    return (cart?.items ?? []).filter((item: any) => item.product !== null);
+    return (cart?.items ?? []).filter((item) => Boolean(item.product));
   }, [cart]);
 
   // C-03 : prix de la variante choisie quand applicable
   const subTotal = useMemo(() => {
-    return items.reduce((acc: number, item: any) => {
+    return items.reduce((acc: number, item) => {
       return acc + getLineUnitPrice(item) * (item.quantity || 0);
     }, 0);
   }, [items]);
@@ -100,8 +101,8 @@ const Checkout: React.FC = () => {
       const result = await validateCoupon({ code: promoCode, orderValue: subTotal }).unwrap();
       setAppliedCoupon({ code: result.couponCode, discount: result.discountAmount });
       toast.success(result.message);
-    } catch (error: any) {
-      toast.error(error.data?.message || 'Code promo invalide');
+    } catch (error) {
+      toast.error(messageFromApiError(error) || 'Code promo invalide');
       setAppliedCoupon(null);
     }
   };
@@ -135,7 +136,7 @@ const Checkout: React.FC = () => {
 
     try {
       const orderPayload = {
-        items: items.map((item: any) => ({
+        items: items.map((item) => ({
           product: item.product._id,
           name: item.product.name,
           quantity: item.quantity,
@@ -164,8 +165,10 @@ const Checkout: React.FC = () => {
       toast.success('✅ Commande créée ! Paiement à la livraison.');
       navigate('/order-success', { state: { orderId: result._id || result.id } });
 
-    } catch (error: any) {
-      toast.error(`❌ Erreur : ${error?.data?.message || 'Erreur inconnue'}`);
+    } catch (error) {
+      // Message serveur quand il existe (stock insuffisant, code promo…),
+      // sinon message générique : jamais « undefined » affiché au client.
+      toast.error(messageFromApiError(error) || 'La commande n’a pas pu être enregistrée. Réessayez.');
     }
   };
 
@@ -429,13 +432,13 @@ const Checkout: React.FC = () => {
 
                 {/* Summary */}
                 <div className="bg-gray-50 rounded-2xl p-4 sm:p-6 space-y-3 max-h-48 overflow-y-auto mb-6">
-                  {items.map((item: any, idx: number) => (
+                  {items.map((item, idx: number) => (
                     <div key={idx} className="flex justify-between text-sm">
                       <span className="font-seasons text-gray-700">
                         {item.product.name} × {item.quantity}
                       </span>
                       <span className="font-bold">
-                        {(item.product.price * item.quantity).toFixed(3)} DT
+                        {(getLineUnitPrice(item) * item.quantity).toFixed(3)} DT
                       </span>
                     </div>
                   ))}
@@ -503,7 +506,7 @@ const Checkout: React.FC = () => {
               </h3>
 
               <div className="space-y-4 sm:space-y-5 md:space-y-6 max-h-[250px] sm:max-h-[300px] md:max-h-[400px] overflow-y-auto pr-1 sm:pr-2 scrollbar-thin">
-                {items.map((item: any) => {
+                {items.map((item) => {
                   const product = item.product;
                   if (!product) return null;
 
@@ -590,7 +593,7 @@ const Checkout: React.FC = () => {
               </h3>
 
               <div className="space-y-4 sm:space-y-5 md:space-y-6 max-h-[250px] sm:max-h-[300px] md:max-h-[400px] overflow-y-auto pr-1 sm:pr-2 scrollbar-thin">
-                {items.map((item: any) => {
+                {items.map((item) => {
                   const product = item.product;
                   if (!product) return null;
 

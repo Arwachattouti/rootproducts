@@ -21,7 +21,7 @@ const Header: React.FC = () => {
   const { data: cartData } = useGetCartQuery(undefined, { skip: !authState.isAuthenticated });
   const { data: products } = useGetProductsQuery(); // Récupère tous les produits
   const [triggerLogout] = useLogoutMutation();
-  const totalItems = cartData?.items?.reduce((acc: number, item: any) => acc + (item.quantity || 0), 0) || 0;
+  const totalItems = cartData?.items?.reduce((acc: number, item) => acc + (item.quantity || 0), 0) || 0;
   const handleCartClick = () => {
     navigate('/panier');
   };

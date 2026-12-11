@@ -8,6 +8,7 @@ import {
   } from '../../state/apiService';
 import { useNavigate } from 'react-router-dom';
 import type { Order } from '../../types';
+import { messageFromApiError } from '../../utils/apiError';
 
 
 const Account: React.FC = () => {
@@ -86,8 +87,8 @@ const Account: React.FC = () => {
       setIsEditing(false);
       showToast('success', 'Profil mis à jour avec succès.');
       refetch();
-    } catch (error: any) {
-      showToast('error', error?.data?.message || 'Erreur lors de la mise à jour.');
+    } catch (error) {
+      showToast('error', messageFromApiError(error, 'Erreur lors de la mise à jour.'));
     }
   };
 
@@ -100,8 +101,8 @@ const Account: React.FC = () => {
       showToast('success', 'Mot de passe mis à jour !');
       setShowPwdForm(false);
       setPwdData({ current: '', new: '', confirm: '' });
-    } catch (error: any) {
-      showToast('error', error?.data?.message || 'Erreur lors du changement.');
+    } catch (error) {
+      showToast('error', messageFromApiError(error, 'Erreur lors du changement.'));
     }
   };
 

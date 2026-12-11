@@ -4,11 +4,13 @@ import { AlertCircle } from 'lucide-react';
 import ProductCard from './ProductCard';
 import ProductCardSkeleton from './ProductCardSkeleton';
 import { Product } from '../types';  // ← Importer le VRAI type
+import { messageFromApiError } from '../utils/apiError';
 
 interface FeaturedProductsCarouselProps {
   products: Product[];          // ← Utiliser le vrai type ici
   isLoading: boolean;
-  error: any;
+  /** Erreur RTK Query : le message serveur est extrait à l'affichage. */
+  error?: unknown;
   autoScrollInterval?: number;
 }
 
@@ -57,9 +59,7 @@ const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> = ({
   }
 
   if (error) {
-    const errorMessage =
-      (error as any)?.data?.message ||
-      'Erreur lors du chargement des produits phares.';
+    const errorMessage = messageFromApiError(error, 'Erreur lors du chargement des produits phares.');
     return (
       <div className="flex justify-center items-center py-10 text-red-600">
         <AlertCircle className="h-5 w-5 sm:h-6 sm:w-6 mr-2" />

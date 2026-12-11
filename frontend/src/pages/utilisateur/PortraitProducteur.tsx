@@ -32,7 +32,7 @@ const PortraitProducteur: React.FC = () => {
     skip: !slug,
   });
   // 404 = portrait inexistant ou dépublié ; toute autre erreur = service indisponible.
-  const missing = isError && (error as any)?.status === 404;
+  const missing = isError && (error as { status?: number } | undefined)?.status === 404;
 
   const productIds = useMemo(() => producer?.productIds ?? [], [producer]);
   const { data: products = [] } = useGetProductsQuery(undefined, { skip: !producer });

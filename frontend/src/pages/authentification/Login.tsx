@@ -5,6 +5,7 @@ import { useLoginMutation } from '../../state/apiService';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../../state/slices/userSlice';
 import { LoginCredentials } from '../../types';
+import { messageFromApiError } from '../../utils/apiError';
 
 const Login: React.FC = () => {
   const [formData, setFormData] = useState<LoginCredentials>({
@@ -41,12 +42,9 @@ const Login: React.FC = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const getErrorMessage = (err: any): string => {
-    if (err && 'data' in err) {
-      return (err.data as any)?.message || 'Une erreur est survenue côté serveur.';
-    }
-    return 'Email ou mot de passe incorrect.';
-  };
+  /** Erreur RTK Query → message serveur, sinon message générique sûr. */
+  const getErrorMessage = (err: unknown): string =>
+    messageFromApiError(err, 'Email ou mot de passe incorrect.');
 
   return (
     <div className="min-h-screen bg-[#FDFCFB] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans">
