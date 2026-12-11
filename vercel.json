@@ -121,6 +121,26 @@
       "destination": "frontend/index.html"
     },
     {
+      "source": "/faq",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/livraison-retours",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/mentions-legales",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/conditions-generales-de-vente",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "frontend/index.html"
+    },
+    {
       "source": "/plan-du-site",
       "destination": "frontend/index.html"
     },
