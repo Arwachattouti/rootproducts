@@ -381,6 +381,9 @@ Request-rate: 30/60
     return String(name || '')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
+      // Apostrophes typographiques et droites : « d'olive » -> « d-olive » et
+      // non « dolive », qui donne un mot-clé illisible aux moteurs.
+      .replace(/['’`]/g, '-')
       .toLowerCase()
       .trim()
       .replace(/[^a-z0-9\s-]/g, '')
