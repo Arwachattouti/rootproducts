@@ -51,7 +51,7 @@ const productSlice = createSlice({
 
 export const { setLocalProducts, setFilterCategory, resetFilters } = productSlice.actions;
 
-// Sélecteur pour récupérer l'état des produits
-export const selectProductsState = (state: any) => state.products;
+// Sélecteur typé : `RootState` est importé en type seul (aucun cycle runtime).
+export const selectProductsState = (state: import('../store').RootState) => state.products;
 
 export default productSlice.reducer;

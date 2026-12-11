@@ -109,7 +109,7 @@ const Products: React.FC = () => {
     const term = searchTerm.trim().toLowerCase();
     if (term) {
       result = result.filter((p) =>
-        [p.name, p.description, p.category, (p as any).brand]
+        [p.name, p.description, p.category, p.brand]
           .filter(Boolean)
           .some((field) => String(field).toLowerCase().includes(term))
       );

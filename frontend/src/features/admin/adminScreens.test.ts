@@ -211,7 +211,11 @@ describe('tableau de bord : saisie Meta Ads sans valeur inventée', () => {
   });
 
   it('ne déréférence jamais stats.marketing quand la table est vide', () => {
-    expect(dashboard()).toMatch(/stats\.marketing \|\| \{\}/);
+    // Le repli peut s'écrire `stats.marketing || {}` ou `stats.marketing ?? {}` :
+    // l'important est qu'aucune lecture directe (stats.marketing.roas) n'existe.
+    const source = dashboard();
+    expect(source).toMatch(/stats\.marketing\s*(?:\|\||\?\?)\s*\{\}/);
+    expect(source).not.toMatch(/stats\.marketing\.[a-z]/);
   });
 
   it('annonce que les chiffres publicitaires sont saisis à la main', () => {

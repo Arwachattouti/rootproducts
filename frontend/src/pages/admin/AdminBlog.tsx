@@ -127,8 +127,9 @@ const AdminBlog: React.FC = () => {
   };
 
   const openCloudinaryWidget = () => {
-    if ((window as any).cloudinary) {
-      const widget = (window as any).cloudinary.createUploadWidget(
+    const cloudinary = window.cloudinary;
+    if (cloudinary) {
+      const widget = cloudinary.createUploadWidget(
         {
           cloudName: 'dxk2lvcjy',
           uploadPreset: 'Root_products',
@@ -136,9 +137,10 @@ const AdminBlog: React.FC = () => {
           multiple: false,
           folder: 'blog',
         },
-        (error: any, result: any) => {
-          if (!error && result && result.event === 'success') {
-            setFormData((prev) => ({ ...prev, image: result.info.secure_url }));
+        (error, result) => {
+          const imageUrl = result?.info?.secure_url;
+          if (!error && result?.event === 'success' && imageUrl) {
+            setFormData((prev) => ({ ...prev, image: imageUrl }));
           }
         },
       );
@@ -326,7 +328,7 @@ const AdminBlog: React.FC = () => {
           <AdminField label="Catégorie">
             <select
               value={formData.category || 'Nutrition'}
-              onChange={(event) => setFormData({ ...formData, category: event.target.value as any })}
+              onChange={(event) => setFormData({ ...formData, category: event.target.value as BlogPost['category'] })}
               className={INPUT}
             >
               {CATEGORIES.map((category) => (

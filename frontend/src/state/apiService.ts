@@ -1,7 +1,7 @@
 // frontend/src/state/apiService.ts
 
 import { createApi, fetchBaseQuery, type FetchArgs } from '@reduxjs/toolkit/query/react';
-import { Product, User, LoginCredentials, RegisterData, Order, Cart, BlogPost, AdminStats, Settings, Coupon, Message, Producer, ProducerPayload, Workshop, WorkshopPayload, WorkshopBooking, BookingPayload } from '../types';
+import { Product, User, LoginCredentials, RegisterData, Order, Cart, BlogPost, AdminStats, Settings, Coupon, Message, Producer, ProducerPayload, Workshop, WorkshopPayload, WorkshopBooking, BookingPayload, MarketingMetrics, MarketingPayload, AnalyticsSummary, RealTimeVisitors, TopPage } from '../types';
 
 const rawBaseQuery = fetchBaseQuery({
     baseUrl: '/api/',
@@ -39,8 +39,28 @@ const csrfBaseQuery: typeof rawBaseQuery = async (args, api, extraOptions) => {
 const unwrapList = <T,>(response: T[] | { data: T[] }): T[] =>
     Array.isArray(response) ? response : (response?.data ?? []);
 
-const unwrapItem = <T,>(response: T | { data: T | null }): T | null =>
-    (response as any)?.data ?? (response as T) ?? null;
+const unwrapItem = <T,>(response: T | { data: T | null }): T | null => {
+    if (response && typeof response === 'object' && 'data' in response) {
+        return (response as { data: T | null }).data ?? null;
+    }
+    return (response as T) ?? null;
+};
+
+/** Corps envoyé à `POST /api/orders` par l'écran de paiement. */
+export interface CreateOrderPayload {
+    items: {
+        product: string;
+        name?: string;
+        quantity: number;
+        price?: number;
+        image?: string;
+        variationId?: string;
+    }[];
+    shippingAddress: { address: string; city: string; postalCode: string; country: string };
+    couponCode?: string;
+    discountApplied?: number;
+    idempotencyKey?: string;
+}
 
 export const apiService = createApi({
     reducerPath: 'api',
@@ -233,7 +253,7 @@ export const apiService = createApi({
         }),
 
         // --- COMMANDES (ORDERS) ---
-        createOrder: builder.mutation<Order, any>({
+        createOrder: builder.mutation<Order, CreateOrderPayload>({
             query: (orderData) => ({
                 url: 'orders',
                 method: 'POST',
@@ -293,12 +313,12 @@ export const apiService = createApi({
             providesTags: ['Order', 'Product', 'User'],
         }),
 
-        getMarketingStats: builder.query<any[], void>({
+        getMarketingStats: builder.query<MarketingMetrics[], void>({
             query: () => 'marketing',
             providesTags: ['Order'], // Invalider via Order pour simplifier
         }),
 
-        upsertMarketingData: builder.mutation<any, any>({
+        upsertMarketingData: builder.mutation<MarketingMetrics, MarketingPayload>({
             query: (data) => ({
                 url: 'marketing',
                 method: 'POST',
@@ -323,15 +343,15 @@ export const apiService = createApi({
         }),
 
         // --- ANALYTICS ---
-        getAnalyticsSummary: builder.query<any, number | void>({
+        getAnalyticsSummary: builder.query<AnalyticsSummary, number | void>({
             query: (days = 30) => `analytics/summary?days=${days}`,
             providesTags: ['Order', 'User', 'Product'], // Invalidate/update based on these changes
         }),
-        getRealTimeVisitors: builder.query<any, void>({
+        getRealTimeVisitors: builder.query<RealTimeVisitors, void>({
             query: () => 'analytics/realtime',
             // Typically polling is used here without pure caching tags
         }),
-        getTopPages: builder.query<any[], number | void>({
+        getTopPages: builder.query<TopPage[], number | void>({
             query: (days = 30) => `analytics/pages?days=${days}`,
         }),
         

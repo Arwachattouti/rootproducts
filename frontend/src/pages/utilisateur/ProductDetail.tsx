@@ -735,7 +735,7 @@ const ProductDetail: React.FC = () => {
           {/* Liste des avis */}
           <div className="lg:col-span-2 space-y-4">
             {product.reviews && product.reviews.length > 0 ? (
-              product.reviews.map((review: any, idx: number) => (
+              product.reviews.map((review, idx: number) => (
                 <div key={idx} className="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-gray-100">
                   <div className="flex justify-between items-start mb-3">
                     <div>

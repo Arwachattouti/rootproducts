@@ -92,7 +92,7 @@ const demoOrders = [
   { id: 'ord-2026-0139', status: 'cancelled', total: 28, isPaid: false, createdAt: '2026-12-06T16:55:00.000Z', user: demoUsers[2], items: [{ name: 'Mloukhia premium 500 g', quantity: 1, price: 28 }] },
 ];
 
-(globalThis as any).fetch = async () =>
+(globalThis as { fetch: typeof fetch }).fetch = async () =>
   new Response(JSON.stringify({ orders: demoOrders, pagination: { page: 1, pages: 1, total: demoOrders.length } }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },

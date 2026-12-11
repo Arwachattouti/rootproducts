@@ -88,7 +88,7 @@ const userSlice = createSlice({
 
 export const { clientLogout } = userSlice.actions;
 
-// Exportez le sélecteur pour un accès facile
-export const selectUser = (state: any) => state.user; 
+// Sélecteur typé : `RootState` est importé en type seul (aucun cycle runtime).
+export const selectUser = (state: import('../store').RootState) => state.user;
 
 export default userSlice.reducer;

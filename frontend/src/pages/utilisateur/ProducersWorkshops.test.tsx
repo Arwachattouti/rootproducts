@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import Producteurs from './Producteurs';
 import Ateliers from './Ateliers';
+import type { Producer, Workshop } from '../../types';
 
 /**
  * Rendu des rubriques publiques **avec des données**, sans réseau :
@@ -72,8 +73,8 @@ const pastWorkshop = {
 };
 
 const mocks = vi.hoisted(() => ({
-  producers: { data: [] as any[], isLoading: false, isError: false, refetch: vi.fn() },
-  workshops: { data: [] as any[], isLoading: false, isError: false, refetch: vi.fn() },
+  producers: { data: [] as Producer[], isLoading: false, isError: false, refetch: vi.fn() },
+  workshops: { data: [] as Workshop[], isLoading: false, isError: false, refetch: vi.fn() },
 }));
 
 vi.mock('../../state/apiService', () => ({

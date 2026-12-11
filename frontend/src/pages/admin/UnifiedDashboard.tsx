@@ -4,6 +4,7 @@ import {
   AlertTriangle, PlusCircle, Save
 } from 'lucide-react';
 import { useGetAdminStatsQuery, useUpsertMarketingDataMutation } from '../../state/apiService';
+import type { AdminStats } from '../../types';
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
@@ -76,7 +77,7 @@ const UnifiedDashboard: React.FC = () => {
 };
 
 /* ─── PERFORMANCE TAB ─── */
-const PerformanceTab: React.FC<{ stats: any }> = ({ stats }) => (
+const PerformanceTab: React.FC<{ stats: AdminStats }> = ({ stats }) => (
   <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
      <div className="lg:col-span-2 bg-white p-8 rounded-[14px] border border-ink-100 shadow-sm min-h-[500px] flex flex-col">
         <h2 className="text-xl font-semibold text-ink-950 mb-8">Performance des Ventes</h2>
@@ -109,7 +110,7 @@ const PerformanceTab: React.FC<{ stats: any }> = ({ stats }) => (
         <div className="bg-gray-900 text-white p-8 rounded-[14px] shadow-xl">
            <h3 className="text-lg font-semibold mb-4">Répartition Catégories</h3>
            <div className="space-y-4">
-              {(stats.categoryDistribution || []).map((cat: any, idx: number) => (
+              {(stats.categoryDistribution || []).map((cat, idx: number) => (
                 <div key={idx} className="space-y-1">
                   <div className="flex justify-between text-xs font-bold text-ink-400">
                     <span>{cat.name}</span>
@@ -135,7 +136,7 @@ const PerformanceTab: React.FC<{ stats: any }> = ({ stats }) => (
 );
 
 /* ─── MOVEMENT TAB ─── */
-const MovementTab: React.FC<{ stats: any }> = ({ stats }) => (
+const MovementTab: React.FC<{ stats: AdminStats }> = ({ stats }) => (
   <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
     {/* Paniers Abandonnés */}
     <div className="bg-white p-8 rounded-[14px] border border-ink-100 shadow-sm">
@@ -144,7 +145,7 @@ const MovementTab: React.FC<{ stats: any }> = ({ stats }) => (
         <span className="px-3 py-1 bg-amber-50 text-amber-700 text-[10px] font-semibold uppercase rounded-lg">Priorité de relance</span>
       </div>
       <div className="space-y-4">
-        {stats.abandonedCarts?.map((cart: any) => (
+        {stats.abandonedCarts?.map((cart) => (
           <div key={cart.id} className="p-4 bg-ink-50 rounded-[14px] flex justify-between items-center group hover:bg-ink-100 transition-colors">
             <div className="flex items-center gap-4">
               <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center font-semibold text-ink-400">{cart.user?.firstName?.[0]}</div>
@@ -170,7 +171,7 @@ const MovementTab: React.FC<{ stats: any }> = ({ stats }) => (
         <span className="px-3 py-1 bg-ink-100 text-ink-700 text-[10px] font-semibold uppercase rounded-lg">A vu {'>'} 2 fois un produit</span>
       </div>
       <div className="space-y-4">
-        {stats.undecidedCustomers?.map((cust: any) => (
+        {stats.undecidedCustomers?.map((cust) => (
           <div key={cust._id} className="p-4 border border-ink-100 rounded-[14px] flex justify-between items-center">
              <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-full bg-ink-100 text-ink-700 flex items-center justify-center font-semibold text-xs">UTM</div>
@@ -191,16 +192,28 @@ const MovementTab: React.FC<{ stats: any }> = ({ stats }) => (
   </div>
 );
 
+/**
+ * Le contrat `AdminStats.marketing` ne déclare que les indicateurs calculés
+ * (ROAS, CPM…). Le formulaire, lui, édite les valeurs brutes saisies par
+ * l'admin (impressions, clics, commandes, revenu) : elles peuvent arriver
+ * sans être déclarées. On les lit sans casser le typage.
+ */
+const marketingInput = (stats: AdminStats, key: string): number | undefined => {
+  const raw = (stats.marketing as Record<string, unknown> | undefined)?.[key];
+  const parsed = Number(raw);
+  return raw === undefined || raw === null || Number.isNaN(parsed) ? undefined : parsed;
+};
+
 /* ─── MARKETING TAB (META ADS) ─── */
-const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
+const MarketingTab: React.FC<{ stats: AdminStats }> = ({ stats }) => {
   const [upsertMarketing, { isLoading: isSaving }] = useUpsertMarketingDataMutation();
   // Les champs sont gardés en texte : vider un champ ne doit jamais produire NaN.
   const [formData, setFormData] = useState({
     spend: String(stats.marketing?.spend ?? 0),
-    impressions: String(stats.marketing?.impressions ?? 0),
-    clicks: String(stats.marketing?.clicks ?? 0),
-    orders: String(stats.marketing?.orders ?? 0),
-    revenue: String(stats.marketing?.revenue ?? 0),
+    impressions: String(marketingInput(stats, 'impressions') ?? 0),
+    clicks: String(marketingInput(stats, 'clicks') ?? 0),
+    orders: String(marketingInput(stats, 'orders') ?? 0),
+    revenue: String(marketingInput(stats, 'revenue') ?? 0),
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -230,12 +243,13 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
   };
 
   // `marketing` peut être absent (aucune saisie) : on ne déréférence jamais undefined.
-  const marketing = stats.marketing || {};
-  const value = (key: string, suffix = '') => {
-    const raw = (marketing as Record<string, any>)[key];
+  type MarketingKey = 'spend' | 'impressions' | 'clicks' | 'orders' | 'revenue' | 'roas' | 'cpm' | 'ctr' | 'cpc' | 'cr' | 'cpa';
+  const marketing: Partial<Record<MarketingKey, number>> = (stats.marketing ?? {}) as Partial<Record<MarketingKey, number>>;
+  const value = (key: MarketingKey, suffix = '') => {
+    const raw = marketing[key];
     return raw === null || raw === undefined || Number.isNaN(Number(raw)) ? '—' : `${Number(raw).toFixed(2)}${suffix}`;
   };
-  const meets = (key: string, target: number) => Number((marketing as Record<string, any>)[key]) >= target;
+  const meets = (key: MarketingKey, target: number) => Number(marketing[key]) >= target;
 
   const marketingStats = [
     { label: 'CPM', val: value('cpm'), target: '< 2.5', status: Number(marketing.cpm) > 0 && Number(marketing.cpm) < 2.5 ? 'good' : 'bad' },
@@ -320,13 +334,23 @@ const QuickStat = ({ label, value }: { label: string; value: React.ReactNode }) 
   </div>
 );
 
-const TabButton = ({ active, onClick, icon, label }: any) => (
+const TabButton = ({ active, onClick, icon, label }: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  label: string;
+}) => (
   <button onClick={onClick} className={`flex items-center gap-2 rounded-[10px] px-4 py-2.5 text-sm font-bold transition-all sm:px-5 ${active ? 'bg-white text-ink-950 shadow-sm' : 'text-ink-500 hover:text-ink-950'}`}>
     {icon} <span>{label}</span>
   </button>
 );
 
-const InputField = ({ label, value, onChange, integer = false }: any) => (
+const InputField = ({ label, value, onChange, integer = false }: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  integer?: boolean;
+}) => (
   <div className="space-y-1">
     <label className="text-[10px] font-semibold text-ink-400 uppercase tracking-widest ml-2">{label}</label>
     <input
@@ -348,7 +372,7 @@ const LoadingScreen = () => (
   </div>
 );
 
-const ErrorScreen = ({ refetch }: any) => (
+const ErrorScreen = ({ refetch }: { refetch: () => void }) => (
   <div className="min-h-[400px] flex flex-col items-center justify-center text-center">
     <AlertCircle className="h-12 w-12 text-rose-500 mb-4" />
     <h2 className="text-xl font-semibold text-ink-950">Échec de la connexion</h2>

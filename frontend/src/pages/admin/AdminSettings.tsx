@@ -20,12 +20,6 @@ import { AdminShell } from '../../components/AdminLayout';
 import { AdminLoading } from '../../components/admin/AdminState';
 import { AdminButton, AdminPageHeader } from '../../components/admin/ui';
 
-declare global {
-  interface Window {
-    cloudinary: any;
-  }
-}
-
 const AdminSettings: React.FC = () => {
   const [activeTab, setActiveTab] = useState('general');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -89,9 +83,9 @@ const AdminSettings: React.FC = () => {
     if (window.cloudinary) {
       const widget = window.cloudinary.createUploadWidget(
         { cloudName: 'dxk2lvcjy', uploadPreset: 'Root_products' },
-        (error: any, result: any) => {
-          if (!error && result?.event === 'success') {
-            const logoUrl = result.info.secure_url;
+        (error, result) => {
+          const logoUrl = result?.info?.secure_url;
+          if (!error && result?.event === 'success' && logoUrl) {
             handleInputChange('logoUrl', logoUrl);
             toast.success('Logo mis à jour avec succès !');
           }
@@ -114,7 +108,7 @@ const AdminSettings: React.FC = () => {
 
   const activeTabData = tabs.find((t) => t.id === activeTab);
 
-  const handleInputChange = (field: string, value: any) => {
+  const handleInputChange = (field: string, value: string | number | boolean) => {
     setSettings((prev) => ({ ...prev, [field]: value }));
   };
 

@@ -20,8 +20,28 @@ interface DashboardStats {
   totalProducts: number;
   lowStockProducts: number;
   pendingReturns: number;
-  recentOrders: any[];
-  inventoryAlerts: any[];
+  recentOrders: DashboardOrder[];
+  inventoryAlerts: DashboardStockAlert[];
+}
+
+type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+
+/** Ligne de commande affichée sur le tableau de bord. */
+interface DashboardOrder {
+  id?: string;
+  _id?: string;
+  createdAt?: string | Date;
+  total?: number;
+  status?: OrderStatus;
+  user?: { firstName?: string; lastName?: string };
+}
+
+/** Alerte de stock produite par `/api/orders/admin/inventory/alerts`. */
+interface DashboardStockAlert {
+  id?: string;
+  product?: string;
+  name?: string;
+  currentStock?: number;
 }
 
 const ORDER_STATUS: Record<string, { label: string; tone: BadgeTone }> = {
@@ -142,8 +162,8 @@ const AdminDashboard: React.FC = () => {
                     <div className="-mx-5 overflow-x-auto sm:-mx-6">
                       <table className="w-full text-left">
                         <tbody>
-                          {stats.recentOrders.slice(0, 5).map((order: any, index: number) => {
-                            const status = ORDER_STATUS[order.status] || { label: order.status, tone: 'neutral' as BadgeTone };
+                          {stats.recentOrders.slice(0, 5).map((order, index: number) => {
+                            const status = (order.status && ORDER_STATUS[order.status]) || { label: order.status ?? '—', tone: 'neutral' as BadgeTone };
                             return (
                               <tr key={order.id || order._id || index} className={ADMIN_ROW}>
                                 <td className="px-5 py-3 sm:px-6">
@@ -184,7 +204,7 @@ const AdminDashboard: React.FC = () => {
                   <AdminSectionTitle title="Alertes de stock" icon={<AlertTriangle className="h-4 w-4" aria-hidden="true" />} />
                   {stats.inventoryAlerts?.length ? (
                     <ul className="space-y-2">
-                      {stats.inventoryAlerts.slice(0, 6).map((alert: any, index: number) => (
+                      {stats.inventoryAlerts.slice(0, 6).map((alert, index: number) => (
                         <li
                           key={alert.id || index}
                           className="flex items-center justify-between gap-3 rounded-[10px] bg-ink-50 px-3 py-2"

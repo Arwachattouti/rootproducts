@@ -3,6 +3,8 @@
  * Handles dynamic meta tags, Open Graph, Twitter Cards, and Schema.org data
  */
 
+import type { Product } from '../types';
+
 export interface MetaTagsConfig {
   title?: string;
   description?: string;
@@ -28,7 +30,7 @@ export interface MetaTagsConfig {
     image?: string;
     creator?: string;
   };
-  schema?: Record<string, any>;
+  schema?: Record<string, unknown>;
 }
 
 /**
@@ -135,7 +137,7 @@ const updateCanonical = (url: string): void => {
 /**
  * Ajouter ou mettre à jour le script schema.org
  */
-const updateSchemaScript = (schema: Record<string, any>): void => {
+const updateSchemaScript = (schema: Record<string, unknown>): void => {
   // Supprimer les anciens scripts schema
   const oldScripts = document.querySelectorAll('script[type="application/ld+json"]');
   oldScripts.forEach(script => {
@@ -155,8 +157,11 @@ const updateSchemaScript = (schema: Record<string, any>): void => {
 /**
  * Configurer les meta tags pour une page produit
  */
-export const setProductMetaTags = (product: any, baseUrl: string = ''): void => {
-  const productUrl = `${baseUrl}/products/${product._id}/${slugify(product.name)}`;
+export const setProductMetaTags = (product: Product, baseUrl: string = ''): void => {
+  // Le routeur expose `/product/:id` : l'ancienne URL `/products/:id/:slug`
+  // envoyait les moteurs de recherche vers une page inexistante.
+  const productId = product._id;
+  const productUrl = `${baseUrl}/product/${productId}`;
   const imageUrl = product.images?.[0] || `${baseUrl}/placeholder.jpg`;
 
   updateMetaTags({
@@ -195,7 +200,7 @@ export const setProductMetaTags = (product: any, baseUrl: string = ''): void => 
         url: productUrl,
         priceCurrency: 'TND',
         price: product.price?.toString() || '0',
-        availability: product.countInStock > 0 ? 'InStock' : 'OutOfStock',
+        availability: (product.countInStock ?? 0) > 0 ? 'InStock' : 'OutOfStock',
       },
       aggregateRating:
         product.reviewCount > 0

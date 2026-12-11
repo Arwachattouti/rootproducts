@@ -27,7 +27,7 @@ const reloadAtelier = (previous: RenderResult) => {
   return renderAtelier();
 };
 
-const openCard = async (user: any, name: string) => {
+const openCard = async (user: ReturnType<typeof import('@testing-library/user-event').default.setup>, name: string) => {
   const stored = JSON.parse(window.localStorage.getItem(NOTEBOOK_STORAGE_KEY) || '[]');
   const fiche = stored.find((p: { name: string }) => p.name === name);
   expect(fiche, `fiche « ${name} » introuvable dans le stockage`).toBeTruthy();

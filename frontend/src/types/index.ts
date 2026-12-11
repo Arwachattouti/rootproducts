@@ -45,6 +45,8 @@ export interface Product {
   ingredients: string[];
   benefits: string[];
   origin: string;
+  /** Marque ou maison productrice (facultative, saisie en back-office). */
+  brand?: string;
   location?: {
     latitude: number;
     longitude: number;
@@ -182,6 +184,65 @@ export interface Message {
   status: 'pending' | 'read' | 'replied';
   createdAt: string;
   updatedAt: string;
+}
+
+/** Ligne de `GET /api/marketing` : métriques publicitaires d'une journée. */
+export interface MarketingMetrics {
+  id?: string;
+  date?: string;
+  metricDate?: string;
+  spend: number;
+  impressions: number;
+  clicks: number;
+  orders: number;
+  revenue: number;
+  cpm?: number;
+  ctr?: number;
+  cpc?: number;
+  cr?: number;
+  conversionRate?: number;
+  roas?: number;
+  cpa?: number;
+}
+
+/** Corps accepté par `POST /api/marketing` (valeurs brutes de la journée). */
+export interface MarketingPayload {
+  date?: string;
+  spend: number;
+  impressions: number;
+  clicks: number;
+  orders: number;
+  revenue: number;
+}
+
+/** Réponse de `GET /api/analytics/summary`. */
+export interface AnalyticsSummary {
+  period?: { days: number; since: string };
+  totalVisits: number;
+  uniqueVisitors: number;
+  totalOrders: number;
+  paidOrders: number;
+  totalRevenue: number;
+  averageOrderValue: number;
+  conversionRate: number;
+  newUsers: number;
+  graph: { date: string; views: number; visitors: number; revenue: number; orders: number }[];
+  topProducts: { id: string; name: string; image: string; quantity: number; revenue: number }[];
+}
+
+/** Réponse de `GET /api/analytics/realtime`. */
+export interface RealTimeVisitors {
+  activeVisitors: number;
+  views: number;
+  windowMinutes: number;
+  pages: { path: string; views: number; visitors: number }[];
+}
+
+/** Ligne de `GET /api/analytics/pages`. */
+export interface TopPage {
+  path: string;
+  views: number;
+  visitors: number;
 }
 
 export interface AdminStats {
