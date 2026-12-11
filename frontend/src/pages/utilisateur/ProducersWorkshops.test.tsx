@@ -163,7 +163,9 @@ describe('/ateliers — calendrier avec données', () => {
       refetch: vi.fn(),
     };
     renderPage(<Ateliers />, '/ateliers');
-    expect(screen.getByText('Complet')).toBeTruthy();
+    // P1-10 : l'état apparaît maintenant deux fois — en badge sur la carte et
+    // dans la ligne « places ». Les deux doivent être présents.
+    expect(screen.getAllByText('Complet')).toHaveLength(2);
   });
 
   it('affiche l’état « calendrier se prépare » sans atelier', () => {

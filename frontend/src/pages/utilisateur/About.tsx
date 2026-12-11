@@ -11,30 +11,19 @@ import {
   Search,
   Loader2,
   MapPin,
-  Package,
-  Map,
-  List,
   ChevronRight,
 } from 'lucide-react';
-import { Product } from '../../types';
-import MapView from '../../components/MapView';
 import { useGetProductsQuery } from '../../state/apiService';
-
-// Descriptions statiques pour les régions
-const regionDescriptions: Record<string, string> = {
-  'Béja': 'Célèbre pour ses fromages artisanaux et ses terres fertiles du Nord-Ouest.',
-  'Soliman': 'Située dans le Cap Bon, reconnue pour ses agrumes et ses cultures maraîchères.',
-  'Nabeul': "Capitale de la poterie et de la fleur d'oranger au cœur du Cap Bon.",
-  'Tunis': 'La capitale, carrefour historique mêlant tradition et modernité.',
-  'Sfax': "Pôle économique majeur, réputé pour son huile d'olive et ses amandes.",
-  'Kairouan': 'Ville historique célèbre pour ses tapisseries et ses pâtisseries traditionnelles.',
-  'Bizerte': 'Port stratégique du Nord, connu pour ses produits de la mer et son relief unique.',
-};
+import type { Product } from '../../types';
+import {
+  PRODUCER_REGIONS,
+  primaryRegion,
+  regionDescription,
+} from '../../utils/producerRegions';
 
 const About: React.FC = () => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
-  const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   // P0-6 : le bandeau de chiffres doit refléter les réglages réels.
   const shipping = useShippingSettings();
 
@@ -45,33 +34,40 @@ const About: React.FC = () => {
     window.scrollTo(0, 0);
   }, []);
 
-  // Logique de regroupement par Localisation
-  const locationStats = useMemo(() => {
-    const stats: Record<string, { count: number; products: Product[] }> = {};
-
+  /**
+   * P1-9 : regroupement par région RÉELLEMENT reconnue dans `origin`.
+   * Avant, le repli « Tunisie » créait une fausse région, et
+   * « Soliman, Nabeul, Tunisie » une région distincte. Les produits sans
+   * origine exploitable sont comptés à part, pas rangés sur une carte.
+   */
+  const { byRegion, withoutRegion } = useMemo(() => {
+    const map = new Map<string, Product[]>();
+    const unknown: Product[] = [];
     products.forEach((product) => {
-      const origin = product.origin || 'Tunisie';
-      if (!stats[origin]) {
-        stats[origin] = { count: 0, products: [] };
+      const region = primaryRegion(product.origin);
+      if (!region) {
+        unknown.push(product);
+        return;
       }
-      stats[origin].count += 1;
-      stats[origin].products.push(product);
+      map.set(region, [...(map.get(region) ?? []), product]);
     });
 
-    // Conversion en tableau et filtrage par recherche
-    return Object.entries(stats)
-      .map(([name, data]) => ({
-        name,
-        count: data.count,
-        description:
-          regionDescriptions[name] ||
-          'Région riche en savoir-faire ancestral et produits du terroir.',
-      }))
-      .filter((loc) =>
-        loc.name.toLowerCase().includes(searchQuery.toLowerCase())
-      )
+    const rows = PRODUCER_REGIONS.map((region) => ({
+      name: region.name,
+      count: map.get(region.name)?.length ?? 0,
+      products: map.get(region.name) ?? [],
+    }))
+      .filter((region) => region.count > 0)
       .sort((a, b) => b.count - a.count);
-  }, [products, searchQuery]);
+
+    return { byRegion: rows, withoutRegion: unknown };
+  }, [products]);
+
+  const filteredRegions = useMemo(() => {
+    const term = searchQuery.trim().toLowerCase();
+    if (!term) return byRegion;
+    return byRegion.filter((region) => region.name.toLowerCase().includes(term));
+  }, [byRegion, searchQuery]);
 
   if (isLoading) {
     return (
@@ -357,102 +353,66 @@ const About: React.FC = () => {
                 />
               </div>
 
-              {/* TOGGLE VUE */}
-              <div className="flex bg-gray-100 rounded-lg p-1 w-full sm:w-auto">
-                <button
-                  onClick={() => setMobileView('map')}
-                  className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-2 rounded-md text-xs font-seasons transition-all ${
-                    mobileView === 'map'
-                      ? 'bg-white text-[#357A32] shadow-sm'
-                      : 'text-gray-500'
-                  }`}
-                >
-                  <Map className="w-3.5 h-3.5" /> Carte
-                </button>
-                <button
-                  onClick={() => setMobileView('list')}
-                  className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-2 rounded-md text-xs font-seasons transition-all ${
-                    mobileView === 'list'
-                      ? 'bg-white text-[#357A32] shadow-sm'
-                      : 'text-gray-500'
-                  }`}
-                >
-                  <List className="w-3.5 h-3.5" /> Régions
-                </button>
-              </div>
+              <p className="text-xs font-seasons text-[#4B2E05]/80 sm:max-w-xs">
+                {byRegion.length} région{byRegion.length > 1 ? 's' : ''} citée
+                {byRegion.length > 1 ? 's' : ''} sur nos fiches produits
+                {withoutRegion.length > 0
+                  ? ` · ${withoutRegion.length} produit(s) sans origine renseignée`
+                  : ''}
+              </p>
             </div>
           </div>
         </div>
 
-        {/* CONTENU PRINCIPAL */}
+        {/* CONTENU PRINCIPAL — aucune carte n'est affichée : aucun produit ne
+            porte de coordonnée réelle. Une liste factuelle vaut mieux qu'une
+            carte où tout tombe au même point. */}
         <div className="max-w-7xl mx-auto px-4 py-8">
-          <div className="flex flex-col lg:flex-row gap-8">
-            {/* SIDEBAR (Desktop) / LISTE (Mobile) */}
-            <aside
-              className={`
-            ${mobileView === 'list' ? 'block' : 'hidden lg:block'} 
-            w-full lg:w-96 flex-shrink-0
-          `}
-            >
-              <div className="space-y-4 overflow-y-auto max-h-[80vh] pr-2 scrollbar-hide">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4 flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-[#357A32]" />{' '}
-                  {locationStats.length} Localisations trouvées
-                </h3>
-
-                {locationStats.length === 0 ? (
-                  <div className="text-center py-10 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
-                    <p className="text-sm text-gray-500 font-seasons">
-                      Aucune région trouvée
-                    </p>
-                  </div>
-                ) : (
-                  locationStats.map((loc) => (
-                    <div
-                      key={loc.name}
-                      className="group bg-white p-4 rounded-2xl border border-gray-100 shadow-sm hover:border-[#357A32]/30 transition-all cursor-pointer"
+          {filteredRegions.length === 0 ? (
+            <div className="text-center py-14 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
+              <MapPin className="h-8 w-8 text-gray-500 mx-auto mb-3" aria-hidden="true" />
+              <p className="text-sm text-gray-600 font-seasons">
+                {byRegion.length === 0
+                  ? 'Aucune origine n’est renseignée sur les fiches produits pour le moment.'
+                  : 'Aucune région ne correspond à cette recherche.'}
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredRegions.map((region) => (
+                <section
+                  key={region.name}
+                  className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm"
+                  aria-labelledby={`about-region-${region.name}`}
+                >
+                  <div className="flex justify-between items-start gap-3 mb-2">
+                    <h3
+                      id={`about-region-${region.name}`}
+                      className="text-lg font-seasons text-[#4B2E05]"
                     >
-                      <div className="flex justify-between items-start mb-2">
-                        <h4 className="text-lg font-seasons text-[#4B2E05] group-hover:text-[#357A32] transition-colors">
-                          {loc.name}
-                        </h4>
-                        <span className="bg-[#357A32]/10 text-[#357A32] text-[10px] px-2 py-1 rounded-full font-bold">
-                          {loc.count} produits
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-500 font-seasons leading-relaxed mb-3">
-                        {loc.description}
-                      </p>
-                      <div className="flex items-center text-[10px] text-[#357A32] font-bold uppercase tracking-wider">
-                        Explorer la région{' '}
-                        <ChevronRight className="w-3 h-3 ml-1" />
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </aside>
-
-            {/* CARTE */}
-            <main
-              className={`
-            ${mobileView === 'map' ? 'block' : 'hidden lg:block'} 
-            flex-1
-          `}
-            >
-              <div className="relative h-[500px] lg:h-[650px] bg-gradient-to-b from-amber-50 to-emerald-50 rounded-3xl overflow-hidden p-2 shadow-inner border border-gray-100">
-                <MapView products={products} onProductClick={() => {}} />
-
-                {/* Overlay d'aide sur la carte */}
-                <div className="absolute bottom-6 left-6 right-6 bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-lg lg:max-w-xs">
-                  <p className="text-[11px] font-seasons text-gray-600 flex items-center gap-2">
-                    <Package className="w-4 h-4 text-[#357A32]" />
-                    Cliquez sur un marqueur pour voir les produits de la zone.
+                      {region.name}
+                    </h3>
+                    <span className="bg-[#357A32]/10 text-[#2d6a2a] text-[10px] px-2 py-1 rounded-full font-bold whitespace-nowrap">
+                      {region.count} produit{region.count > 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-600 font-seasons leading-relaxed mb-3">
+                    {regionDescription(region.name)}
                   </p>
-                </div>
-              </div>
-            </main>
-          </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(`/products?search=${encodeURIComponent(region.name)}`)
+                    }
+                    className="inline-flex items-center text-[10px] text-[#357A32] font-bold uppercase tracking-wider hover:text-[#4B2E05]"
+                  >
+                    Explorer la région
+                    <ChevronRight className="w-3 h-3 ml-1" aria-hidden="true" />
+                  </button>
+                </section>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </div>

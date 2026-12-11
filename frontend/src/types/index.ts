@@ -61,6 +61,14 @@ export interface Product {
   category: string;
   countInStock?: number;
   weight?: string;
+  /**
+   * P1-7 : informations déclarées par le producteur. `null`/absent = non
+   * renseigné, et la fiche n'affiche alors rien du tout (aucune valeur par
+   * défaut du type « sans allergène »).
+   */
+  allergens?: string | null;
+  storage?: string | null;
+  bestBefore?: string | null;
   variations?: Variation[];
   seo?: SEO;
   ingredients: string[];

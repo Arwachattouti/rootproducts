@@ -1,13 +1,52 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useGetUserOrdersQuery } from '../../state/apiService';
+import { useGetUserOrdersQuery, useUpdateCartMutation } from '../../state/apiService';
 import type { Order } from '../../types';
-import { Package, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
+import { Package, ArrowRight, AlertCircle, Loader2, RotateCcw, Undo2 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import ReturnRequestForm from '../../features/commandes/ReturnRequestForm';
+import { linesToRestore, totalItemCount } from '../../utils/reorder';
 
 
 const MesCommandes: React.FC = () => {
   const navigate = useNavigate();
   const { data: orders = [], isLoading, error } = useGetUserOrdersQuery();
+  const [updateCart] = useUpdateCartMutation();
+  // P1-11 : commande dont le formulaire de retour est ouvert, et réassort en cours.
+  const [returnOrderId, setReturnOrderId] = useState<string | null>(null);
+  const [reorderingId, setReorderingId] = useState<string | null>(null);
+
+  /**
+   * « Commander à nouveau » : les lignes de la commande sont réinjectées une
+   * par une dans le panier. Le serveur décide, ligne par ligne, de ce qui est
+   * encore disponible — on ne prétend jamais que tout le panier a été
+   * reconstitué.
+   */
+  const reorder = async (order: Order) => {
+    const id = order._id || order.id || '';
+    const lines = linesToRestore(order.items);
+    if (lines.length === 0) {
+      toast.error('Cette commande ne contient aucun produit encore identifiable.');
+      return;
+    }
+    setReorderingId(id);
+    try {
+      for (const line of lines) {
+        await updateCart(line).unwrap();
+      }
+      toast.success(
+        `${totalItemCount(order.items)} article(s) ajouté(s) au panier. Vérifiez les quantités avant de commander.`,
+      );
+      navigate('/panier');
+    } catch {
+      toast.error(
+        'Certains produits ne sont plus disponibles : vérifiez le contenu de votre panier.',
+      );
+      navigate('/panier');
+    } finally {
+      setReorderingId(null);
+    }
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -128,15 +167,59 @@ const MesCommandes: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Right Side - Action Button */}
-                  <button
-                    onClick={() => navigate(`/commande/${order._id}`)}
-                    className="flex items-center justify-center gap-2 bg-[#357A32] text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors whitespace-nowrap font-seasons uppercase text-sm tracking-wide"
-                  >
-                    Détails
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                  {/* Right Side - Actions */}
+                  <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                    <button
+                      onClick={() => navigate(`/commande/${order._id}`)}
+                      className="flex items-center justify-center gap-2 bg-[#357A32] text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors whitespace-nowrap font-seasons uppercase text-sm tracking-wide"
+                    >
+                      Détails
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      onClick={() => reorder(order)}
+                      disabled={reorderingId === (order._id || order.id)}
+                      className="flex items-center justify-center gap-2 border border-[#4B2E05] text-[#4B2E05] px-5 py-3 rounded-lg hover:bg-[#F5F2EA] transition-colors whitespace-nowrap font-seasons uppercase text-sm tracking-wide disabled:opacity-60"
+                    >
+                      {reorderingId === (order._id || order.id) ? (
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                      )}
+                      Commander à nouveau
+                    </button>
+                    {/* Le retour n'est possible que sur une commande livrée : le
+                        bouton n'apparaît donc que dans ce cas (le serveur
+                        refuserait de toute façon). */}
+                    {order.status === 'delivered' && (
+                      <button
+                        onClick={() =>
+                          setReturnOrderId(
+                            returnOrderId === (order._id || order.id) ? null : (order._id || order.id || null),
+                          )
+                        }
+                        aria-expanded={returnOrderId === (order._id || order.id)}
+                        aria-controls={`return-form-${order._id || order.id}`}
+                        className="flex items-center justify-center gap-2 border border-gray-300 text-gray-700 px-5 py-3 rounded-lg hover:bg-gray-50 transition-colors whitespace-nowrap font-seasons uppercase text-sm tracking-wide"
+                      >
+                        <Undo2 className="w-4 h-4" aria-hidden="true" />
+                        Demander un retour
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {returnOrderId === (order._id || order.id) && order.status === 'delivered' && (
+                  <div id={`return-form-${order._id || order.id}`} className="px-4 sm:px-6 pb-4 sm:pb-6">
+                    <ReturnRequestForm
+                      orderId={order._id || order.id || ''}
+                      onDone={(message) => {
+                        toast.success(message);
+                        setReturnOrderId(null);
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             ))}
           </div>

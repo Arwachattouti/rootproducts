@@ -95,8 +95,12 @@ const Newsletter: React.FC = () => {
                     <AlertCircle className="h-4 w-4 shrink-0" /> {message}
                   </p>
                 )}
-                <p className="text-[10px] text-gray-500 text-center font-seasons uppercase tracking-wider">
-                  Nous respectons votre vie privée. Désinscription possible à tout moment.
+                {/* P1-12 : la promesse est désormais tenue — chaque e-mail
+                    contient un lien vers /newsletter/desinscription?token=…,
+                    et l'adresse peut aussi être retirée sur demande. */}
+                <p className="text-[10px] text-gray-600 text-center font-seasons uppercase tracking-wider">
+                  Nous respectons votre vie privée. Chaque e-mail comporte un lien de
+                  désinscription en un clic.
                 </p>
               </form>
             )}

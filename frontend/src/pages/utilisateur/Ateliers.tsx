@@ -136,8 +136,23 @@ const Ateliers: React.FC = () => {
                     <Link
                       key={workshop.slug}
                       to={`/ateliers/${workshop.slug}`}
-                      className="group flex flex-col bg-[#FDFCF9] border border-[#4B2E05]/10 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow"
+                      className="group relative flex flex-col bg-[#FDFCF9] border border-[#4B2E05]/10 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow"
                     >
+                      {/* P1-10 : l'état de l'atelier se voit sur la carte, sans
+                          avoir à lire la ligne « places restantes ». */}
+                      {pastWorkshop ? (
+                        <span className="absolute top-3 left-3 z-10 bg-[#4B2E05] text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">
+                          Passé
+                        </span>
+                      ) : left === 0 ? (
+                        <span className="absolute top-3 left-3 z-10 bg-rose-700 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">
+                          Complet
+                        </span>
+                      ) : left > 0 && left <= 3 ? (
+                        <span className="absolute top-3 left-3 z-10 bg-[#357A32] text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">
+                          Dernières places
+                        </span>
+                      ) : null}
                       {workshop.photoUrl ? (
                         <img
                           src={workshop.photoUrl}

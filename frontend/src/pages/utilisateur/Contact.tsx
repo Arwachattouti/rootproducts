@@ -7,6 +7,8 @@ import { company, displayCompanyValue } from '../../config/company';
 const Contact: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  // P1-7 : plus d'`alert()` bloquant — le message d'échec est dans la page.
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
   const [formData, setFormData] = useState({
@@ -46,10 +48,14 @@ const Contact: React.FC = () => {
         website: formData.website,
       }).unwrap();
       setSubmitted(true);
+      setSubmitError(null);
       setFormData({ name: '', email: '', subject: '', message: '', consent: false, website: '' });
       window.setTimeout(() => setSubmitted(false), 5000);
     } catch {
-      alert('Le message n’a pas pu être enregistré. Veuillez réessayer plus tard.');
+      setSubmitted(false);
+      setSubmitError(
+        'Le message n’a pas pu être enregistré. Vérifiez votre connexion et réessayez ; si le problème persiste, écrivez-nous directement par e-mail.',
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -288,7 +294,19 @@ const Contact: React.FC = () => {
                     <><Send className="h-4 w-4 sm:h-5 sm:w-5" /><span>Envoyer le message</span></>
                   )}
                 </button>
-                <p className="text-center text-[10px] sm:text-xs text-gray-500 font-seasons">Nous répondons généralement sous 24-48h ouvrées</p>
+                {submitError && (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs sm:text-sm text-rose-800 font-seasons"
+                  >
+                    {submitError}
+                  </p>
+                )}
+                {/* Aucune promesse de délai : l'ancien texte annonçait
+                    « 24-48h ouvrées » alors que rien ne garantit ce délai. */}
+                <p className="text-center text-[10px] sm:text-xs text-gray-600 font-seasons">
+                  Nous lisons chaque message. Vous recevrez une réponse à l’adresse indiquée.
+                </p>
               </form>
             </div>
           </div>

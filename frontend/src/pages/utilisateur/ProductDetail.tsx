@@ -21,6 +21,7 @@ import toast from 'react-hot-toast';
 import { messageFromApiError } from '../../utils/apiError';
 import { addGuestCartLine } from '../../utils/guestCart';
 import { ShippingNoticeInline } from '../../components/ShippingNotice';
+import { pricePerReference } from '../../utils/pricePerUnit';
 
 /** États de commande, dits au client sans promesse de délai. */
 const REVIEW_ORDER_STATUS: Record<string, string> = {
@@ -107,21 +108,7 @@ const ProductDetail: React.FC = () => {
    * sans unité reconnue, aucun prix au kilo n'est affiché plutôt que d'en
    * inventer un. Le calcul reprend le prix réellement facturé (variante incluse).
    */
-  const pricePerUnit = (() => {
-    if (!currentWeight || !currentPrice) return null;
-    const match = String(currentWeight)
-      .replace(',', '.')
-      .match(/(\d+(?:\.\d+)?)\s*(kg|g|cl|l|ml)\b/i);
-    if (!match) return null;
-    const quantityInUnit = Number(match[1]);
-    const unit = match[2].toLowerCase();
-    if (!Number.isFinite(quantityInUnit) || quantityInUnit <= 0) return null;
-    if (unit === 'kg') return { label: 'le kg', value: currentPrice / quantityInUnit };
-    if (unit === 'g') return { label: 'le kg', value: (currentPrice / quantityInUnit) * 1000 };
-    if (unit === 'l') return { label: 'le litre', value: currentPrice / quantityInUnit };
-    if (unit === 'cl') return { label: 'le litre', value: (currentPrice / quantityInUnit) * 100 };
-    return { label: 'le litre', value: (currentPrice / quantityInUnit) * 1000 };
-  })();
+  const pricePerUnit = pricePerReference(currentPrice, currentWeight);
 
   const productDesc = product?.description || "Découvrez ce produit de terroir tunisien exceptionnel sur ROOT history.";
   const productUrl = `${getSiteUrl()}/product/${id}`;
@@ -452,10 +439,12 @@ const ProductDetail: React.FC = () => {
                   DT
                 </span>
               </span>
+              {/* P1-7 : prix de référence calculé depuis le poids réel, jamais
+                  estimé. Le libellé dit sur quoi il porte (kg ou litre). */}
               {pricePerUnit && (
                 <span className="block mt-1 text-xs sm:text-sm text-[#4B2E05]/80 font-seasons">
-                  Soit {pricePerUnit.value.toFixed(3)} DT {pricePerUnit.label}
-                  {currentWeight ? ` (${currentWeight})` : ''}
+                  Soit {pricePerUnit.value.toFixed(3)} DT/{pricePerUnit.label}
+                  <span className="text-[#4B2E05]/70"> pour {currentWeight}</span>
                 </span>
               )}
               {currentOriginalPrice &&
@@ -570,8 +559,12 @@ const ProductDetail: React.FC = () => {
                 ) : null}
               </div>
 
-              {/* À savoir (ancien bloc « Bienfaits » : les allégations santé du
-                  catalogue sont en cours de vérification juridique, voir audit §7) */}
+              {/* P1-7 : les anciennes formules étaient affichées sous le titre
+                  « Bienfaits », ce qui laissait entendre des effets sur la
+                  santé. Elles deviennent de simples caractéristiques
+                  (« À savoir »), sans promesse, et l'avertissement ci-dessous
+                  est explicite. Les allergènes, la conservation et la DDM ne
+                  s'affichent QUE s'ils sont renseignés par le producteur. */}
               <div className="col-span-2 pt-3 border-t border-gray-50">
                 <span
                   className="
@@ -583,23 +576,52 @@ const ProductDetail: React.FC = () => {
                 >
                   À savoir
                 </span>
-                <div className="flex flex-wrap gap-1 sm:gap-1.5">
-                  {product.benefits.map((benefit, index) => (
-                    <span
-                      key={index}
-                      className="
-                        font-seasons
-                        text-[#357A32] bg-[#357A32]/5
-                        px-1.5 py-0.5 sm:px-2 sm:py-1
-                        rounded sm:rounded-md
-                        text-[10px] sm:text-xs md:text-sm
-                      "
-                    >
-                      {benefit}
-                    </span>
-                  ))}
-                </div>
+                {product.benefits.length > 0 ? (
+                  <>
+                    <div className="flex flex-wrap gap-1 sm:gap-1.5">
+                      {product.benefits.map((benefit, index) => (
+                        <span
+                          key={index}
+                          className="
+                            font-seasons
+                            text-[#4B2E05] bg-[#4B2E05]/5
+                            px-1.5 py-0.5 sm:px-2 sm:py-1
+                            rounded sm:rounded-md
+                            text-[10px] sm:text-xs md:text-sm
+                          "
+                        >
+                          {benefit}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-[10px] text-[#4B2E05]/70 leading-relaxed">
+                      Caractéristiques du produit. Ces mentions ne constituent pas
+                      un avis médical ni une allégation de santé.
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-xs text-gray-600">
+                    Aucune caractéristique particulière n’est déclarée pour ce produit.
+                  </p>
+                )}
               </div>
+
+              {[
+                { label: 'Allergènes', value: product.allergens },
+                { label: 'Conservation', value: product.storage },
+                { label: 'À consommer de préférence avant', value: product.bestBefore },
+              ]
+                .filter((row) => Boolean(row.value && String(row.value).trim()))
+                .map((row) => (
+                  <div key={row.label} className="col-span-2 pt-3 border-t border-gray-50">
+                    <span className="block font-seasons uppercase tracking-widest text-gray-500 text-[9px] sm:text-[10px] md:text-xs mb-1">
+                      {row.label}
+                    </span>
+                    <span className="text-[#4B2E05] font-seasons text-xs sm:text-sm">
+                      {row.value}
+                    </span>
+                  </div>
+                ))}
             </div>
 
             {/* ── Actions (Desktop) ── */}

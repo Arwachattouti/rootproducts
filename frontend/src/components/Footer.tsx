@@ -176,6 +176,7 @@ const Footer: React.FC = () => {
                 { name: 'Ateliers & visites', path: '/ateliers' },
                 { name: 'Le journal', path: '/blog' },
                 { name: 'Plan du site', path: '/plan-du-site' },
+                { name: 'Se désinscrire de la newsletter', path: '/newsletter/desinscription' },
               ].map((link) => (
                 <li key={link.path}>
                   <Link

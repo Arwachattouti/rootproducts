@@ -50,6 +50,7 @@ const Privacy = lazy(() => import('../pages/utilisateur/Privacy'));
 const Terms = lazy(() => import('../pages/utilisateur/Terms'));
 const PrivacyPreferences = lazy(() => import('../pages/utilisateur/PrivacyPreferences'));
 const SiteMapPage = lazy(() => import('../pages/utilisateur/SiteMapPage'));
+const NewsletterUnsubscribe = lazy(() => import('../pages/utilisateur/NewsletterUnsubscribe'));
 const NotFound = lazy(() => import('../pages/utilisateur/NotFound'));
 import RouteMetadata from '../components/RouteMetadata';
 const Login = lazy(() => import('../pages/authentification/Login'));
@@ -174,6 +175,7 @@ const AppRoutes = () => {
                 <Route path="/mentions-legales" element={<Legal />} />
                 <Route path="/conditions-generales-de-vente" element={<Terms />} />
                 <Route path="/plan-du-site" element={<SiteMapPage />} />
+                <Route path="/newsletter/desinscription" element={<NewsletterUnsubscribe />} />
                 <Route path="/order-confirmation" element={
                   <div className="min-h-screen bg-gray-50 flex items-center justify-center">
                     <div className="text-center">
