@@ -36,7 +36,7 @@ const Terms = () => {
       <meta name="description" content="Conditions de vente : produits et prix, commande, paiement, livraison, retours et réclamations." />
       <meta name="robots" content="noindex" />
     </Helmet>
-    <h1 className="text-3xl font-semibold text-[#4B2E05]">Conditions générales de vente</h1>
+    <h1 className="text-3xl font-semibold text-cacao">Conditions générales de vente</h1>
     <p className="mt-2 text-sm text-gray-600">
       Ces conditions s’appliquent à toute commande passée sur la boutique {company.brandName}.
     </p>
@@ -115,7 +115,7 @@ const Terms = () => {
         </p>
         <p className="mt-3">
           Pour toute question sur ces conditions, utilisez le{' '}
-          <Link className="font-semibold text-[#357A32] underline" to="/contact">formulaire de contact</Link>.
+          <Link className="font-semibold text-olive underline" to="/contact">formulaire de contact</Link>.
         </p>
         <DraftTodo>désigner le médiateur compétent et la juridiction applicable.</DraftTodo>
       </section>

@@ -157,7 +157,7 @@ const closeProductMenu = () => {
             {/* 1. LIEN ACCUEIL */}
             <Link
               to="/"
-              className="relative font-seasons text-[#4B2E05] hover:text-[#357A32] px-2 py-2 text-2xl font-medium transition-colors duration-300 after:absolute after:-bottom-1 after:left-0 after:w-0 after:h-0.5 after:bg-[#357A32] after:transition-all after:duration-300 hover:after:w-full"
+              className="relative font-seasons text-cacao hover:text-olive px-2 py-2 text-2xl font-medium transition-colors duration-300 after:absolute after:-bottom-1 after:left-0 after:w-0 after:h-0.5 after:bg-olive after:transition-all after:duration-300 hover:after:w-full"
             >
               Accueil
             </Link>
@@ -177,7 +177,7 @@ const closeProductMenu = () => {
                 onKeyDown={(event) => {
                   if (event.key === 'Escape') setIsProductsOpen(false);
                 }}
-                className="flex items-center font-seasons text-[#4B2E05] hover:text-[#357A32] text-2xl transition-colors py-2"
+                className="flex items-center font-seasons text-cacao hover:text-olive text-2xl transition-colors py-2"
               >
                 Nos produits
                 <ChevronDown
@@ -200,12 +200,12 @@ const closeProductMenu = () => {
                     key={family.id}
                     to={familyHref(family)}
                     onClick={closeProductMenu}
-                    className="flex flex-col p-3 rounded-lg hover:bg-[#F5F2EA] focus-visible:bg-[#F5F2EA] transition-colors text-left"
+                    className="flex flex-col p-3 rounded-lg hover:bg-paille focus-visible:bg-paille transition-colors text-left"
                   >
-                    <span className="font-seasons text-[#4B2E05] text-lg font-bold">
+                    <span className="font-seasons text-cacao text-lg font-bold">
                       {family.label}
                     </span>
-                    <span className="text-xs text-[#4B2E05]/80 font-seasons leading-tight">
+                    <span className="text-xs text-cacao/80 font-seasons leading-tight">
                       {family.description}
                     </span>
                   </Link>
@@ -218,7 +218,7 @@ const closeProductMenu = () => {
               <Link
                 key={link.path}
                 to={link.path}
-                className="relative font-seasons text-[#4B2E05] hover:text-[#357A32] px-2 py-2 text-2xl font-medium transition-colors duration-300 after:absolute after:-bottom-1 after:left-0 after:w-0 after:h-0.5 after:bg-[#357A32] after:transition-all after:duration-300 hover:after:w-full"
+                className="relative font-seasons text-cacao hover:text-olive px-2 py-2 text-2xl font-medium transition-colors duration-300 after:absolute after:-bottom-1 after:left-0 after:w-0 after:h-0.5 after:bg-olive after:transition-all after:duration-300 hover:after:w-full"
               >
                 {link.name}
               </Link>
@@ -246,12 +246,12 @@ const closeProductMenu = () => {
                 placeholder="Rechercher..."
                 aria-expanded={searchResults.length > 0}
                 aria-controls="suggestions-recherche"
-                className="border border-[#357A32] rounded-full py-1.5 pl-4 pr-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#357A32] text-sm w-full transition-all"
+                className="border border-olive rounded-full py-1.5 pl-4 pr-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-olive text-sm w-full transition-all"
               />
               <button
                 type="submit"
                 aria-label="Lancer la recherche"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4B2E05] hover:text-[#357A32]"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-cacao hover:text-olive"
               >
                 <Search className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -266,11 +266,11 @@ const closeProductMenu = () => {
                       <Link
                         to={productPath(product)}
                         onClick={() => setSearchQuery('')}
-                        className="block px-4 py-2 text-sm text-[#4B2E05] hover:bg-[#F5F2EA]"
+                        className="block px-4 py-2 text-sm text-cacao hover:bg-paille"
                       >
                         {product.name}
                         {product.category && (
-                          <span className="block text-xs text-[#4B2E05]/70">{product.category}</span>
+                          <span className="block text-xs text-cacao/70">{product.category}</span>
                         )}
                       </Link>
                     </li>
@@ -279,7 +279,7 @@ const closeProductMenu = () => {
                     <button
                       type="button"
                       onClick={() => goToSearchResults(searchQuery)}
-                      className="w-full text-left px-4 py-2 text-sm font-semibold text-[#357A32] hover:bg-[#F5F2EA]"
+                      className="w-full text-left px-4 py-2 text-sm font-semibold text-olive hover:bg-paille"
                     >
                       Voir tous les résultats pour « {searchQuery.trim()} »
                     </button>
@@ -296,7 +296,7 @@ const closeProductMenu = () => {
             {/* Panier (Visible partout) */}
             <button
               onClick={handleCartClick}
-              className="relative p-2 text-[#4B2E05] hover:text-[#357A32] transition-all duration-300 hover:scale-110"
+              className="relative p-2 text-cacao hover:text-olive transition-all duration-300 hover:scale-110"
             >
               <ShoppingCart className="h-6 w-6" />
               {totalItems > 0 && (
@@ -319,7 +319,7 @@ const closeProductMenu = () => {
                     : 'Se connecter ou s’inscrire'
                 }
                 onClick={() => setIsAccountMenuOpen((open) => !open)}
-                className="flex items-center text-[#4B2E05] hover:text-[#357A32] transition-colors duration-300"
+                className="flex items-center text-cacao hover:text-olive transition-colors duration-300"
               >
                 <User className="h-5 w-5 mr-1" aria-hidden="true" />
                 {authState.isAuthenticated && (
@@ -342,16 +342,16 @@ const closeProductMenu = () => {
                       <p className="text-lg font-seasons text-gray-900">{authState.user?.firstName} {authState.user?.lastName}</p>
                       <p className="text-sm font-seasons text-gray-500">{authState.user?.email}</p>
                     </div>
-                    <Link to="/account" className="flex items-center px-4 py-2 text-base font-seasons text-[#4B2E05] hover:bg-[#F5F2EA]"><User className="h-4 w-4 mr-2" /> Mon Compte</Link>
+                    <Link to="/account" className="flex items-center px-4 py-2 text-base font-seasons text-cacao hover:bg-paille"><User className="h-4 w-4 mr-2" /> Mon Compte</Link>
                     {authState.user?.role === 'admin' && (
-                      <Link to="/admin" className="flex items-center px-4 py-2 text-base font-seasons text-[#4B2E05] hover:bg-[#F5F2EA]"><div className="h-4 w-4 mr-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-sm"></div> Administration</Link>
+                      <Link to="/admin" className="flex items-center px-4 py-2 text-base font-seasons text-cacao hover:bg-paille"><div className="h-4 w-4 mr-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-sm"></div> Administration</Link>
                     )}
                     <button onClick={handleLogout} className="flex items-center w-full px-4 py-2 text-base font-seasons text-red-600 hover:bg-red-50 transition-colors"><div className="h-4 w-4 mr-2">→</div> Déconnexion</button>
                   </>
                 ) : (
                   <>
-                    <Link to="/login" className="flex items-center px-4 py-2 text-lg font-seasons text-[#4B2E05] hover:bg-[#F5F2EA]"><div className="h-4 w-4 mr-2">→</div> Connexion</Link>
-                    <Link to="/register" className="flex items-center px-4 py-2 text-lg font-seasons text-[#4B2E05] hover:bg-[#F5F2EA]"><User className="h-4 w-4 mr-2" /> Inscription</Link>
+                    <Link to="/login" className="flex items-center px-4 py-2 text-lg font-seasons text-cacao hover:bg-paille"><div className="h-4 w-4 mr-2">→</div> Connexion</Link>
+                    <Link to="/register" className="flex items-center px-4 py-2 text-lg font-seasons text-cacao hover:bg-paille"><User className="h-4 w-4 mr-2" /> Inscription</Link>
                   </>
                 )}
               </div>
@@ -364,7 +364,7 @@ const closeProductMenu = () => {
               aria-expanded={isMenuOpen}
               aria-controls="menu-mobile"
               aria-label={isMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-              className="lg:hidden p-2 text-[#4B2E05] hover:text-[#357A32] transition-colors"
+              className="lg:hidden p-2 text-cacao hover:text-olive transition-colors"
             >
               {isMenuOpen ? (
                 <X className="h-7 w-7" aria-hidden="true" />
@@ -394,7 +394,7 @@ const closeProductMenu = () => {
 
           {/* Header du Menu */}
           <div className="flex justify-between items-center p-6 border-b border-gray-50">
-            <span className="font-seasons text-3xl text-[#4B2E05]">Menu</span>
+            <span className="font-seasons text-3xl text-cacao">Menu</span>
             <button
               onClick={() => setIsMenuOpen(false)}
               className="p-2 hover:bg-gray-100 rounded-full transition-colors"
@@ -420,12 +420,12 @@ const closeProductMenu = () => {
                   placeholder="Rechercher..."
                   aria-expanded={searchResults.length > 0}
                   aria-controls="suggestions-recherche-mobile"
-                  className="w-full border border-gray-200 rounded-lg py-2.5 px-4 pr-10 text-sm focus-visible:border-[#357A32] focus-visible:ring-2 focus-visible:ring-[#357A32]/30 transition-all font-seasons"
+                  className="w-full border border-gray-200 rounded-lg py-2.5 px-4 pr-10 text-sm focus-visible:border-olive focus-visible:ring-2 focus-visible:ring-olive/30 transition-all font-seasons"
                 />
                 <button
                   type="submit"
                   aria-label="Lancer la recherche"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#357A32]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-olive"
                 >
                   <Search className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -440,7 +440,7 @@ const closeProductMenu = () => {
                             setSearchQuery('');
                             closeProductMenu();
                           }}
-                          className="block px-3 py-2 text-sm text-[#4B2E05]"
+                          className="block px-3 py-2 text-sm text-cacao"
                         >
                           {product.name}
                         </Link>
@@ -450,7 +450,7 @@ const closeProductMenu = () => {
                       <button
                         type="button"
                         onClick={() => goToSearchResults(searchQuery)}
-                        className="w-full text-left px-3 py-2 text-sm font-semibold text-[#357A32]"
+                        className="w-full text-left px-3 py-2 text-sm font-semibold text-olive"
                       >
                         Voir tous les résultats
                       </button>
@@ -464,7 +464,7 @@ const closeProductMenu = () => {
                 <Link
                   to="/"
                   onClick={() => setIsMenuOpen(false)}
-                  className="flex items-center justify-between text-lg font-seasons text-[#4B2E05] py-3 border-b border-gray-50 active:bg-gray-50"
+                  className="flex items-center justify-between text-lg font-seasons text-cacao py-3 border-b border-gray-50 active:bg-gray-50"
                 >
                   Accueil
                 </Link>
@@ -476,7 +476,7 @@ const closeProductMenu = () => {
                     onClick={() => setIsProductsOpen(!isProductsOpen)}
                     aria-expanded={isProductsOpen}
                     aria-controls="menu-produits-mobile"
-                    className="flex items-center justify-between w-full text-lg font-seasons text-[#4B2E05] py-3"
+                    className="flex items-center justify-between w-full text-lg font-seasons text-cacao py-3"
                   >
                     <span>Nos produits</span>
                     <ChevronDown
@@ -497,7 +497,7 @@ const closeProductMenu = () => {
                           key={family.id}
                           to={familyHref(family)}
                           onClick={closeProductMenu}
-                          className="text-base text-left font-seasons text-[#4B2E05]/80 hover:text-[#357A32] py-2"
+                          className="text-base text-left font-seasons text-cacao/80 hover:text-olive py-2"
                         >
                           {family.label}
                         </Link>
@@ -512,7 +512,7 @@ const closeProductMenu = () => {
                     key={link.path}
                     to={link.path}
                     onClick={() => setIsMenuOpen(false)}
-                    className="flex items-center justify-between text-lg font-seasons text-[#4B2E05] py-3 border-b border-gray-50 active:bg-gray-50"
+                    className="flex items-center justify-between text-lg font-seasons text-cacao py-3 border-b border-gray-50 active:bg-gray-50"
                   >
                     {link.name}
                   </Link>
@@ -543,11 +543,11 @@ const closeProductMenu = () => {
                 <div className="flex flex-col gap-2">
                   {/* Info utilisateur compacte */}
                   <div className="flex items-center gap-3 mb-2 p-1">
-                    <div className="h-8 w-8 bg-[#357A32] rounded-full flex items-center justify-center text-white">
+                    <div className="h-8 w-8 bg-olive rounded-full flex items-center justify-center text-white">
                       <User className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#4B2E05] truncate leading-none">{authState.user?.firstName}</p>
+                      <p className="text-sm font-bold text-cacao truncate leading-none">{authState.user?.firstName}</p>
                       <p className="text-[10px] text-gray-500 truncate">{authState.user?.email}</p>
                     </div>
                   </div>
@@ -571,14 +571,14 @@ const closeProductMenu = () => {
                   <Link
                     to="/login"
                     onClick={() => setIsMenuOpen(false)}
-                    className="bg-[#357A32] text-white text-center py-3 rounded-xl font-seasons text-sm shadow-md"
+                    className="bg-olive text-white text-center py-3 rounded-xl font-seasons text-sm shadow-md"
                   >
                     Connexion
                   </Link>
                   <Link
                     to="/register"
                     onClick={() => setIsMenuOpen(false)}
-                    className="bg-white border border-gray-200 text-[#4B2E05] text-center py-3 rounded-xl font-seasons text-sm"
+                    className="bg-white border border-gray-200 text-cacao text-center py-3 rounded-xl font-seasons text-sm"
                   >
                     S'inscrire
                   </Link>

@@ -158,7 +158,7 @@ describe('SeoService', () => {
 
       expect(schema['@context']).toBe('https://schema.org/');
       expect(schema['@type']).toBe('Organization');
-      expect(schema.name).toBe('Root Products');
+      expect(schema.name).toBe('ROOT history');
       expect(schema.url).toBe(baseUrl);
       expect(schema.contactPoint).toBeDefined();
     });

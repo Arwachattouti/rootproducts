@@ -30,7 +30,7 @@ const FeaturedPost: React.FC<{ post: BlogPost }> = ({ post }) => (
           className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
         />
         <div className="absolute top-3 left-3 sm:top-4 sm:left-4 md:top-6 md:left-6">
-          <span className="bg-[#357A32] text-white px-2.5 sm:px-3 py-1 rounded-full text-[8px] sm:text-[9px] font-seasons uppercase tracking-widest shadow-lg">
+          <span className="bg-olive text-white px-2.5 sm:px-3 py-1 rounded-full text-[8px] sm:text-[9px] font-seasons uppercase tracking-widest shadow-lg">
             À la une
           </span>
         </div>
@@ -40,7 +40,7 @@ const FeaturedPost: React.FC<{ post: BlogPost }> = ({ post }) => (
       <div className="p-5 sm:p-6 md:p-8 lg:p-12 xl:p-16 flex flex-col justify-center">
         {/* Métadonnées */}
         <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4 md:mb-6 text-[9px] sm:text-[10px] md:text-xs font-seasons uppercase tracking-widest">
-          <span className="text-[#357A32]">{post.category}</span>
+          <span className="text-olive">{post.category}</span>
           <span>•</span>
           <span className="flex items-center gap-1">
             <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3" /> {post.readTime}
@@ -48,7 +48,7 @@ const FeaturedPost: React.FC<{ post: BlogPost }> = ({ post }) => (
         </div>
 
         {/* Titre */}
-        <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-seasons text-[#4B2E05] mb-3 sm:mb-4 md:mb-6 leading-tight group-hover:text-[#357A32] transition-colors">
+        <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-seasons text-cacao mb-3 sm:mb-4 md:mb-6 leading-tight group-hover:text-olive transition-colors">
           {post.title}
         </h2>
 
@@ -60,17 +60,17 @@ const FeaturedPost: React.FC<{ post: BlogPost }> = ({ post }) => (
         {/* Footer */}
         <div className="flex items-center justify-between pt-4 sm:pt-5 md:pt-6 border-t border-gray-50">
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 bg-gray-50 rounded-full flex items-center justify-center text-[#4B2E05] font-seasons border border-gray-100 text-[10px] sm:text-xs md:text-sm">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 bg-gray-50 rounded-full flex items-center justify-center text-cacao font-seasons border border-gray-100 text-[10px] sm:text-xs md:text-sm">
               {post.author.charAt(0)}
             </div>
-            <span className="text-[10px] sm:text-xs md:text-sm font-seasons text-[#4B2E05]">
+            <span className="text-[10px] sm:text-xs md:text-sm font-seasons text-cacao">
               {post.author}
             </span>
           </div>
 
           <Link
             to={blogPath(post)}
-            className="text-[9px] sm:text-[10px] md:text-sm font-seasons text-[#357A32] uppercase tracking-wider sm:tracking-widest flex items-center gap-1.5 sm:gap-2 transition-all underline underline-offset-4"
+            className="text-[9px] sm:text-[10px] md:text-sm font-seasons text-olive uppercase tracking-wider sm:tracking-widest flex items-center gap-1.5 sm:gap-2 transition-all underline underline-offset-4"
           >
             Lire{' '}
             <span className="hidden sm:inline font-seasons">l'article</span>
@@ -110,7 +110,7 @@ const Blog: React.FC = () => {
   if (isLoading)
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4">
-        <Loader2 className="h-8 w-8 sm:h-10 sm:w-10 animate-spin text-[#357A32]" />
+        <Loader2 className="h-8 w-8 sm:h-10 sm:w-10 animate-spin text-olive" />
       </div>
     );
 
@@ -124,15 +124,15 @@ const Blog: React.FC = () => {
       {/* Header */}
       <section className="py-8 sm:py-12 md:py-20 bg-gray-50 border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
-          <span className="inline-block px-2.5 sm:px-3 py-1 rounded bg-[#357A32]/10 text-[#357A32] text-[9px] sm:text-[10px] font-bold tracking-[0.15em] sm:tracking-[0.2em] uppercase">
+          <span className="inline-block px-2.5 sm:px-3 py-1 rounded bg-olive/10 text-olive text-[9px] sm:text-[10px] font-bold tracking-[0.15em] sm:tracking-[0.2em] uppercase">
             Journal & Conseils
           </span>
-          <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-seasons text-[#4B2E05] mt-3 sm:mt-4 md:mt-6 mb-3 sm:mb-4 md:mb-6">
+          <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-seasons text-cacao mt-3 sm:mt-4 md:mt-6 mb-3 sm:mb-4 md:mb-6">
             Notre Blog
           </h1>
           <p className="max-w-2xl mx-auto font-seasons text-sm sm:text-base md:text-lg lg:text-xl px-2">
             Conseils, bienfaits de nos{' '}
-            <span className="text-[#357A32] font-seasons">produits</span> et
+            <span className="text-olive font-seasons">produits</span> et
             secrets de terroir.
           </p>
         </div>
@@ -143,11 +143,11 @@ const Blog: React.FC = () => {
         <div className="flex flex-col lg:flex-row gap-4 sm:gap-5 md:gap-6 items-stretch lg:items-center justify-between mb-6 sm:mb-10 md:mb-16">
           {/* Barre de Recherche */}
           <div className="relative w-full lg:w-96 group">
-            <Search className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 group-focus-within:text-[#357A32] transition-colors" />
+            <Search className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 group-focus-within:text-olive transition-colors" />
             <input
               type="text"
               placeholder="Rechercher un article..."
-              className="w-full pl-10 sm:pl-11 pr-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-lg sm:rounded-xl focus:ring-4 focus:ring-[#357A32]/5 focus:border-[#357A32] outline-none text-xs sm:text-sm transition-all shadow-sm"
+              className="w-full pl-10 sm:pl-11 pr-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-lg sm:rounded-xl focus:ring-4 focus:ring-olive/5 focus:border-olive outline-none text-xs sm:text-sm transition-all shadow-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -166,7 +166,7 @@ const Blog: React.FC = () => {
                   }
                   className={`whitespace-nowrap px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 rounded-full text-[9px] sm:text-[10px] md:text-xs font-seasons uppercase tracking-wider sm:tracking-widest transition-all border shrink-0 ${
                     selectedCategory === cat.value
-                      ? 'bg-[#4B2E05] border-[#4B2E05] text-white font-seasons shadow-md shadow-[#4B2E05]/20'
+                      ? 'bg-cacao border-cacao text-white font-seasons shadow-md shadow-cacao/20'
                       : 'bg-white border-gray-100 font-seasons active:bg-gray-50'
                   }`}
                 >
@@ -214,7 +214,7 @@ const Blog: React.FC = () => {
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     />
                     <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3">
-                      <span className="bg-white/95 backdrop-blur-sm px-2 sm:px-2.5 py-0.5 sm:py-1 rounded text-[8px] sm:text-[9px] font-seasons uppercase text-[#357A32] shadow-sm">
+                      <span className="bg-white/95 backdrop-blur-sm px-2 sm:px-2.5 py-0.5 sm:py-1 rounded text-[8px] sm:text-[9px] font-seasons uppercase text-olive shadow-sm">
                         {post.category}
                       </span>
                     </div>
@@ -237,7 +237,7 @@ const Blog: React.FC = () => {
                   </div>
 
                   {/* Titre */}
-                  <h3 className="text-base sm:text-lg md:text-xl lg:text-2xl font-seasons text-[#4B2E05] mb-2 sm:mb-3 group-hover:text-[#357A32] transition-colors leading-snug">
+                  <h3 className="text-base sm:text-lg md:text-xl lg:text-2xl font-seasons text-cacao mb-2 sm:mb-3 group-hover:text-olive transition-colors leading-snug">
                     {post.title}
                   </h3>
 
@@ -249,7 +249,7 @@ const Blog: React.FC = () => {
                   {/* Lien */}
                   <Link
                     to={blogPath(post)}
-                    className="mt-auto text-[9px] sm:text-[10px] md:text-xs lg:text-sm font-seasons text-[#357A32] uppercase tracking-[0.15em] sm:tracking-[0.2em] flex items-center gap-1.5 sm:gap-2 group-hover:gap-2.5 sm:group-hover:gap-3 transition-all"
+                    className="mt-auto text-[9px] sm:text-[10px] md:text-xs lg:text-sm font-seasons text-olive uppercase tracking-[0.15em] sm:tracking-[0.2em] flex items-center gap-1.5 sm:gap-2 group-hover:gap-2.5 sm:group-hover:gap-3 transition-all"
                   >
                     Lire l'article
                     <ArrowRight className="w-2.5 h-2.5 sm:w-3 sm:h-3" />

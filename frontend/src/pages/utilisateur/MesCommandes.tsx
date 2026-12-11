@@ -82,8 +82,8 @@ const MesCommandes: React.FC = () => {
         {/* Header */}
         <div className="mb-8 sm:mb-12">
           <div className="flex items-center gap-3 mb-4">
-            <Package className="w-8 h-8 text-[#357A32]" />
-            <h1 className="text-3xl sm:text-4xl font-serif text-[#4B2E05]">Mes commandes</h1>
+            <Package className="w-8 h-8 text-olive" />
+            <h1 className="text-3xl sm:text-4xl font-serif text-cacao">Mes commandes</h1>
           </div>
           <p className="text-gray-600 text-sm sm:text-base">Suivi de l'historique de vos commandes</p>
         </div>
@@ -91,7 +91,7 @@ const MesCommandes: React.FC = () => {
         {/* Loading State */}
         {isLoading && (
           <div className="flex flex-col items-center justify-center py-12">
-            <Loader2 className="animate-spin w-10 h-10 text-[#357A32] mb-3" />
+            <Loader2 className="animate-spin w-10 h-10 text-olive mb-3" />
             <p className="text-gray-600">Chargement de vos commandes...</p>
           </div>
         )}
@@ -115,7 +115,7 @@ const MesCommandes: React.FC = () => {
             <p className="text-gray-600 mb-6">Vous n'avez pas encore passé de commande.</p>
             <button
               onClick={() => navigate('/products')}
-              className="inline-block bg-[#357A32] text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors"
+              className="inline-block bg-olive text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors"
             >
               Découvrir nos produits
             </button>
@@ -136,7 +136,7 @@ const MesCommandes: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mb-3 sm:mb-2">
                       <div>
                         <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold">Commande N°</p>
-                        <p className="font-mono text-sm sm:text-base text-[#4B2E05] font-semibold break-all">
+                        <p className="font-mono text-sm sm:text-base text-cacao font-semibold break-all">
                           #{(order._id || order.id || '').substring(0, 12)}...
                         </p>
                       </div>
@@ -171,7 +171,7 @@ const MesCommandes: React.FC = () => {
                   <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
                     <button
                       onClick={() => navigate(`/commande/${order._id}`)}
-                      className="flex items-center justify-center gap-2 bg-[#357A32] text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors whitespace-nowrap font-seasons uppercase text-sm tracking-wide"
+                      className="flex items-center justify-center gap-2 bg-olive text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors whitespace-nowrap font-seasons uppercase text-sm tracking-wide"
                     >
                       Détails
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -179,7 +179,7 @@ const MesCommandes: React.FC = () => {
                     <button
                       onClick={() => reorder(order)}
                       disabled={reorderingId === (order._id || order.id)}
-                      className="flex items-center justify-center gap-2 border border-[#4B2E05] text-[#4B2E05] px-5 py-3 rounded-lg hover:bg-[#F5F2EA] transition-colors whitespace-nowrap font-seasons uppercase text-sm tracking-wide disabled:opacity-60"
+                      className="flex items-center justify-center gap-2 border border-cacao text-cacao px-5 py-3 rounded-lg hover:bg-paille transition-colors whitespace-nowrap font-seasons uppercase text-sm tracking-wide disabled:opacity-60"
                     >
                       {reorderingId === (order._id || order.id) ? (
                         <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

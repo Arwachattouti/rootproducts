@@ -32,7 +32,7 @@ const CommandeDetail: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-white px-4">
-        <Loader2 className="animate-spin w-10 h-10 text-[#357A32] mb-3" />
+        <Loader2 className="animate-spin w-10 h-10 text-olive mb-3" />
         <p className="text-gray-600">Chargement de votre commande...</p>
       </div>
     );
@@ -47,7 +47,7 @@ const CommandeDetail: React.FC = () => {
           <p className="text-gray-600 mb-6">Impossible de charger les détails de votre commande.</p>
           <button
             onClick={() => navigate('/mes-commandes')}
-            className="bg-[#357A32] text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors inline-flex items-center gap-2"
+            className="bg-olive text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors inline-flex items-center gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
             Retour à mes commandes
@@ -98,7 +98,7 @@ const CommandeDetail: React.FC = () => {
         {/* Header with Back Button */}
         <button
           onClick={() => navigate('/mes-commandes')}
-          className="flex items-center gap-2 text-[#357A32] hover:text-[#2a5c24] mb-8 font-semibold transition-colors"
+          className="flex items-center gap-2 text-olive hover:text-[#2a5c24] mb-8 font-semibold transition-colors"
         >
           <ArrowLeft className="w-5 h-5" />
           Retour à mes commandes
@@ -109,7 +109,7 @@ const CommandeDetail: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
             <div>
               <p className="text-sm text-gray-500 uppercase tracking-wide font-semibold mb-1">Numéro de commande</p>
-              <p className="font-mono text-2xl text-[#4B2E05] font-bold">#{(order._id || order.id || '').substring(0, 12)}...</p>
+              <p className="font-mono text-2xl text-cacao font-bold">#{(order._id || order.id || '').substring(0, 12)}...</p>
             </div>
             <div className={`inline-block px-4 py-2 rounded-full font-semibold text-lg ${getStatusColor(order.status)}`}>
               {getStatusLabel(order.status)}
@@ -120,7 +120,7 @@ const CommandeDetail: React.FC = () => {
 
         {/* Status Timeline */}
         <div className="mb-12 p-6 bg-gray-50 rounded-lg">
-          <h3 className="font-semibold text-[#4B2E05] mb-6">Statut de votre commande</h3>
+          <h3 className="font-semibold text-cacao mb-6">Statut de votre commande</h3>
           <div className="flex items-center justify-between relative">
             {statusOrder.map((status, index) => (
               <div key={status} className="flex flex-col items-center flex-1 relative">
@@ -128,14 +128,14 @@ const CommandeDetail: React.FC = () => {
                 {index < statusOrder.length - 1 && (
                   <div
                     className={`absolute top-5 left-[50%] w-[calc(100%-1rem)] h-1 ${
-                      currentStatusIndex >= index ? 'bg-[#357A32]' : 'bg-gray-300'
+                      currentStatusIndex >= index ? 'bg-olive' : 'bg-gray-300'
                     }`}
                   />
                 )}
                 {/* Circle */}
                 <div
                   className={`relative w-10 h-10 rounded-full flex items-center justify-center mb-3 font-semibold text-white z-10 ${
-                    currentStatusIndex >= index ? 'bg-[#357A32]' : 'bg-gray-300'
+                    currentStatusIndex >= index ? 'bg-olive' : 'bg-gray-300'
                   }`}
                 >
                   {currentStatusIndex >= index ? (
@@ -158,7 +158,7 @@ const CommandeDetail: React.FC = () => {
           <div className="lg:col-span-2 space-y-8">
             {/* Items */}
             <div className="border border-gray-200 rounded-lg p-6">
-              <h3 className="text-lg font-semibold text-[#4B2E05] mb-6 flex items-center gap-2">
+              <h3 className="text-lg font-semibold text-cacao mb-6 flex items-center gap-2">
                 <Package className="w-5 h-5" />
                 Articles commandés ({order.items.length})
               </h3>
@@ -179,7 +179,7 @@ const CommandeDetail: React.FC = () => {
                     <div className="flex-1">
                       <h4 className="font-semibold text-gray-900 mb-1">{item.name}</h4>
                       <p className="text-sm text-gray-600 mb-2">Quantité: {item.quantity}</p>
-                      <p className="font-semibold text-[#357A32]">{item.price} DT</p>
+                      <p className="font-semibold text-olive">{item.price} DT</p>
                     </div>
                   </div>
                 ))}
@@ -188,7 +188,7 @@ const CommandeDetail: React.FC = () => {
 
             {/* Shipping Address */}
             <div className="border border-gray-200 rounded-lg p-6">
-              <h3 className="text-lg font-semibold text-[#4B2E05] mb-4 flex items-center gap-2">
+              <h3 className="text-lg font-semibold text-cacao mb-4 flex items-center gap-2">
                 <MapPin className="w-5 h-5" />
                 Adresse de livraison
               </h3>
@@ -199,7 +199,7 @@ const CommandeDetail: React.FC = () => {
                 {order.customerPhone && (
                   <p>
                     Téléphone :{' '}
-                    <a href={`tel:${order.customerPhone}`} className="text-[#357A32] underline underline-offset-2">
+                    <a href={`tel:${order.customerPhone}`} className="text-olive underline underline-offset-2">
                       {formatTunisianPhone(order.customerPhone)}
                     </a>
                   </p>
@@ -218,7 +218,7 @@ const CommandeDetail: React.FC = () => {
             {/* Tracking Info */}
             {order.trackingNumber && (
               <div className="border border-gray-200 rounded-lg p-6 bg-blue-50">
-                <h3 className="text-lg font-semibold text-[#4B2E05] mb-4 flex items-center gap-2">
+                <h3 className="text-lg font-semibold text-cacao mb-4 flex items-center gap-2">
                   <Truck className="w-5 h-5" />
                   Numéro de suivi
                 </h3>
@@ -231,7 +231,7 @@ const CommandeDetail: React.FC = () => {
           <div className="space-y-6">
             {/* Payment Details */}
             <div className="border border-gray-200 rounded-lg p-6">
-              <h3 className="font-semibold text-[#4B2E05] mb-4">Détails du paiement</h3>
+              <h3 className="font-semibold text-cacao mb-4">Détails du paiement</h3>
               <div className="space-y-3 text-sm">
                 {/* Le total enregistré inclut désormais la livraison : on
                     affiche le détail au lieu de le déduire. */}
@@ -257,14 +257,14 @@ const CommandeDetail: React.FC = () => {
                 </div>
                 <div className="border-t pt-3 flex justify-between text-base font-bold">
                   <span>Total</span>
-                  <span className="text-[#357A32]">{order.total.toFixed(3)} DT</span>
+                  <span className="text-olive">{order.total.toFixed(3)} DT</span>
                 </div>
               </div>
             </div>
 
             {/* Payment Status */}
             <div className="border border-gray-200 rounded-lg p-6">
-              <h3 className="font-semibold text-[#4B2E05] mb-4">Mode de paiement</h3>
+              <h3 className="font-semibold text-cacao mb-4">Mode de paiement</h3>
               <div className="space-y-3 text-sm">
                 <div>
                   <p className="text-gray-600 mb-1">Méthode</p>
@@ -286,7 +286,7 @@ const CommandeDetail: React.FC = () => {
             {/* Need Help */}
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
               <p className="text-sm text-gray-700 mb-4">Vous avez une question sur votre commande ?</p>
-              <button className="w-full bg-[#357A32] text-white py-2 rounded-lg hover:bg-[#2a5c24] transition-colors text-sm font-semibold">
+              <button className="w-full bg-olive text-white py-2 rounded-lg hover:bg-[#2a5c24] transition-colors text-sm font-semibold">
                 Contacter le support
               </button>
             </div>

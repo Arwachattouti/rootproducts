@@ -41,7 +41,7 @@ const Footer: React.FC = () => {
           <div>
             <h3
               className="
-                font-seasons text-[#C8AD7F] uppercase
+                font-seasons text-sable uppercase
                 tracking-wider
                 text-sm sm:text-lg md:text-xl lg:text-3xl
                 mb-3 sm:mb-4
@@ -56,7 +56,7 @@ const Footer: React.FC = () => {
                   className="
                     h-4 w-4 sm:h-5 sm:w-5
                     mr-2 sm:mr-3
-                    text-[#C8AD7F] shrink-0
+                    text-sable shrink-0
                     group-hover:scale-110 transition-transform
                   "
                 />
@@ -75,7 +75,7 @@ const Footer: React.FC = () => {
                   className="
                     h-4 w-4 sm:h-5 sm:w-5
                     mr-2 sm:mr-3
-                    text-[#C8AD7F] shrink-0
+                    text-sable shrink-0
                     group-hover:scale-110 transition-transform
                   "
                 />
@@ -95,7 +95,7 @@ const Footer: React.FC = () => {
                   className="
                     h-4 w-4 sm:h-5 sm:w-5
                     mr-2 sm:mr-3
-                    text-[#C8AD7F] shrink-0
+                    text-sable shrink-0
                     group-hover:scale-110 transition-transform
                   "
                 />
@@ -118,7 +118,7 @@ const Footer: React.FC = () => {
           <div>
             <h3
               className="
-                font-seasons text-[#C8AD7F] uppercase
+                font-seasons text-sable uppercase
                 tracking-wider
                 text-sm sm:text-lg md:text-xl lg:text-3xl
                 mb-3 sm:mb-4
@@ -159,7 +159,7 @@ const Footer: React.FC = () => {
           <div>
             <h3
               className="
-                font-seasons text-[#C8AD7F] uppercase
+                font-seasons text-sable uppercase
                 tracking-wider
                 text-sm sm:text-lg md:text-xl lg:text-3xl
                 mb-3 sm:mb-4
@@ -200,7 +200,7 @@ const Footer: React.FC = () => {
           <div>
             <h3
               className="
-                font-seasons text-[#C8AD7F] uppercase
+                font-seasons text-sable uppercase
                 tracking-wider
                 text-sm sm:text-lg md:text-xl lg:text-3xl
                 mb-3 sm:mb-4
@@ -230,7 +230,7 @@ const Footer: React.FC = () => {
                   rel="noopener noreferrer"
                   className={`
                     p-1.5 sm:p-2
-                    bg-[#4a5303] rounded-lg
+                    bg-terre rounded-lg
                     transition-all duration-300
                     transform hover:-translate-y-1
                     ${social.color}
@@ -251,7 +251,7 @@ const Footer: React.FC = () => {
           <div>
             <h3
               className="
-               font-seasons text-[#C8AD7F] uppercase
+               font-seasons text-sable uppercase
                 tracking-wider
                 text-sm sm:text-lg md:text-xl lg:text-3xl
                 mb-3 sm:mb-4
@@ -272,7 +272,7 @@ const Footer: React.FC = () => {
                     to={link.path}
                     className="
                       font-seasons
-                      hover:text-[#C8AD7F] transition-colors
+                      hover:text-sable transition-colors
                       underline-offset-4 hover:underline
                       text-xs sm:text-sm md:text-base lg:text-xl
                     "
@@ -311,7 +311,7 @@ const Footer: React.FC = () => {
           © {currentYear}{' '}
           <span
             className="
-              text-[#C8AD7F] font-semibold
+              text-sable font-semibold
               text-xs sm:text-sm md:text-base lg:text-xl
             "
           >

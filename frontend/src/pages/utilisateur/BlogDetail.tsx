@@ -60,8 +60,8 @@ const BlogDetail: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4">
-        <Loader2 className="h-10 w-10 sm:h-12 sm:w-12 animate-spin text-[#357A32] mb-4" />
-        <p className="text-sm sm:text-base font-seasons uppercase tracking-widest text-[#4B2E05] text-center">
+        <Loader2 className="h-10 w-10 sm:h-12 sm:w-12 animate-spin text-olive mb-4" />
+        <p className="text-sm sm:text-base font-seasons uppercase tracking-widest text-cacao text-center">
           Infusion de l'article...
         </p>
       </div>
@@ -72,8 +72,8 @@ const BlogDetail: React.FC = () => {
   if (error || !blog) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center px-4 py-8">
-        <div className="bg-[#FDFCF9] p-6 sm:p-8 md:p-10 rounded-2xl sm:rounded-[2rem] shadow-sm text-center w-full max-w-md border border-gray-100">
-          <h2 className="text-2xl sm:text-3xl font-seasons text-[#4B2E05] mb-4 sm:mb-6">
+        <div className="bg-creme p-6 sm:p-8 md:p-10 rounded-2xl sm:rounded-[2rem] shadow-sm text-center w-full max-w-md border border-gray-100">
+          <h2 className="text-2xl sm:text-3xl font-seasons text-cacao mb-4 sm:mb-6">
             Article introuvable
           </h2>
           <p className="text-sm sm:text-base text-gray-600 mb-6 font-seasons">
@@ -81,7 +81,7 @@ const BlogDetail: React.FC = () => {
           </p>
           <button
             onClick={() => navigate('/blog')}
-            className="w-full sm:w-auto bg-[#357A32] text-white px-6 sm:px-8 py-3 rounded-full hover:bg-[#4B2E05] transition-all font-bold font-seasons text-xs sm:text-sm uppercase tracking-widest active:scale-95"
+            className="w-full sm:w-auto bg-olive text-white px-6 sm:px-8 py-3 rounded-full hover:bg-cacao transition-all font-bold font-seasons text-xs sm:text-sm uppercase tracking-widest active:scale-95"
           >
             Retour au journal
           </button>
@@ -121,15 +121,15 @@ const BlogDetail: React.FC = () => {
           {/* Bouton Retour */}
           <button
             onClick={() => navigate(-1)}
-            className="group flex items-center text-[#4B2E05] font-seasons text-xs sm:text-sm uppercase tracking-wider hover:text-[#357A32] transition-colors"
+            className="group flex items-center text-cacao font-seasons text-xs sm:text-sm uppercase tracking-wider hover:text-olive transition-colors"
           >
-            <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5 mr-0.5 sm:mr-1 group-hover:-translate-x-1 transition-transform text-[#357A32]" />
+            <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5 mr-0.5 sm:mr-1 group-hover:-translate-x-1 transition-transform text-olive" />
             <span className="hidden xs:inline">Retour</span>
           </button>
 
           {/* Titre mobile (visible uniquement sur mobile) */}
           <div className="flex-1 mx-4 sm:hidden">
-            <p className="text-xs font-seasons text-[#4B2E05] truncate text-center">
+            <p className="text-xs font-seasons text-cacao truncate text-center">
               {blog.title}
             </p>
           </div>
@@ -138,9 +138,9 @@ const BlogDetail: React.FC = () => {
           <div className="relative">
             <button 
               onClick={() => setShowShareMenu(!showShareMenu)}
-              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-[#FDFCF9] rounded-full text-[#4B2E05] border border-gray-100 font-seasons text-[10px] sm:text-xs uppercase tracking-wider hover:border-[#357A32] transition-colors active:scale-95"
+              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-creme rounded-full text-cacao border border-gray-100 font-seasons text-[10px] sm:text-xs uppercase tracking-wider hover:border-olive transition-colors active:scale-95"
             >
-              <Share2 size={14} className="text-[#357A32] sm:w-4 sm:h-4" /> 
+              <Share2 size={14} className="text-olive sm:w-4 sm:h-4" /> 
               <span className="hidden sm:inline">Partager</span>
             </button>
 
@@ -207,12 +207,12 @@ const BlogDetail: React.FC = () => {
             {/* Header de l'article */}
             <header className="mb-8 sm:mb-10 md:mb-14">
               {/* Catégorie */}
-              <div className="inline-flex items-center px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-[#357A32]/10 text-[#357A32] text-[10px] sm:text-xs md:text-sm font-seasons uppercase tracking-widest mb-4 sm:mb-6">
+              <div className="inline-flex items-center px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-olive/10 text-olive text-[10px] sm:text-xs md:text-sm font-seasons uppercase tracking-widest mb-4 sm:mb-6">
                 {blog.category}
               </div>
 
               {/* Titre */}
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-seasons text-[#4B2E05] leading-tight sm:leading-[1.15] mb-6 sm:mb-8">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-seasons text-cacao leading-tight sm:leading-[1.15] mb-6 sm:mb-8">
                 {blog.title}
               </h1>
               
@@ -220,10 +220,10 @@ const BlogDetail: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-3 sm:gap-4 md:gap-6 text-xs sm:text-sm md:text-base">
                 {/* Auteur */}
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#4B2E05] text-white flex items-center justify-center text-[10px] sm:text-xs font-bold">
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-cacao text-white flex items-center justify-center text-[10px] sm:text-xs font-bold">
                     {blog.author.charAt(0)}
                   </div>
-                  <span className="font-seasons text-[#4B2E05]">{blog.author}</span>
+                  <span className="font-seasons text-cacao">{blog.author}</span>
                 </div>
 
                 {/* Séparateur mobile */}
@@ -231,7 +231,7 @@ const BlogDetail: React.FC = () => {
 
                 {/* Date */}
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <Calendar size={14} className="text-[#357A32] sm:w-[18px] sm:h-[18px]"/> 
+                  <Calendar size={14} className="text-olive sm:w-[18px] sm:h-[18px]"/> 
                   <span className="font-seasons text-gray-600">
                     {new Date(blog.date).toLocaleDateString('fr-FR', { 
                       day: 'numeric', 
@@ -246,7 +246,7 @@ const BlogDetail: React.FC = () => {
 
                 {/* Temps de lecture */}
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <Clock size={14} className="text-[#357A32] sm:w-[18px] sm:h-[18px]"/> 
+                  <Clock size={14} className="text-olive sm:w-[18px] sm:h-[18px]"/> 
                   <span className="font-seasons text-gray-600">{blog.readTime} de lecture</span>
                 </div>
               </div>
@@ -271,8 +271,8 @@ const BlogDetail: React.FC = () => {
             <article className="max-w-none">
               
               {/* Citation / Extrait */}
-              <div className="bg-[#FDFCF9] p-5 sm:p-6 md:p-8 lg:p-10 xl:p-12 rounded-xl sm:rounded-2xl md:rounded-[2rem] border-l-4 sm:border-l-[5px] md:border-l-[6px] border-[#357A32] mb-8 sm:mb-10 md:mb-12 shadow-sm">
-                <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-[#4B2E05] font-seasons leading-relaxed m-0 italic">
+              <div className="bg-creme p-5 sm:p-6 md:p-8 lg:p-10 xl:p-12 rounded-xl sm:rounded-2xl md:rounded-[2rem] border-l-4 sm:border-l-[5px] md:border-l-[6px] border-olive mb-8 sm:mb-10 md:mb-12 shadow-sm">
+                <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-cacao font-seasons leading-relaxed m-0 italic">
                   "{blog.excerpt}"
                 </p>
               </div>
@@ -285,12 +285,12 @@ const BlogDetail: React.FC = () => {
               {/* ==================== SECTION TAGS ==================== */}
               <div className="mt-10 sm:mt-12 md:mt-16 pt-6 sm:pt-8 md:pt-10 border-t border-gray-100">
                 <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-wrap">
-                  <Tag size={18} className="text-[#357A32] mt-1 sm:mt-0 sm:w-5 sm:h-5" />
+                  <Tag size={18} className="text-olive mt-1 sm:mt-0 sm:w-5 sm:h-5" />
                   <div className="flex flex-wrap gap-2 sm:gap-3">
                     {blog.tags.map(tag => (
                       <span 
                         key={tag} 
-                        className="bg-white border border-gray-100 text-[#4B2E05] px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-xs md:text-sm font-seasons transition-all hover:bg-[#357A32] hover:text-white hover:border-[#357A32] cursor-pointer active:scale-95"
+                        className="bg-white border border-gray-100 text-cacao px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-xs md:text-sm font-seasons transition-all hover:bg-olive hover:text-white hover:border-olive cursor-pointer active:scale-95"
                       >
                         #{tag}
                       </span>
@@ -301,8 +301,8 @@ const BlogDetail: React.FC = () => {
 
               {/* ==================== ACTIONS MOBILE ==================== */}
               <div className="mt-10 sm:mt-12 lg:hidden">
-                <div className="bg-[#FDFCF9] rounded-2xl p-5 sm:p-6 border border-gray-100">
-                  <h3 className="text-sm font-seasons uppercase tracking-widest mb-5 text-[#4B2E05]">
+                <div className="bg-creme rounded-2xl p-5 sm:p-6 border border-gray-100">
+                  <h3 className="text-sm font-seasons uppercase tracking-widest mb-5 text-cacao">
                     Partagez cet article
                   </h3>
                   <div className="flex gap-3">
@@ -339,20 +339,20 @@ const BlogDetail: React.FC = () => {
           <aside className="space-y-6 sm:space-y-8 lg:sticky lg:top-24 lg:self-start">
             
             {/* Widget Auteur */}
-            <div className="bg-[#FDFCF9] rounded-2xl sm:rounded-[2rem] lg:rounded-[2.5rem] p-5 sm:p-6 md:p-8 lg:p-10 border border-gray-50 shadow-sm">
+            <div className="bg-creme rounded-2xl sm:rounded-[2rem] lg:rounded-[2.5rem] p-5 sm:p-6 md:p-8 lg:p-10 border border-gray-50 shadow-sm">
               <h3 className="text-xs sm:text-sm font-seasons uppercase tracking-widest mb-5 sm:mb-6 md:mb-8 text-gray-500">
                 L'auteur
               </h3>
               
               <div className="flex items-center gap-3 sm:gap-4 md:gap-5 mb-4 sm:mb-5 md:mb-6">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-[#4B2E05] rounded-xl sm:rounded-2xl flex items-center justify-center text-white font-seasons text-xl sm:text-2xl md:text-3xl shadow-lg">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-cacao rounded-xl sm:rounded-2xl flex items-center justify-center text-white font-seasons text-xl sm:text-2xl md:text-3xl shadow-lg">
                   {blog.author.charAt(0)}
                 </div>
                 <div>
-                  <p className="font-seasons text-[#4B2E05] text-base sm:text-lg md:text-xl">
+                  <p className="font-seasons text-cacao text-base sm:text-lg md:text-xl">
                     {blog.author}
                   </p>
-                  <p className="text-[10px] sm:text-xs text-[#357A32] uppercase font-seasons tracking-widest mt-0.5 sm:mt-1">
+                  <p className="text-[10px] sm:text-xs text-olive uppercase font-seasons tracking-widest mt-0.5 sm:mt-1">
                     Expert Root
                   </p>
                 </div>
@@ -368,16 +368,16 @@ const BlogDetail: React.FC = () => {
               
               {/* Badge Conseils */}
               <div className="flex items-center gap-3 sm:gap-4 md:gap-5 bg-white p-4 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl md:rounded-[2rem] border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
-                <div className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 flex-shrink-0 flex items-center justify-center bg-[#357A32]/10 rounded-lg sm:rounded-xl">
-                  <MessageCircle className="text-[#357A32] w-5 h-5 sm:w-6 sm:h-6" />
+                <div className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 flex-shrink-0 flex items-center justify-center bg-olive/10 rounded-lg sm:rounded-xl">
+                  <MessageCircle className="text-olive w-5 h-5 sm:w-6 sm:h-6" />
                 </div>
-                <span className="text-xs sm:text-sm font-seasons uppercase tracking-wider text-[#4B2E05]">
+                <span className="text-xs sm:text-sm font-seasons uppercase tracking-wider text-cacao">
                   Conseils personnalisés
                 </span>
               </div>
               
               {/* Badge Culture Durable */}
-              <div className="flex items-center gap-3 sm:gap-4 md:gap-5 bg-[#4B2E05] p-4 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl md:rounded-[2rem] shadow-lg text-white hover:shadow-xl transition-shadow">
+              <div className="flex items-center gap-3 sm:gap-4 md:gap-5 bg-cacao p-4 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl md:rounded-[2rem] shadow-lg text-white hover:shadow-xl transition-shadow">
                 <div className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 flex-shrink-0 flex items-center justify-center bg-white/10 rounded-lg sm:rounded-xl">
                   <BookOpen className="text-white w-5 h-5 sm:w-6 sm:h-6" />
                 </div>
@@ -393,14 +393,14 @@ const BlogDetail: React.FC = () => {
             </div>
 
             {/* CTA Newsletter (visible sur desktop) */}
-            <div className="hidden lg:block bg-gradient-to-br from-[#357A32] to-[#2a6128] rounded-[2rem] p-8 text-white shadow-xl">
+            <div className="hidden lg:block bg-gradient-to-br from-olive to-[#2a6128] rounded-[2rem] p-8 text-white shadow-xl">
               <h4 className="font-seasons text-xl mb-3">
                 Restez informé
               </h4>
               <p className="text-sm opacity-90 mb-5 font-seasons leading-relaxed">
                 Recevez nos derniers articles et conseils directement dans votre boîte mail.
               </p>
-              <button className="w-full bg-white text-[#357A32] py-3 rounded-full font-seasons text-sm uppercase tracking-wider hover:bg-[#FDFCF9] transition-colors active:scale-95">
+              <button className="w-full bg-white text-olive py-3 rounded-full font-seasons text-sm uppercase tracking-wider hover:bg-creme transition-colors active:scale-95">
                 S'abonner
               </button>
             </div>
@@ -409,12 +409,12 @@ const BlogDetail: React.FC = () => {
 
         {/* ==================== SECTION ARTICLES SIMILAIRES (Mobile) ==================== */}
         <div className="mt-12 sm:mt-16 lg:hidden">
-          <h3 className="text-lg sm:text-xl font-seasons text-[#4B2E05] mb-6">
+          <h3 className="text-lg sm:text-xl font-seasons text-cacao mb-6">
             Continuer la lecture
           </h3>
           <button
             onClick={() => navigate('/blog')}
-            className="w-full bg-[#357A32] text-white py-4 rounded-2xl font-seasons uppercase tracking-wider text-sm hover:bg-[#4B2E05] transition-colors active:scale-[0.98]"
+            className="w-full bg-olive text-white py-4 rounded-2xl font-seasons uppercase tracking-wider text-sm hover:bg-cacao transition-colors active:scale-[0.98]"
           >
             Découvrir plus d'articles
           </button>
@@ -425,7 +425,7 @@ const BlogDetail: React.FC = () => {
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-white via-white to-transparent lg:hidden z-20">
         <button
           onClick={() => navigate('/blog')}
-          className="w-full bg-[#4B2E05] text-white py-4 rounded-2xl font-seasons uppercase tracking-wider text-sm shadow-xl flex items-center justify-center gap-2 active:scale-[0.98]"
+          className="w-full bg-cacao text-white py-4 rounded-2xl font-seasons uppercase tracking-wider text-sm shadow-xl flex items-center justify-center gap-2 active:scale-[0.98]"
         >
           <ArrowLeft size={18} />
           Retour aux articles

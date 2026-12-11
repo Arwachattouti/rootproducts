@@ -14,9 +14,9 @@ const pages = [
 
 const SiteMapPage = () => (
   <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-    <h1 className="text-3xl font-semibold text-[#4B2E05]">Plan du site</h1>
+    <h1 className="text-3xl font-semibold text-cacao">Plan du site</h1>
     <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-      {pages.map(([label, path]) => <li key={path}><Link className="inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-[#357A32] underline" to={path}>{label}</Link></li>)}
+      {pages.map(([label, path]) => <li key={path}><Link className="inline-flex min-h-11 items-center rounded-lg px-3 font-medium text-olive underline" to={path}>{label}</Link></li>)}
     </ul>
   </main>
 );

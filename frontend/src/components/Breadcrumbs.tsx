@@ -28,7 +28,7 @@ const Breadcrumbs: React.FC = () => {
       <ol className="flex items-center space-x-2 sm:space-x-4">
         <li>
           <div className="flex items-center">
-            <Link to="/" className="hover:text-[#357A32] transition-colors flex items-center">
+            <Link to="/" className="hover:text-olive transition-colors flex items-center">
               <Home className="h-4 w-4 mr-1 sm:mr-2" />
               <span className="hidden sm:inline">Accueil</span>
             </Link>
@@ -49,11 +49,11 @@ const Breadcrumbs: React.FC = () => {
               <div className="flex items-center">
                 <ChevronRight className="h-4 w-4 text-gray-500 flex-shrink-0 mx-1 sm:mx-2" />
                 {last ? (
-                  <span className="text-[#357A32] font-bold" aria-current="page">
+                  <span className="text-olive font-bold" aria-current="page">
                     {label}
                   </span>
                 ) : (
-                  <Link to={to} className="hover:text-[#357A32] transition-colors">
+                  <Link to={to} className="hover:text-olive transition-colors">
                     {label}
                   </Link>
                 )}

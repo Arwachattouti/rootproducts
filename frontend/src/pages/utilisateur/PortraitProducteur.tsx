@@ -68,8 +68,8 @@ const PortraitProducteur: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4 py-20" role="status">
-        <Loader2 className="h-10 w-10 animate-spin text-[#357A32] mb-4" />
-        <p className="font-seasons text-[#4B2E05]/70">Chargement du portrait…</p>
+        <Loader2 className="h-10 w-10 animate-spin text-olive mb-4" />
+        <p className="font-seasons text-cacao/70">Chargement du portrait…</p>
       </div>
     );
   }
@@ -81,11 +81,11 @@ const PortraitProducteur: React.FC = () => {
           <title>{missing ? 'Producteur introuvable' : 'Portrait indisponible'} | ROOT history</title>
           <meta name="robots" content="noindex" />
         </Helmet>
-        <Sprout className="h-12 w-12 text-[#357A32] mb-4" aria-hidden="true" />
-        <h1 className="font-seasons text-3xl sm:text-4xl text-[#4B2E05] mb-3">
+        <Sprout className="h-12 w-12 text-olive mb-4" aria-hidden="true" />
+        <h1 className="font-seasons text-3xl sm:text-4xl text-cacao mb-3">
           {missing ? 'Producteur introuvable' : 'Portrait indisponible'}
         </h1>
-        <p className="font-seasons text-[#4B2E05]/70 max-w-md mb-8">
+        <p className="font-seasons text-cacao/70 max-w-md mb-8">
           {missing
             ? "Ce portrait n'existe pas, ou n'est pas publié. Parcourez l'annuaire de nos producteurs."
             : "Ce portrait n'a pas pu être chargé. Réessayez dans un instant."}
@@ -95,14 +95,14 @@ const PortraitProducteur: React.FC = () => {
             <button
               type="button"
               onClick={() => refetch()}
-              className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-xl transition-colors"
+              className="inline-flex items-center gap-2 bg-olive hover:bg-cacao text-white font-seasons px-5 py-3 rounded-xl transition-colors"
             >
               Réessayer
             </button>
           )}
           <Link
             to="/producteurs"
-            className="inline-flex items-center gap-2 border border-[#4B2E05]/30 hover:border-[#357A32] text-[#4B2E05] font-seasons px-5 py-3 rounded-xl transition-colors"
+            className="inline-flex items-center gap-2 border border-cacao/30 hover:border-olive text-cacao font-seasons px-5 py-3 rounded-xl transition-colors"
           >
             <ArrowLeft className="h-4 w-4" /> Tous nos producteurs
           </Link>
@@ -118,22 +118,22 @@ const PortraitProducteur: React.FC = () => {
           <title>Producteur introuvable | ROOT history</title>
           <meta name="robots" content="noindex" />
         </Helmet>
-        <Sprout className="h-12 w-12 text-[#357A32] mb-4" aria-hidden="true" />
-        <h1 className="font-seasons text-3xl sm:text-4xl text-[#4B2E05] mb-3">Producteur introuvable</h1>
-        <p className="font-seasons text-[#4B2E05]/70 max-w-md mb-8">
+        <Sprout className="h-12 w-12 text-olive mb-4" aria-hidden="true" />
+        <h1 className="font-seasons text-3xl sm:text-4xl text-cacao mb-3">Producteur introuvable</h1>
+        <p className="font-seasons text-cacao/70 max-w-md mb-8">
           Ce portrait n'existe pas (ou n'est plus publié). Parcourez l'annuaire de nos producteurs, ou découvrez la
           boutique.
         </p>
         <div className="flex flex-wrap gap-3 justify-center">
           <Link
             to="/producteurs"
-            className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-xl transition-colors"
+            className="inline-flex items-center gap-2 bg-olive hover:bg-cacao text-white font-seasons px-5 py-3 rounded-xl transition-colors"
           >
             <ArrowLeft className="h-4 w-4" /> Tous nos producteurs
           </Link>
           <Link
             to="/products"
-            className="inline-flex items-center gap-2 border border-[#4B2E05]/30 hover:border-[#357A32] text-[#4B2E05] font-seasons px-5 py-3 rounded-xl transition-colors"
+            className="inline-flex items-center gap-2 border border-cacao/30 hover:border-olive text-cacao font-seasons px-5 py-3 rounded-xl transition-colors"
           >
             Découvrir la boutique
           </Link>
@@ -155,11 +155,11 @@ const PortraitProducteur: React.FC = () => {
         />
       </Helmet>
 
-      <section className="py-12 sm:py-16 bg-[#F5F2EA] border-b border-[#4B2E05]/10">
+      <section className="py-12 sm:py-16 bg-paille border-b border-cacao/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <Link
             to="/producteurs"
-            className="inline-flex items-center gap-2 font-seasons text-[#357A32] hover:text-[#4B2E05] mb-8 transition-colors"
+            className="inline-flex items-center gap-2 font-seasons text-olive hover:text-cacao mb-8 transition-colors"
           >
             <ArrowLeft className="h-4 w-4" /> Tous nos producteurs
           </Link>
@@ -176,13 +176,13 @@ const PortraitProducteur: React.FC = () => {
               />
             )}
             <div className="flex-1">
-              <p className="font-seasons text-[#357A32] uppercase tracking-[0.25em] text-xs sm:text-sm mb-3">
+              <p className="font-seasons text-olive uppercase tracking-[0.25em] text-xs sm:text-sm mb-3">
                 Notre partenaire
               </p>
-              <h1 className="font-seasons text-4xl sm:text-5xl text-[#4B2E05] mb-4">{producer.name}</h1>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-seasons text-[#4B2E05]/80 mb-5">
+              <h1 className="font-seasons text-4xl sm:text-5xl text-cacao mb-4">{producer.name}</h1>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-seasons text-cacao/80 mb-5">
                 <span className="inline-flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-[#357A32]" /> {producer.locality}
+                  <MapPin className="h-4 w-4 text-olive" /> {producer.locality}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>{producer.specialty}</span>
@@ -190,12 +190,12 @@ const PortraitProducteur: React.FC = () => {
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-2">
-                      <CalendarDays className="h-4 w-4 text-[#357A32]" /> {producer.season}
+                      <CalendarDays className="h-4 w-4 text-olive" /> {producer.season}
                     </span>
                   </>
                 )}
               </p>
-              <p className="font-seasons text-[#4B2E05]/75 max-w-2xl leading-relaxed whitespace-pre-line">
+              <p className="font-seasons text-cacao/75 max-w-2xl leading-relaxed whitespace-pre-line">
                 {producer.history}
               </p>
             </div>
@@ -204,22 +204,22 @@ const PortraitProducteur: React.FC = () => {
       </section>
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <h2 className="font-seasons text-3xl text-[#4B2E05] mb-2">Ses produits dans la boutique</h2>
-        <p className="font-seasons text-[#4B2E05]/70 text-sm mb-8">
+        <h2 className="font-seasons text-3xl text-cacao mb-2">Ses produits dans la boutique</h2>
+        <p className="font-seasons text-cacao/70 text-sm mb-8">
           Prix, formats et disponibilités sont lus en direct depuis la boutique. Ouvrez la fiche d'un article pour
           choisir le format et commander.
         </p>
 
         {associatedProducts.length === 0 ? (
-          <div className="text-center bg-[#FDFCF9] border border-[#4B2E05]/10 rounded-2xl p-10 max-w-xl mx-auto">
-            <h3 className="font-seasons text-2xl text-[#4B2E05] mb-3">Aucun produit associé pour le moment</h3>
-            <p className="font-seasons text-[#4B2E05]/70 mb-6">
+          <div className="text-center bg-creme border border-cacao/10 rounded-2xl p-10 max-w-xl mx-auto">
+            <h3 className="font-seasons text-2xl text-cacao mb-3">Aucun produit associé pour le moment</h3>
+            <p className="font-seasons text-cacao/70 mb-6">
               Les articles de {producer.name} arriveront bientôt dans la boutique. En attendant, parcourez le reste
               de notre sélection du terroir.
             </p>
             <Link
               to="/products"
-              className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-xl transition-colors"
+              className="inline-flex items-center gap-2 bg-olive hover:bg-cacao text-white font-seasons px-5 py-3 rounded-xl transition-colors"
             >
               Découvrir la boutique <ArrowRight className="h-4 w-4" />
             </Link>
@@ -234,17 +234,17 @@ const PortraitProducteur: React.FC = () => {
       </section>
 
       <section className="max-w-3xl mx-auto px-4 sm:px-6 pb-16">
-        <div className="bg-[#FDFCF9] border border-[#4B2E05]/10 rounded-2xl p-6 sm:p-8">
-          <h2 className="font-seasons text-2xl text-[#4B2E05] mb-2">Écrire à {producer.name}</h2>
-          <p className="font-seasons text-[#4B2E05]/70 text-sm mb-6">
+        <div className="bg-creme border border-cacao/10 rounded-2xl p-6 sm:p-8">
+          <h2 className="font-seasons text-2xl text-cacao mb-2">Écrire à {producer.name}</h2>
+          <p className="font-seasons text-cacao/70 text-sm mb-6">
             Le message est transmis à ROOT history, qui le relaie au producteur. Aucune adresse personnelle n'est
             publiée sur cette page.
           </p>
 
           {contactState === 'sent' ? (
-            <div className="flex items-start gap-3 bg-[#357A32]/10 border border-[#357A32]/30 rounded-xl p-4" role="status">
-              <CheckCircle2 className="h-5 w-5 text-[#357A32] mt-0.5" aria-hidden="true" />
-              <p className="font-seasons text-[#4B2E05]">
+            <div className="flex items-start gap-3 bg-olive/10 border border-olive/30 rounded-xl p-4" role="status">
+              <CheckCircle2 className="h-5 w-5 text-olive mt-0.5" aria-hidden="true" />
+              <p className="font-seasons text-cacao">
                 Message envoyé. Nous vous répondrons et transmettrons votre demande à {producer.name}.
               </p>
             </div>
@@ -252,23 +252,23 @@ const PortraitProducteur: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
-                  <span className="font-seasons text-sm text-[#4B2E05] mb-1 block">Votre nom</span>
+                  <span className="font-seasons text-sm text-cacao mb-1 block">Votre nom</span>
                   <input
                     required
                     minLength={2}
                     value={form.name}
                     onChange={(event) => setForm({ ...form, name: event.target.value })}
-                    className="w-full font-seasons px-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05] focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
+                    className="w-full font-seasons px-4 py-3 rounded-xl border border-cacao/20 bg-white text-cacao focus:outline-none focus:ring-2 focus:ring-olive/40"
                   />
                 </label>
                 <label className="block">
-                  <span className="font-seasons text-sm text-[#4B2E05] mb-1 block">Votre e-mail</span>
+                  <span className="font-seasons text-sm text-cacao mb-1 block">Votre e-mail</span>
                   <input
                     required
                     type="email"
                     value={form.email}
                     onChange={(event) => setForm({ ...form, email: event.target.value })}
-                    className="w-full font-seasons px-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05] focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
+                    className="w-full font-seasons px-4 py-3 rounded-xl border border-cacao/20 bg-white text-cacao focus:outline-none focus:ring-2 focus:ring-olive/40"
                   />
                 </label>
               </div>
@@ -283,14 +283,14 @@ const PortraitProducteur: React.FC = () => {
                 className="hidden"
               />
               <label className="block">
-                <span className="font-seasons text-sm text-[#4B2E05] mb-1 block">Votre message</span>
+                <span className="font-seasons text-sm text-cacao mb-1 block">Votre message</span>
                 <textarea
                   required
                   minLength={10}
                   rows={4}
                   value={form.message}
                   onChange={(event) => setForm({ ...form, message: event.target.value })}
-                  className="w-full font-seasons px-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05] focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
+                  className="w-full font-seasons px-4 py-3 rounded-xl border border-cacao/20 bg-white text-cacao focus:outline-none focus:ring-2 focus:ring-olive/40"
                 />
               </label>
               {contactState === 'error' && (
@@ -302,7 +302,7 @@ const PortraitProducteur: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSending}
-                  className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] disabled:opacity-60 text-white font-seasons px-5 py-3 rounded-xl transition-colors"
+                  className="inline-flex items-center gap-2 bg-olive hover:bg-cacao disabled:opacity-60 text-white font-seasons px-5 py-3 rounded-xl transition-colors"
                 >
                   {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                   Envoyer le message
@@ -310,7 +310,7 @@ const PortraitProducteur: React.FC = () => {
                 {emailUsable && (
                   <a
                     href={`mailto:${contactEmail}`}
-                    className="inline-flex items-center gap-2 font-seasons text-[#357A32] hover:text-[#4B2E05] transition-colors"
+                    className="inline-flex items-center gap-2 font-seasons text-olive hover:text-cacao transition-colors"
                   >
                     <Mail className="h-4 w-4" /> {contactEmail}
                   </a>

@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import os from 'os';
 import { logger } from './logger';
+import { BRAND_NAME } from '../config/brand';
 
 interface InvoiceData {
   invoiceNumber: string;
@@ -301,7 +302,7 @@ const drawInvoiceContent = (doc: PDFKit.PDFDocument, invoiceData: InvoiceData): 
   doc
     .fontSize(8)
     .fillColor('#999')
-    .text('Merci de votre confiance ! Root Products - © 2026', margin, doc.page.height - 50, {
+    .text(`Merci de votre confiance ! ${BRAND_NAME} - © 2026`, margin, doc.page.height - 50, {
       width: usableWidth,
       align: 'center',
     });

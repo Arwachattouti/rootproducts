@@ -115,7 +115,7 @@ const AppRoutes = () => {
                 (recherche, menus, compte) à chaque page. */}
             <a
               href="#contenu"
-              className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:left-2 focus:bg-white focus:text-[#4B2E05] focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:underline"
+              className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:left-2 focus:bg-white focus:text-cacao focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:underline"
             >
               Aller au contenu
             </a>
@@ -128,7 +128,7 @@ const AppRoutes = () => {
                   demande. P1-19 : `main` porte un id pour le lien d'évitement. */}
               <Suspense
                 fallback={
-                  <div role="status" className="p-10 text-center text-[#4B2E05]">
+                  <div role="status" className="p-10 text-center text-cacao">
                     Chargement de la page…
                   </div>
                 }

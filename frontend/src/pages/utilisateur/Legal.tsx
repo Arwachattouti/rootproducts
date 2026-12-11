@@ -47,7 +47,7 @@ const Legal = () => {
       <meta name="description" content={`Mentions légales de ${company.brandName} : éditeur, hébergement, propriété intellectuelle et contact.`} />
       <meta name="robots" content="noindex" />
     </Helmet>
-    <h1 className="text-3xl font-semibold text-[#4B2E05]">Mentions légales</h1>
+    <h1 className="text-3xl font-semibold text-cacao">Mentions légales</h1>
     <p className="mt-2 text-sm text-gray-600">
       Informations relatives à l’éditeur du site et à son hébergement.
     </p>

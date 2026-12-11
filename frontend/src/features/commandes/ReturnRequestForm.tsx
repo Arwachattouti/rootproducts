@@ -63,14 +63,14 @@ const ReturnRequestForm: React.FC<ReturnRequestFormProps> = ({ orderId, onDone }
   return (
     <form onSubmit={submit} className="mt-4 border-t border-gray-100 pt-4 space-y-3">
       <div>
-        <label htmlFor={`return-reason-${orderId}`} className="block text-xs font-bold text-[#4B2E05] mb-1">
+        <label htmlFor={`return-reason-${orderId}`} className="block text-xs font-bold text-cacao mb-1">
           Motif du retour
         </label>
         <select
           id={`return-reason-${orderId}`}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
-          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#4B2E05] bg-white"
+          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-cacao bg-white"
         >
           {REASONS.map((item) => (
             <option key={item.value} value={item.value}>
@@ -80,7 +80,7 @@ const ReturnRequestForm: React.FC<ReturnRequestFormProps> = ({ orderId, onDone }
         </select>
       </div>
       <div>
-        <label htmlFor={`return-description-${orderId}`} className="block text-xs font-bold text-[#4B2E05] mb-1">
+        <label htmlFor={`return-description-${orderId}`} className="block text-xs font-bold text-cacao mb-1">
           Que s’est-il passé ?
         </label>
         <textarea
@@ -91,7 +91,7 @@ const ReturnRequestForm: React.FC<ReturnRequestFormProps> = ({ orderId, onDone }
           required
           minLength={10}
           placeholder="Ex. : le bocal est arrivé fêlé, l’emballage était ouvert."
-          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#4B2E05]"
+          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-cacao"
         />
         <p className="mt-1 text-[10px] text-gray-600">
           Le montant concerné est celui de la commande, recalculé par l’équipe avant tout remboursement.
@@ -105,7 +105,7 @@ const ReturnRequestForm: React.FC<ReturnRequestFormProps> = ({ orderId, onDone }
       <button
         type="submit"
         disabled={submitting}
-        className="inline-flex items-center gap-2 bg-[#4B2E05] text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wide disabled:opacity-60"
+        className="inline-flex items-center gap-2 bg-cacao text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wide disabled:opacity-60"
       >
         {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
         Envoyer la demande

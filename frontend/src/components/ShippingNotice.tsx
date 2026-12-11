@@ -44,15 +44,15 @@ const ShippingNotice: React.FC<ShippingNoticeProps> = ({
 
   return (
     <div
-      className={`rounded-2xl border border-[#357A32]/15 bg-[#357A32]/5 ${
+      className={`rounded-2xl border border-olive/15 bg-olive/5 ${
         compact ? 'px-4 py-3' : 'p-4 sm:p-5'
       } ${className}`}
       data-testid="shipping-notice"
     >
       <div className="flex items-start gap-3">
-        <Truck className="w-4 h-4 sm:w-5 sm:h-5 text-[#357A32] shrink-0 mt-0.5" strokeWidth={1.8} />
+        <Truck className="w-4 h-4 sm:w-5 sm:h-5 text-olive shrink-0 mt-0.5" strokeWidth={1.8} />
         <div className="min-w-0 text-xs sm:text-sm text-[#3F3A32] leading-relaxed">
-          <p className="font-bold text-[#4B2E05]">
+          <p className="font-bold text-cacao">
             {standardLine}
             {' · '}
             <span>
@@ -67,14 +67,14 @@ const ShippingNotice: React.FC<ShippingNoticeProps> = ({
           )}
 
           {remaining != null && (
-            <p className="mt-1 font-bold text-[#357A32]" role="status">
+            <p className="mt-1 font-bold text-olive" role="status">
               Plus que {formatDinars(remaining)} pour la livraison gratuite.
             </p>
           )}
 
           {!compact && (
-            <p className="mt-1 text-[#4B2E05]/80">
-              <Link to="/livraison-retours" className="underline underline-offset-2 hover:text-[#357A32]">
+            <p className="mt-1 text-cacao/80">
+              <Link to="/livraison-retours" className="underline underline-offset-2 hover:text-olive">
                 Conditions de livraison et de retour
               </Link>
             </p>
@@ -94,8 +94,8 @@ export default ShippingNotice;
 export const ShippingNoticeInline: React.FC<{ className?: string }> = ({ className = '' }) => {
   const settings = useShippingSettings();
   return (
-    <p className={`flex items-start gap-2 text-xs sm:text-sm text-[#4B2E05]/85 ${className}`}>
-      <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#357A32]" strokeWidth={1.8} />
+    <p className={`flex items-start gap-2 text-xs sm:text-sm text-cacao/85 ${className}`}>
+      <Info className="w-4 h-4 shrink-0 mt-0.5 text-olive" strokeWidth={1.8} />
       <span>
         Livraison {formatDinars(settings.standardShippingCost)} — offerte dès{' '}
         {formatDinars(settings.freeShippingThreshold)} d’achat. Paiement à la livraison.

@@ -199,7 +199,7 @@ const Products: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center">
-        <Loader2 className="h-8 w-8 sm:h-10 sm:w-10 animate-spin text-[#357A32]" />
+        <Loader2 className="h-8 w-8 sm:h-10 sm:w-10 animate-spin text-olive" />
         <p className="mt-4 font-seasons text-sm sm:text-base text-gray-600">
           Chargement du terroir...
         </p>
@@ -236,7 +236,7 @@ const Products: React.FC = () => {
       >
         {/* Toggle En Stock */}
         <div className="flex items-center justify-between">
-          <span className="text-xs sm:text-sm font-bold text-[#4B2E05]">
+          <span className="text-xs sm:text-sm font-bold text-cacao">
             EN STOCK
           </span>
           <button
@@ -245,7 +245,7 @@ const Products: React.FC = () => {
               relative inline-flex items-center rounded-full
               transition-colors
               h-5 w-10 sm:h-6 sm:w-11
-              ${onlyInStock ? 'bg-[#357A32]' : 'bg-gray-200'}
+              ${onlyInStock ? 'bg-olive' : 'bg-gray-200'}
             `}
           >
             <span
@@ -267,10 +267,10 @@ const Products: React.FC = () => {
         {/* Slider prix */}
         <div className="space-y-3">
           <div className="flex justify-between items-center">
-            <h3 className="text-[10px] sm:text-xs font-bold text-[#4B2E05] uppercase">
+            <h3 className="text-[10px] sm:text-xs font-bold text-cacao uppercase">
               Prix Max
             </h3>
-            <span className="text-xs sm:text-sm text-[#357A32] font-bold">
+            <span className="text-xs sm:text-sm text-olive font-bold">
               {priceRange.toFixed(0)} DT
             </span>
           </div>
@@ -284,7 +284,7 @@ const Products: React.FC = () => {
               w-full h-1 sm:h-1.5
               bg-gray-200 rounded-lg
               appearance-none cursor-pointer
-              accent-[#357A32]
+              accent-olive
             "
           />
           <div className="flex justify-between text-[9px] sm:text-[10px] text-gray-500">
@@ -300,11 +300,11 @@ const Products: React.FC = () => {
           className="
             text-[10px] sm:text-xs
             font-bold uppercase tracking-widest
-            text-[#4B2E05]
+            text-cacao
             flex items-center gap-2
           "
         >
-          <SlidersHorizontal className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#357A32]" />
+          <SlidersHorizontal className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-olive" />
           Catégories
         </h3>
         <div className="flex flex-col gap-1">
@@ -323,7 +323,7 @@ const Products: React.FC = () => {
                   transition-all
                   text-xs sm:text-sm
                   ${isSelected
-                    ? 'bg-[#4B2E05] text-white shadow-md'
+                    ? 'bg-cacao text-white shadow-md'
                     : 'bg-transparent hover:bg-gray-50 text-gray-700'
                   }
                 `}
@@ -354,7 +354,7 @@ const Products: React.FC = () => {
         className="
           w-full text-center
           text-[10px] sm:text-xs
-          text-gray-500 hover:text-[#357A32]
+          text-gray-500 hover:text-olive
           transition-colors underline underline-offset-2
         "
       >
@@ -388,7 +388,7 @@ const Products: React.FC = () => {
           <span
             className="
               inline-block px-2.5 py-0.5 sm:px-3 sm:py-1
-              rounded bg-[#357A32]/10 text-[#357A32]
+              rounded bg-olive/10 text-olive
               text-[8px] sm:text-[10px]
               font-bold tracking-[0.15em] sm:tracking-[0.2em] uppercase
             "
@@ -398,7 +398,7 @@ const Products: React.FC = () => {
 
           <h1
             className="
-              font-seasons text-[#4B2E05]
+              font-seasons text-cacao
               text-2xl sm:text-3xl md:text-5xl lg:text-6xl
               mt-2 sm:mt-3 mb-2 sm:mb-4
             "
@@ -414,7 +414,7 @@ const Products: React.FC = () => {
             "
           >
             L'essence du{' '}
-            <span className="text-[#357A32] font-semibold">
+            <span className="text-olive font-semibold">
               terroir tunisien
             </span>
             .
@@ -446,16 +446,16 @@ const Products: React.FC = () => {
             onClick={() => setIsFilterOpen(true)}
             className="
               flex items-center gap-1.5 sm:gap-2
-              font-bold text-xs sm:text-sm text-[#4B2E05]
+              font-bold text-xs sm:text-sm text-cacao
             "
           >
-            <Filter className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#357A32]" />
+            <Filter className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-olive" />
             Filtres
             {/* Badge compteur de filtres actifs */}
             {(selectedCategory || onlyInStock || priceRange < maxPriceLimit) && (
               <span
                 className="
-                  bg-[#357A32] text-white
+                  bg-olive text-white
                   text-[8px] sm:text-[9px]
                   h-4 w-4 sm:h-5 sm:w-5
                   flex items-center justify-center
@@ -476,14 +476,14 @@ const Products: React.FC = () => {
 
           {/* C-04 : champ de recherche visible (synchronisé avec ?search=) */}
           <div className="relative flex-1 min-w-[120px] max-w-[240px]">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#357A32]" />
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-olive" />
             <input
               type="search"
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder="Rechercher un produit…"
               aria-label="Rechercher un produit"
-              className="w-full bg-transparent outline-none text-[10px] sm:text-sm font-bold text-[#4B2E05] pl-7 pr-2 py-1 placeholder:text-[#4B2E05]/70"
+              className="w-full bg-transparent outline-none text-[10px] sm:text-sm font-bold text-cacao pl-7 pr-2 py-1 placeholder:text-cacao/70"
             />
           </div>
 
@@ -495,7 +495,7 @@ const Products: React.FC = () => {
         <div className="flex lg:hidden items-center gap-2 mb-4">
           <label
             htmlFor="tri-produits-mobile"
-            className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#4B2E05] shrink-0"
+            className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-cacao shrink-0"
           >
             Trier
           </label>
@@ -506,8 +506,8 @@ const Products: React.FC = () => {
             className="
               flex-1 bg-white border border-gray-200 rounded-lg
               px-2 py-2
-              text-xs text-[#4B2E05] font-medium
-              focus-visible:border-[#357A32] focus-visible:ring-2 focus-visible:ring-[#357A32]/30
+              text-xs text-cacao font-medium
+              focus-visible:border-olive focus-visible:ring-2 focus-visible:ring-olive/30
             "
           >
             {sortOptions.map((opt) => (
@@ -531,9 +531,9 @@ const Products: React.FC = () => {
                 className="
                   inline-flex items-center gap-1.5
                   px-2.5 py-1 rounded-full
-                  bg-[#357A32]/10 text-[#2d6a2a]
+                  bg-olive/10 text-[#2d6a2a]
                   text-[10px] sm:text-xs font-semibold
-                  hover:bg-[#357A32]/20 transition-colors
+                  hover:bg-olive/20 transition-colors
                 "
               >
                 {filter.label}
@@ -543,7 +543,7 @@ const Products: React.FC = () => {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="text-[10px] sm:text-xs font-bold text-[#4B2E05] underline underline-offset-2 hover:text-[#357A32]"
+              className="text-[10px] sm:text-xs font-bold text-cacao underline underline-offset-2 hover:text-olive"
             >
               Tout effacer
             </button>
@@ -592,7 +592,7 @@ const Products: React.FC = () => {
                 sticky top-0 bg-white z-10
               "
             >
-              <h2 className="text-base sm:text-lg font-seasons text-[#4B2E05]">
+              <h2 className="text-base sm:text-lg font-seasons text-cacao">
                 Filtres
               </h2>
               <button
@@ -613,7 +613,7 @@ const Products: React.FC = () => {
                   onClick={() => setIsFilterOpen(false)}
                   className="
                     w-full lg:hidden
-                    bg-[#357A32] hover:bg-[#2d6a2a]
+                    bg-olive hover:bg-[#2d6a2a]
                     text-white
                     py-3 sm:py-4
                     rounded-xl
@@ -650,7 +650,7 @@ const Products: React.FC = () => {
                 aria-live="polite"
                 className="text-xs sm:text-sm md:text-base"
               >
-                <span className="text-[#4B2E05] font-seasons font-bold">
+                <span className="text-cacao font-seasons font-bold">
                   {processedProducts.length}
                 </span>{' '}
                 <span className="text-gray-500">
@@ -672,9 +672,9 @@ const Products: React.FC = () => {
                     bg-gray-50 border border-gray-200
                     rounded-lg px-3 py-2
                     text-xs sm:text-sm
-                    text-[#4B2E05] font-medium
+                    text-cacao font-medium
                     outline-none
-                    focus:border-[#357A32] focus:ring-1 focus:ring-[#357A32]/20
+                    focus:border-olive focus:ring-1 focus:ring-olive/20
                   "
                 >
                   {sortOptions.map((opt) => (
@@ -691,7 +691,7 @@ const Products: React.FC = () => {
                     className={`
                       p-1.5 sm:p-2 rounded-md sm:rounded-lg transition-all
                       ${viewMode === 'grid'
-                        ? 'bg-white shadow-sm text-[#357A32]'
+                        ? 'bg-white shadow-sm text-olive'
                         : 'text-gray-500 hover:text-gray-600'
                       }
                     `}
@@ -703,7 +703,7 @@ const Products: React.FC = () => {
                     className={`
                       p-1.5 sm:p-2 rounded-md sm:rounded-lg transition-all
                       ${viewMode === 'list'
-                        ? 'bg-white shadow-sm text-[#357A32]'
+                        ? 'bg-white shadow-sm text-olive'
                         : 'text-gray-500 hover:text-gray-600'
                       }
                     `}
@@ -734,7 +734,7 @@ const Products: React.FC = () => {
                 />
                 <h3
                   className="
-                    font-seasons text-[#4B2E05]
+                    font-seasons text-cacao
                     text-sm sm:text-base md:text-lg
                     mb-1 sm:mb-2
                   "
@@ -747,7 +747,7 @@ const Products: React.FC = () => {
                 <button
                   onClick={handleResetFilters}
                   className="
-                    text-[#357A32] font-bold
+                    text-olive font-bold
                     text-[10px] sm:text-xs
                     underline underline-offset-4
                     hover:text-[#2d6a2a] transition-colors

@@ -95,7 +95,7 @@ const Home: React.FC = () => {
                 `}
                 style={{ transitionDelay: '300ms' }}
               >
-                <span className="px-2 py-0.5 rounded bg-[#357A32]/90 text-[#F5F2EA] text-[8px] md:text-xs font-bold tracking-[0.15em] uppercase">
+                <span className="px-2 py-0.5 rounded bg-olive/90 text-paille text-[8px] md:text-xs font-bold tracking-[0.15em] uppercase">
                   Produit du Terroir
                 </span>
               </div>
@@ -113,7 +113,7 @@ const Home: React.FC = () => {
                 style={{ transitionDelay: '500ms' }}
               >
                 Épices, huiles, miels et douceurs <br />
-                <span className="text-[#F5F2EA] font-seasons">du terroir tunisien</span>
+                <span className="text-paille font-seasons">du terroir tunisien</span>
               </h1>
 
               {/* Description — fade-in-up */}
@@ -152,7 +152,7 @@ const Home: React.FC = () => {
                 <Link
                   to="/products"
                   className="
-      bg-[#4B2E05] hover:bg-[#5E2F00]
+      bg-cacao hover:bg-[#5E2F00]
       text-white font-seasons font-semibold
       px-3 py-1.5 sm:px-6 sm:py-2.5 md:px-10 md:py-3
       rounded-md sm:rounded-lg md:rounded-xl
@@ -169,9 +169,9 @@ const Home: React.FC = () => {
                 <Link
                   to="/about"
                   className="
-      border border-[#4B2E05]
+      border border-cacao
        text-white
-      hover:bg-[#4B2E05] hover:text-white
+      hover:bg-cacao hover:text-white
       font-seasons font-semibold
       px-3 py-1.5 sm:px-6 sm:py-2.5 md:px-10 md:py-3
       rounded-md sm:rounded-lg md:rounded-xl
@@ -205,7 +205,7 @@ const Home: React.FC = () => {
 
           <h2
             className={`
-              font-seasons text-[#4B2E05]
+              font-seasons text-cacao
               text-2xl sm:text-3xl md:text-5xl
               mb-4 sm:mb-6
               transition-all duration-700 ease-out
@@ -250,15 +250,15 @@ const Home: React.FC = () => {
       inline-flex items-center gap-3
       px-5 sm:px-6 py-2.5 sm:py-3
       font-seasons text-sm sm:text-base md:text-lg
-      text-[#4B2E05]
-      border border-[#4B2E05]
+      text-cacao
+      border border-cacao
       rounded-full
       transition-all duration-300
       group relative overflow-hidden
     "
             >
               {/* Hover background */}
-              <span className="absolute inset-0 bg-[#4B2E05] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
+              <span className="absolute inset-0 bg-cacao opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
 
               {/* Text */}
               <span className="relative z-10 group-hover:text-white transition-colors duration-300">
@@ -296,10 +296,10 @@ const Home: React.FC = () => {
                 : 'opacity-0 translate-y-10'}
             `}
           >
-            <h2 className="font-seasons text-3xl md:text-4xl lg:text-5xl text-[#4B2E05]">
+            <h2 className="font-seasons text-3xl md:text-4xl lg:text-5xl text-cacao">
               Nos familles de produits
             </h2>
-            <p className="mt-3 text-sm md:text-base text-[#4B2E05]/80 font-seasons">
+            <p className="mt-3 text-sm md:text-base text-cacao/80 font-seasons">
               Six familles, treize catégories réelles : chaque carte ouvre la
               boutique filtrée, sans page vide.
             </p>
@@ -354,7 +354,7 @@ const Home: React.FC = () => {
                     loading="lazy"
                   />
                 ) : (
-                  <div className="absolute inset-0 bg-[#4B2E05]" aria-hidden="true" />
+                  <div className="absolute inset-0 bg-cacao" aria-hidden="true" />
                 )}
 
                 <div className="
@@ -410,11 +410,11 @@ const Home: React.FC = () => {
               valuesTitle.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
             }`}
           >
-            <h2 className="font-seasons text-[#4B2E05] text-2xl sm:text-3xl md:text-5xl mb-3 sm:mb-4">
+            <h2 className="font-seasons text-cacao text-2xl sm:text-3xl md:text-5xl mb-3 sm:mb-4">
               Nos valeurs
             </h2>
             <div
-              className={`h-px bg-[#357A32]/30 mx-auto transition-all duration-1000 ease-out ${
+              className={`h-px bg-olive/30 mx-auto transition-all duration-1000 ease-out ${
                 valuesTitle.isVisible ? 'w-20 sm:w-32' : 'w-0'
               }`}
               style={{ transitionDelay: '400ms' }}
@@ -504,15 +504,15 @@ const Home: React.FC = () => {
           6. ENGAGEMENTS (aucun avis client n'est affiché tant qu'il
              n'est pas vérifié après un achat réel)
       ═══════════════════════════════════════ */}
-      <section className="py-10 sm:py-16 md:py-20 bg-[#F5F2EA]">
+      <section className="py-10 sm:py-16 md:py-20 bg-paille">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <p className="font-seasons uppercase tracking-[0.25em] text-[#357A32] text-[10px] sm:text-xs mb-3">
+          <p className="font-seasons uppercase tracking-[0.25em] text-olive text-[10px] sm:text-xs mb-3">
             Notre engagement
           </p>
-          <h2 className="font-seasons text-[#4B2E05] text-2xl sm:text-3xl md:text-4xl mb-4">
+          <h2 className="font-seasons text-cacao text-2xl sm:text-3xl md:text-4xl mb-4">
             Des produits du terroir, sans détour
           </h2>
-          <p className="font-seasons text-[#4B2E05]/70 text-sm sm:text-base md:text-lg leading-relaxed">
+          <p className="font-seasons text-cacao/70 text-sm sm:text-base md:text-lg leading-relaxed">
             Les avis affichés sur ce site proviennent uniquement de clients dont
             la commande a été livrée : nous ne publions aucun témoignage inventé,
             et chaque avis est relu avant publication. Chaque produit est décrit

@@ -87,8 +87,8 @@ const AtelierDetail: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4 py-20" role="status">
-        <Loader2 className="h-10 w-10 animate-spin text-[#357A32] mb-4" />
-        <p className="font-seasons text-[#4B2E05]/70">Chargement de l’atelier…</p>
+        <Loader2 className="h-10 w-10 animate-spin text-olive mb-4" />
+        <p className="font-seasons text-cacao/70">Chargement de l’atelier…</p>
       </div>
     );
   }
@@ -100,11 +100,11 @@ const AtelierDetail: React.FC = () => {
           <title>{missing ? 'Atelier introuvable' : 'Atelier indisponible'} | ROOT history</title>
           <meta name="robots" content="noindex" />
         </Helmet>
-        <CalendarDays className="h-12 w-12 text-[#357A32] mb-4" aria-hidden="true" />
-        <h1 className="font-seasons text-3xl sm:text-4xl text-[#4B2E05] mb-3">
+        <CalendarDays className="h-12 w-12 text-olive mb-4" aria-hidden="true" />
+        <h1 className="font-seasons text-3xl sm:text-4xl text-cacao mb-3">
           {missing ? 'Atelier introuvable' : 'Atelier indisponible'}
         </h1>
-        <p className="font-seasons text-[#4B2E05]/70 max-w-md mb-8">
+        <p className="font-seasons text-cacao/70 max-w-md mb-8">
           {missing
             ? 'Cet atelier n’existe pas, ou n’est plus proposé à la réservation.'
             : 'Cet atelier n’a pas pu être chargé. Réessayez dans un instant.'}
@@ -114,14 +114,14 @@ const AtelierDetail: React.FC = () => {
             <button
               type="button"
               onClick={() => refetch()}
-              className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-xl transition-colors"
+              className="inline-flex items-center gap-2 bg-olive hover:bg-cacao text-white font-seasons px-5 py-3 rounded-xl transition-colors"
             >
               Réessayer
             </button>
           )}
           <Link
             to="/ateliers"
-            className="inline-flex items-center gap-2 border border-[#4B2E05]/30 hover:border-[#357A32] text-[#4B2E05] font-seasons px-5 py-3 rounded-xl transition-colors"
+            className="inline-flex items-center gap-2 border border-cacao/30 hover:border-olive text-cacao font-seasons px-5 py-3 rounded-xl transition-colors"
           >
             <ArrowLeft className="h-4 w-4" /> Tous les ateliers
           </Link>
@@ -140,11 +140,11 @@ const AtelierDetail: React.FC = () => {
         />
       </Helmet>
 
-      <section className="py-12 sm:py-16 bg-[#F5F2EA] border-b border-[#4B2E05]/10">
+      <section className="py-12 sm:py-16 bg-paille border-b border-cacao/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <Link
             to="/ateliers"
-            className="inline-flex items-center gap-2 font-seasons text-[#357A32] hover:text-[#4B2E05] mb-8 transition-colors"
+            className="inline-flex items-center gap-2 font-seasons text-olive hover:text-cacao mb-8 transition-colors"
           >
             <ArrowLeft className="h-4 w-4" /> Tous les ateliers
           </Link>
@@ -161,37 +161,37 @@ const AtelierDetail: React.FC = () => {
               />
             )}
             <div className="flex-1">
-              <p className="font-seasons text-[#357A32] uppercase tracking-[0.25em] text-xs sm:text-sm mb-3">
+              <p className="font-seasons text-olive uppercase tracking-[0.25em] text-xs sm:text-sm mb-3">
                 Atelier daté
               </p>
-              <h1 className="font-seasons text-4xl sm:text-5xl text-[#4B2E05] mb-4">{workshop.title}</h1>
-              <ul className="font-seasons text-[#4B2E05]/80 space-y-2 mb-5">
+              <h1 className="font-seasons text-4xl sm:text-5xl text-cacao mb-4">{workshop.title}</h1>
+              <ul className="font-seasons text-cacao/80 space-y-2 mb-5">
                 <li className="inline-flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4 text-[#357A32]" />
+                  <CalendarDays className="h-4 w-4 text-olive" />
                   {formatWorkshopDate(workshop.startsAt) || 'Date à confirmer'}
                 </li>
                 <li className="inline-flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-[#357A32]" /> {workshop.location}
+                  <MapPin className="h-4 w-4 text-olive" /> {workshop.location}
                 </li>
                 {formatDuration(workshop.durationMinutes) && (
                   <li className="inline-flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-[#357A32]" /> {formatDuration(workshop.durationMinutes)}
+                    <Clock className="h-4 w-4 text-olive" /> {formatDuration(workshop.durationMinutes)}
                   </li>
                 )}
                 <li className="inline-flex items-center gap-2">
-                  <Users className="h-4 w-4 text-[#357A32]" />
+                  <Users className="h-4 w-4 text-olive" />
                   {past ? 'Atelier passé' : full ? 'Complet' : `${left} place${left > 1 ? 's' : ''} restante${left > 1 ? 's' : ''}`}
                   {` · ${workshop.capacity} places au total`}
                 </li>
               </ul>
-              <p className="font-seasons text-2xl text-[#4B2E05] mb-4">{formatWorkshopPrice(workshop.price)}</p>
+              <p className="font-seasons text-2xl text-cacao mb-4">{formatWorkshopPrice(workshop.price)}</p>
               {workshop.summary && (
-                <p className="font-seasons text-[#4B2E05]/75 max-w-2xl leading-relaxed">{workshop.summary}</p>
+                <p className="font-seasons text-cacao/75 max-w-2xl leading-relaxed">{workshop.summary}</p>
               )}
               {workshop.producer && (
-                <p className="font-seasons text-sm text-[#4B2E05]/70 mt-4">
+                <p className="font-seasons text-sm text-cacao/70 mt-4">
                   Avec{' '}
-                  <Link to={`/producteurs/${workshop.producer.slug}`} className="text-[#357A32] hover:underline">
+                  <Link to={`/producteurs/${workshop.producer.slug}`} className="text-olive hover:underline">
                     {workshop.producer.name}
                   </Link>{' '}
                   — {workshop.producer.specialty}, {workshop.producer.locality}.
@@ -204,19 +204,19 @@ const AtelierDetail: React.FC = () => {
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 grid gap-10 lg:grid-cols-5">
         <div className="lg:col-span-3">
-          <h2 className="font-seasons text-3xl text-[#4B2E05] mb-4">Au programme</h2>
-          <div className="font-seasons text-[#4B2E05]/75 leading-relaxed whitespace-pre-line">
+          <h2 className="font-seasons text-3xl text-cacao mb-4">Au programme</h2>
+          <div className="font-seasons text-cacao/75 leading-relaxed whitespace-pre-line">
             {workshop.description || workshop.summary || 'Le déroulé détaillé sera communiqué avec la confirmation.'}
           </div>
 
-          <div className="mt-10 bg-[#F5F2EA] border border-[#4B2E05]/10 rounded-2xl p-6">
-            <h3 className="font-seasons text-xl text-[#4B2E05] mb-3">Comment ça marche</h3>
-            <ol className="font-seasons text-sm text-[#4B2E05]/75 space-y-2 list-decimal list-inside">
+          <div className="mt-10 bg-paille border border-cacao/10 rounded-2xl p-6">
+            <h3 className="font-seasons text-xl text-cacao mb-3">Comment ça marche</h3>
+            <ol className="font-seasons text-sm text-cacao/75 space-y-2 list-decimal list-inside">
               <li>Vous envoyez une demande de réservation depuis cette page (aucun paiement en ligne).</li>
               <li>ROOT history vérifie les places et vous confirme par e-mail.</li>
               <li>Le règlement se fait sur place, le jour de l’atelier.</li>
             </ol>
-            <p className="font-seasons text-xs text-[#4B2E05]/70 mt-4 inline-flex items-start gap-2">
+            <p className="font-seasons text-xs text-cacao/70 mt-4 inline-flex items-start gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               Une demande non confirmée ne garantit pas de place. En cas d’annulation de votre part, prévenez-nous
               pour libérer la place.
@@ -225,9 +225,9 @@ const AtelierDetail: React.FC = () => {
         </div>
 
         <div className="lg:col-span-2">
-          <div className="bg-[#FDFCF9] border border-[#4B2E05]/10 rounded-2xl p-6 sm:p-8 sticky top-24">
-            <h2 className="font-seasons text-2xl text-[#4B2E05] mb-1">Réserver ma place</h2>
-            <p className="font-seasons text-sm text-[#4B2E05]/70 mb-6">
+          <div className="bg-creme border border-cacao/10 rounded-2xl p-6 sm:p-8 sticky top-24">
+            <h2 className="font-seasons text-2xl text-cacao mb-1">Réserver ma place</h2>
+            <p className="font-seasons text-sm text-cacao/70 mb-6">
               {formatWorkshopPrice(workshop.price)} par personne · règlement sur place
             </p>
 
@@ -236,26 +236,26 @@ const AtelierDetail: React.FC = () => {
                 role={feedback.type === 'error' ? 'alert' : 'status'}
                 className={`mb-6 rounded-xl border p-4 flex items-start gap-3 ${
                   feedback.type === 'success'
-                    ? 'bg-[#357A32]/10 border-[#357A32]/30'
+                    ? 'bg-olive/10 border-olive/30'
                     : 'bg-red-50 border-red-200'
                 }`}
               >
                 {feedback.type === 'success' ? (
-                  <CheckCircle2 className="h-5 w-5 text-[#357A32] mt-0.5" aria-hidden="true" />
+                  <CheckCircle2 className="h-5 w-5 text-olive mt-0.5" aria-hidden="true" />
                 ) : (
                   <AlertCircle className="h-5 w-5 text-red-600 mt-0.5" aria-hidden="true" />
                 )}
                 <div>
-                  <p className="font-seasons text-[#4B2E05]">{feedback.title}</p>
+                  <p className="font-seasons text-cacao">{feedback.title}</p>
                   {feedback.detail && (
-                    <p className="font-seasons text-sm text-[#4B2E05]/70 mt-1">{feedback.detail}</p>
+                    <p className="font-seasons text-sm text-cacao/70 mt-1">{feedback.detail}</p>
                   )}
                 </div>
               </div>
             )}
 
             {!open ? (
-              <div className="font-seasons text-[#4B2E05]/75">
+              <div className="font-seasons text-cacao/75">
                 <p className="mb-4">
                   {past
                     ? 'Cet atelier est déjà passé. Découvrez les prochaines dates dans le calendrier.'
@@ -267,14 +267,14 @@ const AtelierDetail: React.FC = () => {
                   {!past && (
                     <Link
                       to="/contact?subject=atelier"
-                      className="inline-flex items-center justify-center gap-2 border border-[#4B2E05]/30 hover:border-[#357A32] text-[#4B2E05] font-seasons px-5 py-3 rounded-xl transition-colors"
+                      className="inline-flex items-center justify-center gap-2 border border-cacao/30 hover:border-olive text-cacao font-seasons px-5 py-3 rounded-xl transition-colors"
                     >
                       <Mail className="h-4 w-4" /> Nous écrire
                     </Link>
                   )}
                   <Link
                     to="/ateliers"
-                    className="inline-flex items-center justify-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-xl transition-colors"
+                    className="inline-flex items-center justify-center gap-2 bg-olive hover:bg-cacao text-white font-seasons px-5 py-3 rounded-xl transition-colors"
                   >
                     Voir les prochaines dates
                   </Link>
@@ -283,41 +283,41 @@ const AtelierDetail: React.FC = () => {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <label className="block">
-                  <span className="font-seasons text-sm text-[#4B2E05] mb-1 block">Nom et prénom</span>
+                  <span className="font-seasons text-sm text-cacao mb-1 block">Nom et prénom</span>
                   <input
                     required
                     minLength={2}
                     value={form.name}
                     onChange={(event) => setForm({ ...form, name: event.target.value })}
-                    className="w-full font-seasons px-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05] focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
+                    className="w-full font-seasons px-4 py-3 rounded-xl border border-cacao/20 bg-white text-cacao focus:outline-none focus:ring-2 focus:ring-olive/40"
                   />
                 </label>
                 <label className="block">
-                  <span className="font-seasons text-sm text-[#4B2E05] mb-1 block">E-mail</span>
+                  <span className="font-seasons text-sm text-cacao mb-1 block">E-mail</span>
                   <input
                     required
                     type="email"
                     value={form.email}
                     onChange={(event) => setForm({ ...form, email: event.target.value })}
-                    className="w-full font-seasons px-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05] focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
+                    className="w-full font-seasons px-4 py-3 rounded-xl border border-cacao/20 bg-white text-cacao focus:outline-none focus:ring-2 focus:ring-olive/40"
                   />
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block">
-                    <span className="font-seasons text-sm text-[#4B2E05] mb-1 block">Téléphone (facultatif)</span>
+                    <span className="font-seasons text-sm text-cacao mb-1 block">Téléphone (facultatif)</span>
                     <input
                       type="tel"
                       value={form.phone}
                       onChange={(event) => setForm({ ...form, phone: event.target.value })}
-                      className="w-full font-seasons px-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05] focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
+                      className="w-full font-seasons px-4 py-3 rounded-xl border border-cacao/20 bg-white text-cacao focus:outline-none focus:ring-2 focus:ring-olive/40"
                     />
                   </label>
                   <label className="block">
-                    <span className="font-seasons text-sm text-[#4B2E05] mb-1 block">Places</span>
+                    <span className="font-seasons text-sm text-cacao mb-1 block">Places</span>
                     <select
                       value={form.seats}
                       onChange={(event) => setForm({ ...form, seats: Number(event.target.value) })}
-                      className="w-full font-seasons px-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05] focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
+                      className="w-full font-seasons px-4 py-3 rounded-xl border border-cacao/20 bg-white text-cacao focus:outline-none focus:ring-2 focus:ring-olive/40"
                     >
                       {Array.from({ length: Math.min(left, 10) }, (_, index) => index + 1).map((value) => (
                         <option key={value} value={value}>
@@ -328,22 +328,22 @@ const AtelierDetail: React.FC = () => {
                   </label>
                 </div>
                 <label className="block">
-                  <span className="font-seasons text-sm text-[#4B2E05] mb-1 block">Message (facultatif)</span>
+                  <span className="font-seasons text-sm text-cacao mb-1 block">Message (facultatif)</span>
                   <textarea
                     rows={3}
                     value={form.message}
                     onChange={(event) => setForm({ ...form, message: event.target.value })}
                     placeholder="Allergies, accessibilité, questions…"
-                    className="w-full font-seasons px-4 py-3 rounded-xl border border-[#4B2E05]/20 bg-white text-[#4B2E05] focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
+                    className="w-full font-seasons px-4 py-3 rounded-xl border border-cacao/20 bg-white text-cacao focus:outline-none focus:ring-2 focus:ring-olive/40"
                   />
                 </label>
-                <label className="flex items-start gap-3 font-seasons text-xs text-[#4B2E05]/70">
+                <label className="flex items-start gap-3 font-seasons text-xs text-cacao/70">
                   <input
                     required
                     type="checkbox"
                     checked={form.consent}
                     onChange={(event) => setForm({ ...form, consent: event.target.checked })}
-                    className="mt-0.5 h-4 w-4 accent-[#357A32]"
+                    className="mt-0.5 h-4 w-4 accent-olive"
                   />
                   <span>
                     J’accepte d’être contacté(e) par ROOT history au sujet de cette réservation. Aucun paiement n’est
@@ -353,20 +353,20 @@ const AtelierDetail: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isBooking}
-                  className="w-full inline-flex items-center justify-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] disabled:opacity-60 text-white font-seasons px-5 py-3 rounded-xl transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 bg-olive hover:bg-cacao disabled:opacity-60 text-white font-seasons px-5 py-3 rounded-xl transition-colors"
                 >
                   {isBooking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                   Envoyer ma demande
                 </button>
-                <p className="font-seasons text-xs text-[#4B2E05]/70">
+                <p className="font-seasons text-xs text-cacao/70">
                   Confirmation par e-mail après vérification des places. Aucun paiement en ligne.
                 </p>
               </form>
             )}
 
-            <p className="font-seasons text-xs text-[#4B2E05]/70 mt-6">
+            <p className="font-seasons text-xs text-cacao/70 mt-6">
               Besoin d’un renseignement ?{' '}
-              <Link to="/contact?subject=atelier" className="text-[#357A32] hover:underline">
+              <Link to="/contact?subject=atelier" className="text-olive hover:underline">
                 Écrivez-nous
               </Link>
               .

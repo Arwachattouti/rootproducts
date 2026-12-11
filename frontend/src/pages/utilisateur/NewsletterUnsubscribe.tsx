@@ -62,15 +62,15 @@ const NewsletterUnsubscribe: React.FC = () => {
       <div className="max-w-xl mx-auto text-center">
         {state === 'loading' && (
           <div role="status">
-            <Loader2 className="h-8 w-8 animate-spin text-[#357A32] mx-auto mb-3" aria-hidden="true" />
-            <p className="font-seasons text-[#4B2E05]">Désinscription en cours…</p>
+            <Loader2 className="h-8 w-8 animate-spin text-olive mx-auto mb-3" aria-hidden="true" />
+            <p className="font-seasons text-cacao">Désinscription en cours…</p>
           </div>
         )}
 
         {state === 'ok' && (
           <div role="status">
-            <MailCheck className="h-10 w-10 text-[#357A32] mx-auto mb-4" aria-hidden="true" />
-            <h1 className="font-seasons text-2xl sm:text-3xl text-[#4B2E05] mb-3">
+            <MailCheck className="h-10 w-10 text-olive mx-auto mb-4" aria-hidden="true" />
+            <h1 className="font-seasons text-2xl sm:text-3xl text-cacao mb-3">
               Désinscription confirmée
             </h1>
             <p className="text-sm text-gray-600 mb-6">{message}</p>
@@ -83,7 +83,7 @@ const NewsletterUnsubscribe: React.FC = () => {
         {state === 'error' && (
           <div role="alert">
             <AlertCircle className="h-10 w-10 text-rose-700 mx-auto mb-4" aria-hidden="true" />
-            <h1 className="font-seasons text-2xl sm:text-3xl text-[#4B2E05] mb-3">
+            <h1 className="font-seasons text-2xl sm:text-3xl text-cacao mb-3">
               Désinscription impossible
             </h1>
             <p className="text-sm text-gray-600 mb-6">{message}</p>
@@ -92,7 +92,7 @@ const NewsletterUnsubscribe: React.FC = () => {
 
         <Link
           to="/"
-          className="inline-block mt-8 text-sm font-bold text-[#357A32] underline underline-offset-4"
+          className="inline-block mt-8 text-sm font-bold text-olive underline underline-offset-4"
         >
           Retour à l’accueil
         </Link>

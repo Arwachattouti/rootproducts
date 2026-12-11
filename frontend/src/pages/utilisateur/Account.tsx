@@ -142,7 +142,7 @@ const Account: React.FC = () => {
 
   if (userLoading) return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-white px-4">
-      <Loader2 className="animate-spin text-[#357A32] h-10 w-10 sm:h-12 sm:w-12 mb-4" />
+      <Loader2 className="animate-spin text-olive h-10 w-10 sm:h-12 sm:w-12 mb-4" />
       <p className="font-serif italic text-gray-500 text-sm sm:text-base text-center">
         Ouverture de votre espace...
       </p>
@@ -164,7 +164,7 @@ const Account: React.FC = () => {
           <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-serif italic text-[#000000]">
             Mon Espace
           </h1>
-          <p className="text-[#357A32] mt-2 sm:mt-3 tracking-[0.15em] sm:tracking-[0.2em] text-sm sm:text-base lg:text-lg">
+          <p className="text-olive mt-2 sm:mt-3 tracking-[0.15em] sm:tracking-[0.2em] text-sm sm:text-base lg:text-lg">
             Bienvenue, {user?.firstName || 'Client'}
           </p>
         </div>
@@ -179,7 +179,7 @@ const Account: React.FC = () => {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`flex-shrink-0 flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest transition-all duration-200 ${activeTab === tab.id
-                ? 'bg-[#4B2E05] text-white shadow-lg shadow-[#4B2E05]/20'
+                ? 'bg-cacao text-white shadow-lg shadow-cacao/20'
                 : 'bg-gray-50 text-gray-600 border border-gray-200 active:bg-gray-100'
                 }`}
             >
@@ -207,7 +207,7 @@ const Account: React.FC = () => {
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
                     className={`w-full flex items-center px-5 py-3.5 text-[11px] font-black uppercase tracking-[0.12em] rounded-xl transition-all duration-200 ${activeTab === tab.id
-                      ? 'bg-[#4B2E05] text-white shadow-lg shadow-[#4B2E05]/15'
+                      ? 'bg-cacao text-white shadow-lg shadow-cacao/15'
                       : 'text-gray-700 hover:bg-gray-50 hover:text-[#000000]'
                       }`}
                   >
@@ -242,7 +242,7 @@ const Account: React.FC = () => {
                 <div className="space-y-8 sm:space-y-10 animate-in fade-in duration-300">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <h2 className="text-xl sm:text-2xl lg:text-3xl font-serif italic text-[#000000]">Mon Profil</h2>
-                    <button onClick={() => setIsEditing(!isEditing)} className={`w-full sm:w-auto font-bold text-[11px] uppercase tracking-wider px-6 sm:px-8 py-3 rounded-full transition-all duration-200 border-2 ${isEditing ? 'border-red-300 text-red-500 bg-red-50 hover:bg-red-100' : 'bg-[#357A32] text-white border-[#357A32] hover:bg-[#2d6829]'}`}>
+                    <button onClick={() => setIsEditing(!isEditing)} className={`w-full sm:w-auto font-bold text-[11px] uppercase tracking-wider px-6 sm:px-8 py-3 rounded-full transition-all duration-200 border-2 ${isEditing ? 'border-red-300 text-red-500 bg-red-50 hover:bg-red-100' : 'bg-olive text-white border-olive hover:bg-[#2d6829]'}`}>
                       {isEditing ? 'Annuler' : 'Modifier'}
                     </button>
                   </div>
@@ -256,7 +256,7 @@ const Account: React.FC = () => {
 
                   <div className="pt-8 sm:pt-10 border-t border-gray-100">
                     <h3 className="font-serif italic text-lg sm:text-xl text-[#000000] mb-6 sm:mb-8 flex items-center gap-3">
-                      <span className="p-2 bg-green-50 rounded-xl"><MapPin size={18} className="text-[#357A32]" /></span>
+                      <span className="p-2 bg-green-50 rounded-xl"><MapPin size={18} className="text-olive" /></span>
                       Adresse de livraison
                     </h3>
                     <div className="space-y-4 sm:space-y-6">
@@ -271,7 +271,7 @@ const Account: React.FC = () => {
 
                   {isEditing && (
                     <div className="pt-4 sm:pt-6">
-                      <button onClick={handleSave} disabled={isUpdating} className="w-full sm:w-auto bg-[#000000] text-white px-8 sm:px-12 py-4 sm:py-5 rounded-xl sm:rounded-2xl font-bold uppercase tracking-widest text-xs hover:bg-[#357A32] transition-all duration-300 flex items-center justify-center gap-3 shadow-lg disabled:opacity-50">
+                      <button onClick={handleSave} disabled={isUpdating} className="w-full sm:w-auto bg-[#000000] text-white px-8 sm:px-12 py-4 sm:py-5 rounded-xl sm:rounded-2xl font-bold uppercase tracking-widest text-xs hover:bg-olive transition-all duration-300 flex items-center justify-center gap-3 shadow-lg disabled:opacity-50">
                         {isUpdating ? <><Loader2 className="animate-spin h-5 w-5" /><span>Enregistrement...</span></> : 'Sauvegarder'}
                       </button>
                     </div>
@@ -288,7 +288,7 @@ const Account: React.FC = () => {
                     </h2>
                     <button
                       onClick={() => navigate('/mes-commandes')}
-                      className="bg-[#357A32] text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors font-semibold text-sm whitespace-nowrap"
+                      className="bg-olive text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors font-semibold text-sm whitespace-nowrap"
                     >
                       Vue complète →
                     </button>
@@ -296,7 +296,7 @@ const Account: React.FC = () => {
 
                   {ordersLoading ? (
                     <div className="flex items-center justify-center py-16">
-                      <Loader2 className="animate-spin text-[#357A32] h-8 w-8 sm:h-10 sm:w-10" />
+                      <Loader2 className="animate-spin text-olive h-8 w-8 sm:h-10 sm:w-10" />
                     </div>
                   ) : ordersList.length > 0 ? (
                     <div className="space-y-4">
@@ -304,7 +304,7 @@ const Account: React.FC = () => {
                         <div
                           key={order._id ?? idx}
                           className={`border rounded-2xl overflow-hidden transition-all duration-300 ${expandedOrder === order._id && !!order._id
-                              ? 'border-[#357A32] shadow-md bg-white'
+                              ? 'border-olive shadow-md bg-white'
                               : 'border-gray-100 bg-gray-50/50 hover:border-gray-300'
                             }`}
                         >
@@ -313,7 +313,7 @@ const Account: React.FC = () => {
                             onClick={() => setExpandedOrder(expandedOrder === order._id ? null : (order._id ?? null))}
                           >
                             <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
-                              <div className={`h-10 w-10 sm:h-12 sm:w-12 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors ${expandedOrder === order._id ? 'bg-[#357A32] text-white' : 'bg-white text-[#4B2E05] shadow-sm border border-gray-100'}`}>
+                              <div className={`h-10 w-10 sm:h-12 sm:w-12 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors ${expandedOrder === order._id ? 'bg-olive text-white' : 'bg-white text-cacao shadow-sm border border-gray-100'}`}>
                                 <Package size={18} className="sm:w-5 sm:h-5" />
                               </div>
                               <div className="flex-1">
@@ -366,7 +366,7 @@ const Account: React.FC = () => {
                                     {order.items?.map((item, idx) => (
                                       <div key={idx} className="flex items-center justify-between p-3 sm:p-4 bg-gray-50 rounded-xl border border-gray-100 gap-3">
                                         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                                          <div className="h-10 w-10 sm:h-12 sm:w-12 bg-white rounded-lg flex items-center justify-center font-black text-[11px] sm:text-xs text-[#357A32] shadow-sm flex-shrink-0">
+                                          <div className="h-10 w-10 sm:h-12 sm:w-12 bg-white rounded-lg flex items-center justify-center font-black text-[11px] sm:text-xs text-olive shadow-sm flex-shrink-0">
                                             x{item.quantity}
                                           </div>
                                           <div className="min-w-0">
@@ -406,7 +406,7 @@ const Account: React.FC = () => {
                                           Tél. destinataire : {order.customerPhone}
                                         </p>
                                       )}
-                                      <p className="text-[10px] font-bold text-[#357A32] uppercase mt-2">
+                                      <p className="text-[10px] font-bold text-olive uppercase mt-2">
                                         {order.shippingAddress.country}
                                       </p>
                                     </div>
@@ -431,7 +431,7 @@ const Account: React.FC = () => {
                       </div>
                       <h3 className="text-lg font-serif italic text-gray-900 mb-2">Aucune commande</h3>
                       <p className="text-sm text-gray-500">Vous n'avez pas encore passé de commande sur notre boutique.</p>
-                      <button onClick={() => navigate('/products')} className="mt-6 px-6 py-3 bg-[#357A32] text-white rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-[#2d6829] transition-colors">
+                      <button onClick={() => navigate('/products')} className="mt-6 px-6 py-3 bg-olive text-white rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-[#2d6829] transition-colors">
                         Découvrir nos produits
                       </button>
                     </div>
@@ -447,13 +447,13 @@ const Account: React.FC = () => {
                   <div className="p-4 sm:p-6 lg:p-8 bg-gradient-to-br from-gray-50 to-white rounded-xl sm:rounded-2xl border border-gray-100">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-6">
                       <div className="flex items-center gap-4 sm:gap-5">
-                        <div className="p-3 bg-white rounded-xl text-[#357A32] shadow-sm border"><Lock size={20} /></div>
+                        <div className="p-3 bg-white rounded-xl text-olive shadow-sm border"><Lock size={20} /></div>
                         <div>
                           <h4 className="font-serif italic text-base sm:text-lg text-[#000000]">Mot de passe</h4>
                           <p className="text-gray-500 text-xs sm:text-sm">Protégez l'accès à votre compte</p>
                         </div>
                       </div>
-                      <button onClick={() => setShowPwdForm(!showPwdForm)} className="w-full sm:w-auto bg-[#000000] text-white px-6 py-3 rounded-xl font-bold uppercase text-[10px] hover:bg-[#357A32] transition-colors">
+                      <button onClick={() => setShowPwdForm(!showPwdForm)} className="w-full sm:w-auto bg-[#000000] text-white px-6 py-3 rounded-xl font-bold uppercase text-[10px] hover:bg-olive transition-colors">
                         {showPwdForm ? 'Annuler' : 'Modifier'}
                       </button>
                     </div>
@@ -463,7 +463,7 @@ const Account: React.FC = () => {
                         <ProfileInput label="Mot de passe actuel" type="password" value={pwdData.current} onChange={(e) => setPwdData({ ...pwdData, current: e.target.value })} />
                         <ProfileInput label="Nouveau mot de passe" type="password" value={pwdData.new} onChange={(e) => setPwdData({ ...pwdData, new: e.target.value })} />
                         <ProfileInput label="Confirmer le nouveau mot de passe" type="password" value={pwdData.confirm} onChange={(e) => setPwdData({ ...pwdData, confirm: e.target.value })} />
-                        <button type="submit" disabled={!pwdData.current || !pwdData.new || !pwdData.confirm} className="w-full bg-[#357A32] text-white py-4 rounded-xl font-bold uppercase text-xs mt-4 disabled:opacity-50">
+                        <button type="submit" disabled={!pwdData.current || !pwdData.new || !pwdData.confirm} className="w-full bg-olive text-white py-4 rounded-xl font-bold uppercase text-xs mt-4 disabled:opacity-50">
                           Mettre à jour le mot de passe
                         </button>
                       </form>
@@ -509,7 +509,7 @@ const ProfileInput: React.FC<ProfileInputProps> = ({ label, value, name, disable
   <div className="space-y-1.5 sm:space-y-2">
     <label className="block text-sm sm:text-base font-medium text-gray-700 ml-1">{label}</label>
     <input type={type} name={name} disabled={disabled} value={value} onChange={onChange} style={{ fontSize: '16px' }}
-      className={`w-full p-3 sm:p-4 border-2 transition-all duration-200 rounded-xl outline-none ${disabled ? 'bg-gray-50 border-gray-100 text-gray-600 cursor-not-allowed' : 'bg-white border-gray-200 text-[#000000] focus:border-[#357A32] focus:ring-4 focus:ring-[#357A32]/10 shadow-sm hover:border-gray-300'}`}
+      className={`w-full p-3 sm:p-4 border-2 transition-all duration-200 rounded-xl outline-none ${disabled ? 'bg-gray-50 border-gray-100 text-gray-600 cursor-not-allowed' : 'bg-white border-gray-200 text-[#000000] focus:border-olive focus:ring-4 focus:ring-olive/10 shadow-sm hover:border-gray-300'}`}
     />
   </div>
 );

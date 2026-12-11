@@ -16,7 +16,7 @@ const ProducersTeaser: React.FC = () => {
   const producer = producers[0];
 
   return (
-    <section className="bg-[#F5F2EA] border-y border-[#4B2E05]/10">
+    <section className="bg-paille border-y border-cacao/10">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12">
           {producer?.photoUrl && (
@@ -31,27 +31,27 @@ const ProducersTeaser: React.FC = () => {
             />
           )}
           <div className="flex-1 text-center md:text-left">
-            <p className="font-seasons text-[#357A32] uppercase tracking-[0.25em] text-xs sm:text-sm mb-3">
+            <p className="font-seasons text-olive uppercase tracking-[0.25em] text-xs sm:text-sm mb-3">
               Nos producteurs
             </p>
             {producer ? (
               <>
-                <h2 className="font-seasons text-3xl sm:text-4xl text-[#4B2E05] mb-3">{producer.name}</h2>
-                <p className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-[#4B2E05]/80 font-seasons mb-2">
-                  <MapPin className="h-4 w-4 text-[#357A32]" /> {producer.locality}
+                <h2 className="font-seasons text-3xl sm:text-4xl text-cacao mb-3">{producer.name}</h2>
+                <p className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-cacao/80 font-seasons mb-2">
+                  <MapPin className="h-4 w-4 text-olive" /> {producer.locality}
                   <span aria-hidden="true">·</span> {producer.specialty}
                 </p>
-                <p className="font-seasons text-[#4B2E05]/70 max-w-xl mb-6 line-clamp-4">{producer.history}</p>
+                <p className="font-seasons text-cacao/70 max-w-xl mb-6 line-clamp-4">{producer.history}</p>
                 <div className="flex flex-wrap gap-3 justify-center md:justify-start">
                   <Link
                     to={`/producteurs/${producer.slug}`}
-                    className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-full transition-colors"
+                    className="inline-flex items-center gap-2 bg-olive hover:bg-cacao text-white font-seasons px-5 py-3 rounded-full transition-colors"
                   >
                     Découvrir son portrait <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
                     to="/producteurs"
-                    className="inline-flex items-center gap-2 border border-[#4B2E05]/30 hover:border-[#357A32] text-[#4B2E05] font-seasons px-5 py-3 rounded-full transition-colors"
+                    className="inline-flex items-center gap-2 border border-cacao/30 hover:border-olive text-cacao font-seasons px-5 py-3 rounded-full transition-colors"
                   >
                     Tous nos producteurs
                   </Link>
@@ -59,10 +59,10 @@ const ProducersTeaser: React.FC = () => {
               </>
             ) : (
               <>
-                <h2 className="font-seasons text-3xl sm:text-4xl text-[#4B2E05] mb-3">
+                <h2 className="font-seasons text-3xl sm:text-4xl text-cacao mb-3">
                   Derrière chaque produit, une personne
                 </h2>
-                <p className="font-seasons text-[#4B2E05]/70 max-w-xl mb-6">
+                <p className="font-seasons text-cacao/70 max-w-xl mb-6">
                   Nous rencontrons les producteurs et fermes partenaires de ROOT history : leur histoire, leur
                   savoir-faire, leur région — et leurs produits dans la boutique. Les premiers portraits arrivent
                   bientôt.
@@ -70,13 +70,13 @@ const ProducersTeaser: React.FC = () => {
                 <div className="flex flex-wrap gap-3 justify-center md:justify-start">
                   <Link
                     to="/products"
-                    className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-full transition-colors"
+                    className="inline-flex items-center gap-2 bg-olive hover:bg-cacao text-white font-seasons px-5 py-3 rounded-full transition-colors"
                   >
                     <Sprout className="h-4 w-4" /> Découvrir la boutique
                   </Link>
                   <Link
                     to="/producteurs"
-                    className="inline-flex items-center gap-2 border border-[#4B2E05]/30 hover:border-[#357A32] text-[#4B2E05] font-seasons px-5 py-3 rounded-full transition-colors"
+                    className="inline-flex items-center gap-2 border border-cacao/30 hover:border-olive text-cacao font-seasons px-5 py-3 rounded-full transition-colors"
                   >
                     La rubrique producteurs <ArrowRight className="h-4 w-4" />
                   </Link>

@@ -37,13 +37,13 @@ const Ateliers: React.FC = () => {
         />
       </Helmet>
 
-      <section className="py-12 sm:py-16 bg-[#F5F2EA] border-b border-[#4B2E05]/10">
+      <section className="py-12 sm:py-16 bg-paille border-b border-cacao/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 text-center">
-          <p className="font-seasons text-[#357A32] uppercase tracking-[0.25em] text-xs sm:text-sm mb-3">
+          <p className="font-seasons text-olive uppercase tracking-[0.25em] text-xs sm:text-sm mb-3">
             Sur le terrain
           </p>
-          <h1 className="font-seasons text-4xl sm:text-5xl text-[#4B2E05] mb-4">Ateliers & visites</h1>
-          <p className="font-seasons text-[#4B2E05]/70 max-w-2xl mx-auto">
+          <h1 className="font-seasons text-4xl sm:text-5xl text-cacao mb-4">Ateliers & visites</h1>
+          <p className="font-seasons text-cacao/70 max-w-2xl mx-auto">
             Des rendez-vous datés, en petit nombre, chez nos producteurs partenaires. Vous réservez votre place en
             ligne ; nous confirmons par e-mail. Aucun paiement n'est demandé sur le site.
           </p>
@@ -53,41 +53,41 @@ const Ateliers: React.FC = () => {
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20" role="status">
-            <Loader2 className="h-10 w-10 animate-spin text-[#357A32] mb-4" />
-            <p className="font-seasons text-[#4B2E05]/70">Chargement du calendrier…</p>
+            <Loader2 className="h-10 w-10 animate-spin text-olive mb-4" />
+            <p className="font-seasons text-cacao/70">Chargement du calendrier…</p>
           </div>
         ) : isError ? (
-          <div className="max-w-xl mx-auto text-center bg-[#FDFCF9] border border-red-200 rounded-2xl p-10">
-            <h2 className="font-seasons text-2xl text-[#4B2E05] mb-3">Calendrier momentanément indisponible</h2>
-            <p className="font-seasons text-[#4B2E05]/70 mb-6">
+          <div className="max-w-xl mx-auto text-center bg-creme border border-red-200 rounded-2xl p-10">
+            <h2 className="font-seasons text-2xl text-cacao mb-3">Calendrier momentanément indisponible</h2>
+            <p className="font-seasons text-cacao/70 mb-6">
               Le calendrier des ateliers n'a pas pu être chargé. Réessayez dans un instant.
             </p>
             <button
               type="button"
               onClick={() => refetch()}
-              className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-xl transition-colors"
+              className="inline-flex items-center gap-2 bg-olive hover:bg-cacao text-white font-seasons px-5 py-3 rounded-xl transition-colors"
             >
               Réessayer
             </button>
           </div>
         ) : workshops.length === 0 ? (
-          <div className="max-w-2xl mx-auto text-center bg-[#FDFCF9] border border-[#4B2E05]/10 rounded-2xl p-8 sm:p-12">
-            <CalendarDays className="h-10 w-10 text-[#357A32] mx-auto mb-4" aria-hidden="true" />
-            <h2 className="font-seasons text-2xl sm:text-3xl text-[#4B2E05] mb-3">Le calendrier se prépare</h2>
-            <p className="font-seasons text-[#4B2E05]/70 mb-6">
+          <div className="max-w-2xl mx-auto text-center bg-creme border border-cacao/10 rounded-2xl p-8 sm:p-12">
+            <CalendarDays className="h-10 w-10 text-olive mx-auto mb-4" aria-hidden="true" />
+            <h2 className="font-seasons text-2xl sm:text-3xl text-cacao mb-3">Le calendrier se prépare</h2>
+            <p className="font-seasons text-cacao/70 mb-6">
               Aucun atelier n'est ouvert à la réservation pour l'instant. Nous préparons les prochaines dates avec nos
               producteurs — revenez bientôt, ou écrivez-nous pour être prévenu.
             </p>
             <div className="flex flex-wrap gap-3 justify-center">
               <Link
                 to="/producteurs"
-                className="inline-flex items-center gap-2 bg-[#357A32] hover:bg-[#4B2E05] text-white font-seasons px-5 py-3 rounded-xl transition-colors"
+                className="inline-flex items-center gap-2 bg-olive hover:bg-cacao text-white font-seasons px-5 py-3 rounded-xl transition-colors"
               >
                 Rencontrer nos producteurs <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 to="/contact?subject=atelier"
-                className="inline-flex items-center gap-2 border border-[#4B2E05]/30 hover:border-[#357A32] text-[#4B2E05] font-seasons px-5 py-3 rounded-xl transition-colors"
+                className="inline-flex items-center gap-2 border border-cacao/30 hover:border-olive text-cacao font-seasons px-5 py-3 rounded-xl transition-colors"
               >
                 Être prévenu des prochaines dates
               </Link>
@@ -96,7 +96,7 @@ const Ateliers: React.FC = () => {
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-              <p className="font-seasons text-[#4B2E05]/70" role="status">
+              <p className="font-seasons text-cacao/70" role="status">
                 {upcoming.length} atelier{upcoming.length > 1 ? 's' : ''} à venir
                 {past.length > 0 ? ` · ${past.length} déjà passé${past.length > 1 ? 's' : ''}` : ''}
               </p>
@@ -105,7 +105,7 @@ const Ateliers: React.FC = () => {
                   type="button"
                   onClick={() => setShowPast((value) => !value)}
                   aria-pressed={showPast}
-                  className="font-seasons text-sm px-4 py-2 rounded-xl border border-[#4B2E05]/20 hover:border-[#357A32] text-[#4B2E05] transition-colors"
+                  className="font-seasons text-sm px-4 py-2 rounded-xl border border-cacao/20 hover:border-olive text-cacao transition-colors"
                 >
                   {showPast ? 'Masquer les ateliers passés' : 'Afficher les ateliers passés'}
                 </button>
@@ -113,16 +113,16 @@ const Ateliers: React.FC = () => {
             </div>
 
             {visible.length === 0 ? (
-              <div className="max-w-xl mx-auto text-center bg-[#FDFCF9] border border-[#4B2E05]/10 rounded-2xl p-10">
-                <h2 className="font-seasons text-2xl text-[#4B2E05] mb-2">Aucune date à venir</h2>
-                <p className="font-seasons text-[#4B2E05]/70 mb-6">
+              <div className="max-w-xl mx-auto text-center bg-creme border border-cacao/10 rounded-2xl p-10">
+                <h2 className="font-seasons text-2xl text-cacao mb-2">Aucune date à venir</h2>
+                <p className="font-seasons text-cacao/70 mb-6">
                   Les prochains ateliers seront annoncés ici. Vous pouvez déjà découvrir les ateliers déjà passés ou
                   écrire à ROOT history pour être prévenu.
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowPast(true)}
-                  className="inline-flex items-center gap-2 border border-[#4B2E05]/30 hover:border-[#357A32] text-[#4B2E05] font-seasons px-5 py-3 rounded-xl transition-colors"
+                  className="inline-flex items-center gap-2 border border-cacao/30 hover:border-olive text-cacao font-seasons px-5 py-3 rounded-xl transition-colors"
                 >
                   Voir les ateliers passés
                 </button>
@@ -136,12 +136,12 @@ const Ateliers: React.FC = () => {
                     <Link
                       key={workshop.slug}
                       to={`/ateliers/${workshop.slug}`}
-                      className="group relative flex flex-col bg-[#FDFCF9] border border-[#4B2E05]/10 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow"
+                      className="group relative flex flex-col bg-creme border border-cacao/10 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow"
                     >
                       {/* P1-10 : l'état de l'atelier se voit sur la carte, sans
                           avoir à lire la ligne « places restantes ». */}
                       {pastWorkshop ? (
-                        <span className="absolute top-3 left-3 z-10 bg-[#4B2E05] text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">
+                        <span className="absolute top-3 left-3 z-10 bg-cacao text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">
                           Passé
                         </span>
                       ) : left === 0 ? (
@@ -149,7 +149,7 @@ const Ateliers: React.FC = () => {
                           Complet
                         </span>
                       ) : left > 0 && left <= 3 ? (
-                        <span className="absolute top-3 left-3 z-10 bg-[#357A32] text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">
+                        <span className="absolute top-3 left-3 z-10 bg-olive text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">
                           Dernières places
                         </span>
                       ) : null}
@@ -164,29 +164,29 @@ const Ateliers: React.FC = () => {
                           decoding="async"
                         />
                       ) : (
-                        <div className="w-full h-44 bg-[#F5F2EA] flex items-center justify-center" aria-hidden="true">
-                          <CalendarDays className="h-10 w-10 text-[#357A32]/60" />
+                        <div className="w-full h-44 bg-paille flex items-center justify-center" aria-hidden="true">
+                          <CalendarDays className="h-10 w-10 text-olive/60" />
                         </div>
                       )}
                       <div className="flex flex-col flex-1 p-6">
-                        <p className="font-seasons text-sm text-[#357A32] mb-2 inline-flex items-center gap-2">
+                        <p className="font-seasons text-sm text-olive mb-2 inline-flex items-center gap-2">
                           <CalendarDays className="h-4 w-4" /> {formatWorkshopDay(workshop.startsAt) || 'Date à confirmer'}
                         </p>
-                        <h2 className="font-seasons text-2xl text-[#4B2E05] mb-2">{workshop.title}</h2>
+                        <h2 className="font-seasons text-2xl text-cacao mb-2">{workshop.title}</h2>
                         {workshop.summary && (
-                          <p className="font-seasons text-[#4B2E05]/70 text-sm mb-4 line-clamp-3">{workshop.summary}</p>
+                          <p className="font-seasons text-cacao/70 text-sm mb-4 line-clamp-3">{workshop.summary}</p>
                         )}
-                        <ul className="font-seasons text-sm text-[#4B2E05]/70 space-y-1 mb-4">
+                        <ul className="font-seasons text-sm text-cacao/70 space-y-1 mb-4">
                           <li className="inline-flex items-center gap-2">
-                            <MapPin className="h-4 w-4 text-[#357A32]" /> {workshop.location}
+                            <MapPin className="h-4 w-4 text-olive" /> {workshop.location}
                           </li>
                           {formatDuration(workshop.durationMinutes) && (
                             <li className="inline-flex items-center gap-2">
-                              <Clock className="h-4 w-4 text-[#357A32]" /> {formatDuration(workshop.durationMinutes)}
+                              <Clock className="h-4 w-4 text-olive" /> {formatDuration(workshop.durationMinutes)}
                             </li>
                           )}
                           <li className="inline-flex items-center gap-2">
-                            <Users className="h-4 w-4 text-[#357A32]" />
+                            <Users className="h-4 w-4 text-olive" />
                             {pastWorkshop
                               ? 'Atelier passé'
                               : left === 0
@@ -195,10 +195,10 @@ const Ateliers: React.FC = () => {
                           </li>
                         </ul>
                         <div className="mt-auto flex items-center justify-between">
-                          <span className="font-seasons text-lg text-[#4B2E05]">
+                          <span className="font-seasons text-lg text-cacao">
                             {formatWorkshopPrice(workshop.price)}
                           </span>
-                          <span className="inline-flex items-center gap-2 font-seasons text-[#357A32] group-hover:text-[#4B2E05] transition-colors">
+                          <span className="inline-flex items-center gap-2 font-seasons text-olive group-hover:text-cacao transition-colors">
                             Découvrir <ArrowRight className="h-4 w-4" />
                           </span>
                         </div>

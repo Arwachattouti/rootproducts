@@ -1,7 +1,6 @@
 /* ═══════════════════════════════════════════════════════════
    1. IMPORTS - Doivent être en premier !
    ═══════════════════════════════════════════════════════════ */
-@import "leaflet/dist/leaflet.css";
 /* Police de titrage auto-hébergée (Lora, SIL Open Font License).
    Les fichiers woff2 partent dans le bundle : aucune requête vers un CDN,
    donc pas de dépendance réseau ni de fuite de données visiteurs. */
@@ -70,49 +69,6 @@
 }
 
 /* ═══════════════════════════════════════════════════════════
-   4. LEAFLET CUSTOM STYLES
-   ═══════════════════════════════════════════════════════════ */
-
-/* Custom marker styles */
-.custom-marker {
-  background: transparent !important;
-  border: none !important;
-}
-
-/* Custom popup styles */
-.custom-popup .leaflet-popup-content-wrapper {
-  padding: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-  border: 1px solid #e5e7eb;
-}
-
-.custom-popup .leaflet-popup-content {
-  margin: 0;
-  line-height: 1.4;
-}
-
-.custom-popup .leaflet-popup-tip {
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
-
-.leaflet-popup-close-button {
-  color: #6b7280 !important;
-  font-size: 20px !important;
-  padding: 6px 8px !important;
-  width: 28px !important;
-  height: 28px !important;
-  z-index: 10;
-}
-
-.leaflet-popup-close-button:hover {
-  color: #1f2937 !important;
-  background: rgba(0, 0, 0, 0.05);
-  border-radius: 4px;
-}
-
-/* ═══════════════════════════════════════════════════════════
    5. SCROLLBAR STYLES
    ═══════════════════════════════════════════════════════════ */
 
@@ -150,26 +106,6 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-.leaflet-popup-content-wrapper.custom-popup,
-.leaflet-popup-content-wrapper.custom-popup .leaflet-popup-content {
-  background: transparent;
-  box-shadow: none;
-  border-radius: 0;
-}
-
-.leaflet-popup-content-wrapper.custom-popup {
-  padding: 0;
-  overflow: visible;
-}
-
-.leaflet-popup-content.custom-popup {
-  margin: 0;
-}
-
-.leaflet-popup-tip-container {
-  display: none; 
 }
 
 

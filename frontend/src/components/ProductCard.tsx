@@ -68,7 +68,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
     return (
     <Link to={productPath(product)} className="group block w-full">
-        <div className="flex flex-col bg-white rounded-2xl overflow-hidden transition-all duration-500 border border-gray-100 hover:border-[#357A32]/20 hover:shadow-[0_15px_35px_rgba(0,0,0,0.05)] h-[300px] md:h-[500px] ">
+        <div className="flex flex-col bg-white rounded-2xl overflow-hidden transition-all duration-500 border border-gray-100 hover:border-olive/20 hover:shadow-[0_15px_35px_rgba(0,0,0,0.05)] h-[300px] md:h-[500px] ">
             
             {/* 1. Image & Badges */}
             <div className="relative h-48 md:h-64 overflow-hidden bg-gray-50 flex-shrink-0">
@@ -87,7 +87,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   )}
                 {/* Badge Promo */}
                 {discountPercentage > 0 && (
-                    <div className="absolute top-2 left-2 md:top-4 md:left-4 bg-[#4B2E05] text-white px-2 py-0.5 md:px-3 md:py-1 rounded-lg text-[8px] md:text-[10px] font-bold tracking-widest uppercase shadow-xl">
+                    <div className="absolute top-2 left-2 md:top-4 md:left-4 bg-cacao text-white px-2 py-0.5 md:px-3 md:py-1 rounded-lg text-[8px] md:text-[10px] font-bold tracking-widest uppercase shadow-xl">
                         -{discountPercentage}%
                     </div>
                 )}
@@ -95,7 +95,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                 {/* Badge Rupture */}
                 {!isInStock && (
                     <div className="absolute inset-0 bg-white/80 backdrop-blur-[2px] flex items-center justify-center">
-                        <span className="text-[#4B2E05] font-serif italic font-bold border-b-2 border-[#4B2E05] text-sm md:text-base">
+                        <span className="text-cacao font-serif italic font-bold border-b-2 border-cacao text-sm md:text-base">
                             Épuisé
                         </span>
                     </div>
@@ -103,7 +103,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
                 {/* Quick View */}
                 <div className="absolute top-3 right-3 opacity-0 translate-y-[-10px] md:group-hover:opacity-100 md:group-hover:translate-y-0 transition-all duration-500 hidden md:block">
-                    <div className="bg-white/90 backdrop-blur-sm p-2 rounded-full shadow-lg text-[#357A32]">
+                    <div className="bg-white/90 backdrop-blur-sm p-2 rounded-full shadow-lg text-olive">
                         <Eye className="h-4 w-4" />
                     </div>
                 </div>
@@ -112,7 +112,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             {/* 2. Contenu Texte */}
             <div className="p-3 md:p-6 flex flex-col flex-grow min-h-[180px]">
                 <div className="flex justify-between items-start">
-                    <span className="text-[8px] md:text-[10px] font-bold text-[#357A32] uppercase tracking-[0.1em] md:tracking-[0.15em]">
+                    <span className="text-[8px] md:text-[10px] font-bold text-olive uppercase tracking-[0.1em] md:tracking-[0.15em]">
                         {product.category || "Terroir"}
                     </span>
                     {/* P0-5 : une étoile jaune à côté de « 0 » se lit comme une
@@ -132,18 +132,18 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                             </span>
                         </div>
                     ) : (
-                        <span className="text-[10px] md:text-xs text-[#4B2E05]/70">Aucun avis</span>
+                        <span className="text-[10px] md:text-xs text-cacao/70">Aucun avis</span>
                     )}
                 </div>
 
-                <h3 className="font-seasons text-base md:text-2xl text-[#4B2E05] mt-1 mb-1 line-clamp-1 md:line-clamp-1 group-hover:text-[#357A32] transition-colors leading-tight">
+                <h3 className="font-seasons text-base md:text-2xl text-cacao mt-1 mb-1 line-clamp-1 md:line-clamp-1 group-hover:text-olive transition-colors leading-tight">
                     {product.name}
                 </h3>
 
                 {/* 3. Prix & Action */}
                 <div className="mt-2 md:mt-4 flex items-center justify-between">
                     <div className="flex flex-col">
-                        <span className="text-sm md:text-xl font-seasons text-[#4B2E05] font-bold">
+                        <span className="text-sm md:text-xl font-seasons text-cacao font-bold">
                             {hasVariations && minPrice !== maxPrice 
                                 ? `${minPrice.toFixed(3)} - ${maxPrice.toFixed(3)}` 
                                 : minPrice.toFixed(3)
@@ -157,7 +157,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                         disabled={!isInStock || isAdding}
                         className={`relative flex items-center justify-center h-9 w-9 md:h-12 md:w-12 rounded-lg md:rounded-xl transition-all duration-300 ${
                             isInStock
-                                ? 'bg-[#4B2E05] hover:bg-[#357A32] text-white shadow-md active:scale-95'
+                                ? 'bg-cacao hover:bg-olive text-white shadow-md active:scale-95'
                                 : 'bg-gray-100 text-gray-500 cursor-not-allowed'
                         }`}
                         title={hasVariations ? "Voir les options" : "Ajouter au panier"}
@@ -169,7 +169,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                         )}
 
                         {isSuccess && (
-                            <span className="absolute -top-1 -right-1 bg-[#357A32] text-white text-[8px] w-3 h-3 md:w-4 md:h-4 flex items-center justify-center rounded-full border border-white animate-ping"></span>
+                            <span className="absolute -top-1 -right-1 bg-olive text-white text-[8px] w-3 h-3 md:w-4 md:h-4 flex items-center justify-center rounded-full border border-white animate-ping"></span>
                         )}
                     </button>
                 </div>
@@ -187,8 +187,8 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                         <span className="font-seasons">{product.origin}</span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[#357A32] font-bold bg-green-50 px-2 py-0.5 rounded border border-green-100">
-                        <div className="w-1 h-1 bg-[#357A32] rounded-full animate-pulse"></div>
+                    <div className="flex items-center gap-2 text-olive font-bold bg-green-50 px-2 py-0.5 rounded border border-green-100">
+                        <div className="w-1 h-1 bg-olive rounded-full animate-pulse"></div>
                         <span className="text-[9px] uppercase">Pur</span>
                     </div>
                 </div>

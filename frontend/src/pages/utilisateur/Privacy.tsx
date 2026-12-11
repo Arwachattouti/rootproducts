@@ -41,7 +41,7 @@ const Privacy = () => {
       <meta name="description" content="Quelles données personnelles sont collectées, pourquoi, combien de temps et comment exercer vos droits." />
       <meta name="robots" content="noindex" />
     </Helmet>
-    <h1 className="text-3xl font-semibold text-[#4B2E05]">Politique de confidentialité</h1>
+    <h1 className="text-3xl font-semibold text-cacao">Politique de confidentialité</h1>
     <p className="mt-2 text-sm text-gray-600">
       Cette page explique quelles données sont traitées lorsque vous utilisez la boutique,
       et comment exercer vos droits.
@@ -102,7 +102,7 @@ const Privacy = () => {
           conserver votre panier. Les traceurs de mesure d’audience et l’identifiant visiteur
           interne restent désactivés tant que vous ne les avez pas acceptés. Vous pouvez
           revenir sur votre choix à tout moment dans les{' '}
-          <Link className="font-semibold text-[#357A32] underline" to="/privacy/preferences">
+          <Link className="font-semibold text-olive underline" to="/privacy/preferences">
             préférences de confidentialité
           </Link>.
         </p>

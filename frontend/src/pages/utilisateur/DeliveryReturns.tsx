@@ -22,7 +22,7 @@ const DeliveryReturns = () => {
         <title>Livraison et retours | {company.brandName}</title>
         <meta name="description" content="Zones desservies, délais, frais de livraison et procédure de réclamation." />
       </Helmet>
-      <h1 className="text-3xl font-semibold text-[#4B2E05]">Livraison et retours</h1>
+      <h1 className="text-3xl font-semibold text-cacao">Livraison et retours</h1>
       <p className="mt-3 text-gray-700">
         Tout ce qu’il faut savoir sur la réception de votre commande et la marche à suivre en
         cas de problème.
@@ -59,7 +59,7 @@ const DeliveryReturns = () => {
               : 'Pour signaler un problème, utilisez le formulaire de contact en précisant votre numéro de commande.'}
           </p>
           <p className="mt-2">
-            <Link className="font-semibold text-[#357A32] underline" to="/contact">Nous contacter</Link>
+            <Link className="font-semibold text-olive underline" to="/contact">Nous contacter</Link>
           </p>
           <DraftTodo>préciser l’adresse de retour, les délais et les modalités de remboursement.</DraftTodo>
         </section>

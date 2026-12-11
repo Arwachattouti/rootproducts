@@ -72,7 +72,7 @@ const About: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4">
-        <Loader2 className="h-10 w-10 animate-spin text-[#357A32]" />
+        <Loader2 className="h-10 w-10 animate-spin text-olive" />
         <p className="mt-4 font-seasons text-gray-600">
           Chargement de la carte...
         </p>
@@ -86,21 +86,21 @@ const About: React.FC = () => {
       <section className="py-8 sm:py-12 md:py-20 bg-gray-50 border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
           {/* Badge style Blog */}
-          <span className="inline-block px-2.5 sm:px-3 py-1 rounded bg-[#357A32]/10 text-[#357A32] text-[9px] sm:text-[10px] font-bold tracking-[0.15em] sm:tracking-[0.2em] uppercase">
+          <span className="inline-block px-2.5 sm:px-3 py-1 rounded bg-olive/10 text-olive text-[9px] sm:text-[10px] font-bold tracking-[0.15em] sm:tracking-[0.2em] uppercase">
             Notre essence
           </span>
 
           {/* Titre avec font-seasons et couleurs du terroir */}
-          <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-seasons text-[#4B2E05] mt-3 sm:mt-4 md:mt-6 mb-3 sm:mb-4 md:mb-6 leading-tight">
+          <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-seasons text-cacao mt-3 sm:mt-4 md:mt-6 mb-3 sm:mb-4 md:mb-6 leading-tight">
             L'Âme du <br className="hidden sm:block" />
-            <span className="text-[#357A32] font-seasons">Terroir Tunisien</span>
+            <span className="text-olive font-seasons">Terroir Tunisien</span>
           </h1>
 
           {/* Description centrée et harmonisée */}
           <p className="max-w-2xl mx-auto font-seasons text-sm sm:text-base md:text-lg lg:text-xl px-2 text-gray-700">
             De la terre à votre table, nous cultivons l'authenticité et
             préservons le{' '}
-            <span className="text-[#357A32]">savoir-faire ancestral</span> pour
+            <span className="text-olive">savoir-faire ancestral</span> pour
             vous offrir le meilleur de la nature.
           </p>
         </div>
@@ -112,7 +112,7 @@ const About: React.FC = () => {
           <div className="flex flex-col lg:flex-row items-center gap-10 sm:gap-12 lg:gap-20">
             {/* COLONNE IMAGE (Avec Badge Flottant) */}
             <div className="w-full lg:w-5/12 relative mt-8 lg:mt-0 order-2 lg:order-1">
-              <div className="relative h-[350px] sm:h-[450px] md:h-[500px] lg:h-[650px] w-full rounded-2xl sm:rounded-[2rem] lg:rounded-[3rem] overflow-hidden shadow-2xl shadow-[#4B2E05]/10 group">
+              <div className="relative h-[350px] sm:h-[450px] md:h-[500px] lg:h-[650px] w-full rounded-2xl sm:rounded-[2rem] lg:rounded-[3rem] overflow-hidden shadow-2xl shadow-cacao/10 group">
                 <img
                   src="/images/arbre-1200.webp"
                   srcSet="/images/arbre-480.webp 480w, /images/arbre-768.webp 768w, /images/arbre-960.webp 960w, /images/arbre-1200.webp 1200w"
@@ -127,9 +127,9 @@ const About: React.FC = () => {
               </div>
 
               {/* Badge éditorial */}
-              <div className="absolute -bottom-6 -right-6 sm:-bottom-8 sm:-right-8 lg:-bottom-10 lg:-right-10 bg-[#4B2E05] text-white p-4 sm:p-6 lg:p-8 rounded-full border-4 sm:border-8 border-white shadow-xl animate-in fade-in zoom-in duration-1000 delay-300">
+              <div className="absolute -bottom-6 -right-6 sm:-bottom-8 sm:-right-8 lg:-bottom-10 lg:-right-10 bg-cacao text-white p-4 sm:p-6 lg:p-8 rounded-full border-4 sm:border-8 border-white shadow-xl animate-in fade-in zoom-in duration-1000 delay-300">
                 <div className="text-center">
-                  <span className="block text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#357A32] mb-1">
+                  <span className="block text-[10px] sm:text-xs font-bold uppercase tracking-widest text-olive mb-1">
                     ROOT
                   </span>
                   <span className="block text-2xl sm:text-3xl lg:text-4xl font-serif italic leading-none">
@@ -142,15 +142,15 @@ const About: React.FC = () => {
             {/* COLONNE TEXTE */}
             <div className="w-full lg:w-7/12 order-1 lg:order-2">
               <div className="mb-6 sm:mb-8 lg:mb-10">
-                <h2 className="text-[#4B2E05] font-serif text-2xl sm:text-4xl md:text-5xl lg:text-6xl mb-4 sm:mb-6">
+                <h2 className="text-cacao font-serif text-2xl sm:text-4xl md:text-5xl lg:text-6xl mb-4 sm:mb-6">
                   Nos Racines
                 </h2>
-                <div className="h-1 sm:h-1.5 w-16 sm:w-24 bg-[#357A32] rounded-full"></div>
+                <div className="h-1 sm:h-1.5 w-16 sm:w-24 bg-olive rounded-full"></div>
               </div>
 
               <div className="space-y-5 sm:space-y-6 md:space-y-8 text-gray-700 leading-relaxed font-seasons">
                 <p className="text-base sm:text-lg md:text-xl lg:text-2xl">
-                  <strong className="text-[#4B2E05] font-bold">
+                  <strong className="text-cacao font-bold">
                     ROOT history
                   </strong>{' '}
                   est bien plus qu'une marque. C'est un concept né d'une passion
@@ -168,10 +168,10 @@ const About: React.FC = () => {
 
                 {/* Citation stylisée */}
                 <div className="relative pt-6 sm:pt-8 mt-6 sm:mt-8 border-t border-gray-100">
-                  <div className="absolute top-0 left-0 -mt-3 sm:-mt-4 text-4xl sm:text-5xl text-[#357A32]/20 font-serif">
+                  <div className="absolute top-0 left-0 -mt-3 sm:-mt-4 text-4xl sm:text-5xl text-olive/20 font-serif">
                     "
                   </div>
-                  <p className="text-[#4B2E05] text-lg sm:text-xl md:text-2xl lg:text-3xl leading-snug italic font-serif relative z-10 pl-4 sm:pl-6">
+                  <p className="text-cacao text-lg sm:text-xl md:text-2xl lg:text-3xl leading-snug italic font-serif relative z-10 pl-4 sm:pl-6">
                     ROOT history incarne la tradition, le terroir et l'engagement
                     pour une alimentation saine et responsable.
                   </p>
@@ -183,12 +183,12 @@ const About: React.FC = () => {
       </section>
 
       {/* ════════ IMPACT / CHIFFRES CLÉS (Section sombre) ════════ */}
-      <section className="py-12 sm:py-16 lg:py-20 bg-[#4B2E05] relative overflow-hidden">
+      <section className="py-12 sm:py-16 lg:py-20 bg-cacao relative overflow-hidden">
         <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] mix-blend-overlay"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 sm:gap-12 text-center divide-x-0 md:divide-x divide-white/10">
             <div className="space-y-2">
-              <div className="text-3xl sm:text-4xl lg:text-5xl font-serif italic text-[#357A32]">
+              <div className="text-3xl sm:text-4xl lg:text-5xl font-serif italic text-olive">
                 35+
               </div>
               <div className="text-[10px] sm:text-xs font-bold text-white/80 uppercase tracking-widest">
@@ -196,7 +196,7 @@ const About: React.FC = () => {
               </div>
             </div>
             <div className="space-y-2">
-              <div className="text-3xl sm:text-4xl lg:text-5xl font-serif italic text-[#357A32]">
+              <div className="text-3xl sm:text-4xl lg:text-5xl font-serif italic text-olive">
                 100%
               </div>
               <div className="text-[10px] sm:text-xs font-bold text-white/80 uppercase tracking-widest">
@@ -204,7 +204,7 @@ const About: React.FC = () => {
               </div>
             </div>
             <div className="space-y-2">
-              <div className="text-3xl sm:text-4xl lg:text-5xl font-serif italic text-[#357A32]">
+              <div className="text-3xl sm:text-4xl lg:text-5xl font-serif italic text-olive">
                 50+
               </div>
               <div className="text-[10px] sm:text-xs font-bold text-white/80 uppercase tracking-widest">
@@ -215,7 +215,7 @@ const About: React.FC = () => {
                 n'existe. Le chiffre est remplacé par une promesse tenable,
                 pilotée par les réglages de livraison. */}
             <div className="space-y-2">
-              <div className="text-xl sm:text-2xl lg:text-3xl font-serif italic text-[#357A32]">
+              <div className="text-xl sm:text-2xl lg:text-3xl font-serif italic text-olive">
                 {shipping.freeShippingThreshold > 0
                   ? `Dès ${formatDinars(shipping.freeShippingThreshold)}`
                   : 'Offerte'}
@@ -232,21 +232,21 @@ const About: React.FC = () => {
       <section className="py-16 sm:py-24 md:py-32 bg-gray-50/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12 sm:mb-16 md:mb-24">
-            <span className="text-[#357A32] text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] mb-3 block">
+            <span className="text-olive text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] mb-3 block">
               Notre boussole
             </span>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif text-[#4B2E05] mb-4">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif text-cacao mb-4">
               Valeurs Fondamentales
             </h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
             {/* Qualité */}
-            <div className="group bg-white p-8 sm:p-10 rounded-2xl sm:rounded-[2rem] border border-gray-100 hover:border-[#357A32]/30 shadow-sm hover:shadow-xl hover:shadow-[#357A32]/5 transition-all duration-500 hover:-translate-y-2">
+            <div className="group bg-white p-8 sm:p-10 rounded-2xl sm:rounded-[2rem] border border-gray-100 hover:border-olive/30 shadow-sm hover:shadow-xl hover:shadow-olive/5 transition-all duration-500 hover:-translate-y-2">
               <div className="w-14 h-14 sm:w-16 sm:h-16 bg-yellow-50 text-yellow-600 rounded-xl sm:rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
                 <Award className="w-7 h-7 sm:w-8 sm:h-8" strokeWidth={1.5} />
               </div>
-              <h3 className="text-xl sm:text-2xl font-serif text-gray-900 mb-3 group-hover:text-[#357A32] transition-colors">
+              <h3 className="text-xl sm:text-2xl font-serif text-gray-900 mb-3 group-hover:text-olive transition-colors">
                 Qualité absolue
               </h3>
               <p className="font-seasons text-sm sm:text-base text-gray-500 leading-relaxed">
@@ -256,11 +256,11 @@ const About: React.FC = () => {
             </div>
 
             {/* Durabilité */}
-            <div className="group bg-white p-8 sm:p-10 rounded-2xl sm:rounded-[2rem] border border-gray-100 hover:border-[#357A32]/30 shadow-sm hover:shadow-xl hover:shadow-[#357A32]/5 transition-all duration-500 hover:-translate-y-2">
+            <div className="group bg-white p-8 sm:p-10 rounded-2xl sm:rounded-[2rem] border border-gray-100 hover:border-olive/30 shadow-sm hover:shadow-xl hover:shadow-olive/5 transition-all duration-500 hover:-translate-y-2">
               <div className="w-14 h-14 sm:w-16 sm:h-16 bg-green-50 text-green-700 rounded-xl sm:rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300">
                 <Leaf className="w-7 h-7 sm:w-8 sm:h-8" strokeWidth={1.5} />
               </div>
-              <h3 className="text-xl sm:text-2xl font-serif text-gray-900 mb-3 group-hover:text-[#357A32] transition-colors">
+              <h3 className="text-xl sm:text-2xl font-serif text-gray-900 mb-3 group-hover:text-olive transition-colors">
                 Éco-responsabilité
               </h3>
               <p className="font-seasons text-sm sm:text-base text-gray-500 leading-relaxed">
@@ -270,11 +270,11 @@ const About: React.FC = () => {
             </div>
 
             {/* Solidarité */}
-            <div className="group bg-white p-8 sm:p-10 rounded-2xl sm:rounded-[2rem] border border-gray-100 hover:border-[#357A32]/30 shadow-sm hover:shadow-xl hover:shadow-[#357A32]/5 transition-all duration-500 hover:-translate-y-2">
+            <div className="group bg-white p-8 sm:p-10 rounded-2xl sm:rounded-[2rem] border border-gray-100 hover:border-olive/30 shadow-sm hover:shadow-xl hover:shadow-olive/5 transition-all duration-500 hover:-translate-y-2">
               <div className="w-14 h-14 sm:w-16 sm:h-16 bg-blue-50 text-blue-600 rounded-xl sm:rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
                 <HeartHandshake className="w-7 h-7 sm:w-8 sm:h-8" strokeWidth={1.5} />
               </div>
-              <h3 className="text-xl sm:text-2xl font-serif text-gray-900 mb-3 group-hover:text-[#357A32] transition-colors">
+              <h3 className="text-xl sm:text-2xl font-serif text-gray-900 mb-3 group-hover:text-olive transition-colors">
                 Solidarité
               </h3>
               <p className="font-seasons text-sm sm:text-base text-gray-500 leading-relaxed">
@@ -284,11 +284,11 @@ const About: React.FC = () => {
             </div>
 
             {/* Transparence */}
-            <div className="group bg-white p-8 sm:p-10 rounded-2xl sm:rounded-[2rem] border border-gray-100 hover:border-[#357A32]/30 shadow-sm hover:shadow-xl hover:shadow-[#357A32]/5 transition-all duration-500 hover:-translate-y-2">
+            <div className="group bg-white p-8 sm:p-10 rounded-2xl sm:rounded-[2rem] border border-gray-100 hover:border-olive/30 shadow-sm hover:shadow-xl hover:shadow-olive/5 transition-all duration-500 hover:-translate-y-2">
               <div className="w-14 h-14 sm:w-16 sm:h-16 bg-purple-50 text-purple-600 rounded-xl sm:rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300">
                 <Sun className="w-7 h-7 sm:w-8 sm:h-8" strokeWidth={1.5} />
               </div>
-              <h3 className="text-xl sm:text-2xl font-serif text-gray-900 mb-3 group-hover:text-[#357A32] transition-colors">
+              <h3 className="text-xl sm:text-2xl font-serif text-gray-900 mb-3 group-hover:text-olive transition-colors">
                 Transparence
               </h3>
               <p className="font-seasons text-sm sm:text-base text-gray-500 leading-relaxed">
@@ -303,7 +303,7 @@ const About: React.FC = () => {
       {/* ════════ CALL TO ACTION ════════ */}
       <section className="py-16 sm:py-20 lg:py-24 bg-white border-t border-gray-100">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif text-[#4B2E05] mb-4 sm:mb-6">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif text-cacao mb-4 sm:mb-6">
             Prêt à goûter l'authentique ?
           </h2>
           <p className="text-sm sm:text-base md:text-lg text-gray-600 font-seasons mb-8 sm:mb-10 max-w-2xl mx-auto">
@@ -312,7 +312,7 @@ const About: React.FC = () => {
           </p>
           <button
             onClick={() => navigate('/products')}
-            className="inline-flex items-center gap-3 bg-[#4B2E05] text-white px-8 sm:px-10 py-4 sm:py-5 rounded-xl sm:rounded-2xl font-bold uppercase text-xs sm:text-sm tracking-widest hover:bg-[#357A32] transition-colors shadow-lg hover:shadow-xl active:scale-95 group"
+            className="inline-flex items-center gap-3 bg-cacao text-white px-8 sm:px-10 py-4 sm:py-5 rounded-xl sm:rounded-2xl font-bold uppercase text-xs sm:text-sm tracking-widest hover:bg-olive transition-colors shadow-lg hover:shadow-xl active:scale-95 group"
           >
             Découvrir la boutique
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -325,10 +325,10 @@ const About: React.FC = () => {
         {/* HEADER */}
         <div className="py-10 sm:py-16 border-b border-gray-100">
           <div className="max-w-7xl mx-auto px-4 text-center">
-            <span className="inline-block px-3 py-1 rounded bg-[#357A32]/10 text-[#357A32] text-[10px] font-bold tracking-widest uppercase mb-4">
+            <span className="inline-block px-3 py-1 rounded bg-olive/10 text-olive text-[10px] font-bold tracking-widest uppercase mb-4">
               🇹🇳 Explorateur de Régions
             </span>
-            <h2 className="text-3xl md:text-5xl font-seasons text-[#4B2E05] mb-4">
+            <h2 className="text-3xl md:text-5xl font-seasons text-cacao mb-4">
               Nos Origines
             </h2>
             <p className="max-w-2xl mx-auto font-seasons text-sm md:text-base text-gray-600">
@@ -343,17 +343,17 @@ const About: React.FC = () => {
           <div className="max-w-7xl mx-auto px-4 py-4">
             <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
               <div className="relative w-full sm:max-w-md group">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 group-focus-within:text-[#357A32]" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 group-focus-within:text-olive" />
                 <input
                   type="text"
                   placeholder="Rechercher une ville ou région..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-4 focus:ring-[#357A32]/10 focus:border-[#357A32] outline-none text-sm font-seasons transition-all"
+                  className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-4 focus:ring-olive/10 focus:border-olive outline-none text-sm font-seasons transition-all"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
 
-              <p className="text-xs font-seasons text-[#4B2E05]/80 sm:max-w-xs">
+              <p className="text-xs font-seasons text-cacao/80 sm:max-w-xs">
                 {byRegion.length} région{byRegion.length > 1 ? 's' : ''} citée
                 {byRegion.length > 1 ? 's' : ''} sur nos fiches produits
                 {withoutRegion.length > 0
@@ -388,11 +388,11 @@ const About: React.FC = () => {
                   <div className="flex justify-between items-start gap-3 mb-2">
                     <h3
                       id={`about-region-${region.name}`}
-                      className="text-lg font-seasons text-[#4B2E05]"
+                      className="text-lg font-seasons text-cacao"
                     >
                       {region.name}
                     </h3>
-                    <span className="bg-[#357A32]/10 text-[#2d6a2a] text-[10px] px-2 py-1 rounded-full font-bold whitespace-nowrap">
+                    <span className="bg-olive/10 text-[#2d6a2a] text-[10px] px-2 py-1 rounded-full font-bold whitespace-nowrap">
                       {region.count} produit{region.count > 1 ? 's' : ''}
                     </span>
                   </div>
@@ -404,7 +404,7 @@ const About: React.FC = () => {
                     onClick={() =>
                       navigate(`/products?search=${encodeURIComponent(region.name)}`)
                     }
-                    className="inline-flex items-center text-[10px] text-[#357A32] font-bold uppercase tracking-wider hover:text-[#4B2E05]"
+                    className="inline-flex items-center text-[10px] text-olive font-bold uppercase tracking-wider hover:text-cacao"
                   >
                     Explorer la région
                     <ChevronRight className="w-3 h-3 ml-1" aria-hidden="true" />

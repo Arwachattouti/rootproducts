@@ -192,8 +192,8 @@ const AtelierProducteurs: React.FC = () => {
   };
 
   const inputCls =
-    'w-full bg-white border border-[#556B2F]/30 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#556B2F]/40 focus:border-[#556B2F]';
-  const labelCls = 'block text-xs uppercase tracking-widest text-[#556B2F] font-semibold mb-1.5';
+    'w-full bg-white border border-olive-fonce/30 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-olive-fonce/40 focus:border-olive-fonce';
+  const labelCls = 'block text-xs uppercase tracking-widest text-olive-fonce font-semibold mb-1.5';
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: '#FAF5E9', color: '#3E2F16' }}>
@@ -211,15 +211,15 @@ const AtelierProducteurs: React.FC = () => {
       </Helmet>
 
       {/* En-tête atelier */}
-      <header className="sticky top-0 z-40 border-b border-[#556B2F]/20" style={{ backgroundColor: '#FAF5E9' }}>
+      <header className="sticky top-0 z-40 border-b border-olive-fonce/20" style={{ backgroundColor: '#FAF5E9' }}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-2" style={SERIF}>
-            <Sprout className="h-6 w-6 text-[#556B2F]" aria-hidden="true" />
+            <Sprout className="h-6 w-6 text-olive-fonce" aria-hidden="true" />
             <span className="text-lg sm:text-xl font-bold tracking-wide">ROOT history</span>
-            <span className="hidden sm:inline text-[#556B2F]">· Carnets de terroir</span>
+            <span className="hidden sm:inline text-olive-fonce">· Carnets de terroir</span>
           </Link>
           {isPreview ? (
-            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#556B2F] border border-[#556B2F]/40 rounded-full px-3 py-1.5">
+            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-olive-fonce border border-olive-fonce/40 rounded-full px-3 py-1.5">
               <BookOpen className="h-4 w-4" /> Aperçu — lecture seule
             </span>
           ) : (
@@ -229,8 +229,8 @@ const AtelierProducteurs: React.FC = () => {
               aria-pressed={editMode}
               className={`inline-flex items-center gap-2 text-xs sm:text-sm font-semibold rounded-full px-3 sm:px-4 py-2 transition-colors ${
                 editMode
-                  ? 'bg-[#556B2F] text-white hover:bg-[#4A5303]'
-                  : 'border border-[#556B2F]/50 text-[#556B2F] hover:bg-[#556B2F]/10'
+                  ? 'bg-olive-fonce text-white hover:bg-terre'
+                  : 'border border-olive-fonce/50 text-olive-fonce hover:bg-olive-fonce/10'
               }`}
             >
               <Pencil className="h-4 w-4" /> Atelier d’édition {editMode ? 'activé' : 'désactivé'}
@@ -242,7 +242,7 @@ const AtelierProducteurs: React.FC = () => {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
         {/* Titre */}
         <div className="pt-10 pb-6 text-center">
-          <p className="text-xs uppercase tracking-[0.3em] text-[#556B2F] font-semibold mb-2">
+          <p className="text-xs uppercase tracking-[0.3em] text-olive-fonce font-semibold mb-2">
             Atelier de démonstration
           </p>
           <h1 className="text-4xl sm:text-5xl font-bold mb-3" style={SERIF}>
@@ -268,14 +268,14 @@ const AtelierProducteurs: React.FC = () => {
           </div>
         )}
         {notice && !saveError && (
-          <p role="status" className="mb-6 bg-[#556B2F]/10 border border-[#556B2F]/30 text-[#4A5303] rounded-2xl px-4 py-3 text-sm">
+          <p role="status" className="mb-6 bg-olive-fonce/10 border border-olive-fonce/30 text-terre rounded-2xl px-4 py-3 text-sm">
             {notice}
           </p>
         )}
 
         {/* Portrait à la une */}
         {featured && (
-          <section className="grid md:grid-cols-2 gap-0 rounded-3xl overflow-hidden border border-[#556B2F]/20 shadow-sm bg-white mb-6">
+          <section className="grid md:grid-cols-2 gap-0 rounded-3xl overflow-hidden border border-olive-fonce/20 shadow-sm bg-white mb-6">
             <img
               src={productImage(getNotebookImage(featured).src, 960)}
               alt={getNotebookImage(featured).alt}
@@ -285,7 +285,7 @@ const AtelierProducteurs: React.FC = () => {
               className="w-full h-64 md:h-full object-cover"
             />
             <div className="p-6 sm:p-10 flex flex-col justify-center">
-              <p className="text-xs uppercase tracking-[0.25em] text-[#556B2F] font-semibold mb-2">
+              <p className="text-xs uppercase tracking-[0.25em] text-olive-fonce font-semibold mb-2">
                 À la une{featured.exampleLabel ? ` · ${featured.exampleLabel}` : ''}
               </p>
               <h2 className="text-3xl sm:text-4xl font-bold mb-3" style={SERIF}>
@@ -293,7 +293,7 @@ const AtelierProducteurs: React.FC = () => {
               </h2>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm mb-4 opacity-85">
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-4 w-4 text-[#556B2F]" /> {featured.locality}
+                  <MapPin className="h-4 w-4 text-olive-fonce" /> {featured.locality}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>{featured.knowHow}</span>
@@ -301,7 +301,7 @@ const AtelierProducteurs: React.FC = () => {
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1.5">
-                      <CalendarDays className="h-4 w-4 text-[#556B2F]" /> {featured.season}
+                      <CalendarDays className="h-4 w-4 text-olive-fonce" /> {featured.season}
                     </span>
                   </>
                 )}
@@ -314,7 +314,7 @@ const AtelierProducteurs: React.FC = () => {
                   type="button"
                   data-testid="fiche-une-lire"
                   onClick={() => { setConfirmingDeleteId(null); setSelectedId(featured.id); }}
-                  className="inline-flex items-center gap-2 bg-[#556B2F] hover:bg-[#4A5303] text-white font-semibold px-5 py-3 rounded-full transition-colors"
+                  className="inline-flex items-center gap-2 bg-olive-fonce hover:bg-terre text-white font-semibold px-5 py-3 rounded-full transition-colors"
                 >
                   <BookOpen className="h-4 w-4" /> Lire le portrait
                 </button>
@@ -324,7 +324,7 @@ const AtelierProducteurs: React.FC = () => {
         )}
 
         {/* Mention démonstration */}
-        <p className="text-center text-xs sm:text-sm border border-dashed border-[#556B2F]/40 rounded-2xl px-4 py-3 mb-10 bg-white/60">
+        <p className="text-center text-xs sm:text-sm border border-dashed border-olive-fonce/40 rounded-2xl px-4 py-3 mb-10 bg-white/60">
           <strong>Collection de démonstration :</strong> photos d’illustration, produits
           illustratifs <strong>non commandables</strong>, modifications conservées uniquement dans
           ce navigateur — ni synchronisées entre appareils, ni publiées dans la boutique.
@@ -346,14 +346,14 @@ const AtelierProducteurs: React.FC = () => {
               <button
                 type="button"
                 onClick={openAddForm}
-                className="inline-flex items-center gap-2 bg-[#556B2F] hover:bg-[#4A5303] text-white text-sm font-semibold px-4 py-2.5 rounded-full transition-colors"
+                className="inline-flex items-center gap-2 bg-olive-fonce hover:bg-terre text-white text-sm font-semibold px-4 py-2.5 rounded-full transition-colors"
               >
                 <Plus className="h-4 w-4" /> Nouvelle fiche
               </button>
               <button
                 type="button"
                 onClick={handleExport}
-                className="inline-flex items-center gap-2 border border-[#556B2F]/50 text-[#556B2F] hover:bg-[#556B2F]/10 text-sm font-semibold px-4 py-2.5 rounded-full transition-colors"
+                className="inline-flex items-center gap-2 border border-olive-fonce/50 text-olive-fonce hover:bg-olive-fonce/10 text-sm font-semibold px-4 py-2.5 rounded-full transition-colors"
               >
                 <Download className="h-4 w-4" /> Exporter en JSON
               </button>
@@ -372,8 +372,8 @@ const AtelierProducteurs: React.FC = () => {
                 aria-pressed={knowHowFilter === knowHow}
                 className={`text-sm font-semibold rounded-full px-4 py-2 transition-colors ${
                   knowHowFilter === knowHow
-                    ? 'bg-[#556B2F] text-white'
-                    : 'bg-white border border-[#556B2F]/35 text-[#4A5303] hover:bg-[#556B2F]/10'
+                    ? 'bg-olive-fonce text-white'
+                    : 'bg-white border border-olive-fonce/35 text-terre hover:bg-olive-fonce/10'
                 }`}
               >
                 {knowHow}
@@ -384,8 +384,8 @@ const AtelierProducteurs: React.FC = () => {
 
         {/* Cartes */}
         {producers.length === 0 ? (
-          <div className="text-center bg-white border border-[#556B2F]/20 rounded-3xl p-10 sm:p-14">
-            <BookOpen className="h-10 w-10 text-[#556B2F] mx-auto mb-4" aria-hidden="true" />
+          <div className="text-center bg-white border border-olive-fonce/20 rounded-3xl p-10 sm:p-14">
+            <BookOpen className="h-10 w-10 text-olive-fonce mx-auto mb-4" aria-hidden="true" />
             <h3 className="text-2xl font-bold mb-2" style={SERIF}>
               Aucune fiche pour le moment
             </h3>
@@ -397,7 +397,7 @@ const AtelierProducteurs: React.FC = () => {
               <button
                 type="button"
                 onClick={openAddForm}
-                className="inline-flex items-center gap-2 bg-[#556B2F] hover:bg-[#4A5303] text-white font-semibold px-5 py-3 rounded-full transition-colors"
+                className="inline-flex items-center gap-2 bg-olive-fonce hover:bg-terre text-white font-semibold px-5 py-3 rounded-full transition-colors"
               >
                 <Plus className="h-4 w-4" /> Ajouter une fiche
               </button>
@@ -417,7 +417,7 @@ const AtelierProducteurs: React.FC = () => {
                   type="button"
                   data-testid={`fiche-${producer.id}`}
                   onClick={() => { setConfirmingDeleteId(null); setSelectedId(producer.id); }}
-                  className="text-left bg-white border border-[#556B2F]/20 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow group"
+                  className="text-left bg-white border border-olive-fonce/20 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow group"
                 >
                   <span className="relative block">
                     <img
@@ -430,14 +430,14 @@ const AtelierProducteurs: React.FC = () => {
                       decoding="async"
                     />
                     {producer.exampleLabel && (
-                      <span className="absolute top-3 left-3 bg-[#FAF5E9]/95 text-[#4A5303] text-[11px] font-bold uppercase tracking-wider rounded-full px-3 py-1">
+                      <span className="absolute top-3 left-3 bg-[#FAF5E9]/95 text-terre text-[11px] font-bold uppercase tracking-wider rounded-full px-3 py-1">
                         {producer.exampleLabel}
                       </span>
                     )}
                   </span>
                   <span className="block p-5">
                     <span className="block text-xl font-bold mb-1" style={SERIF}>{producer.name}</span>
-                    <span className="flex items-center gap-1.5 text-sm text-[#556B2F] mb-1">
+                    <span className="flex items-center gap-1.5 text-sm text-olive-fonce mb-1">
                       <MapPin className="h-4 w-4" /> {producer.locality}
                     </span>
                     <span className="block text-sm opacity-80">
@@ -451,7 +451,7 @@ const AtelierProducteurs: React.FC = () => {
         )}
 
         <p className="text-center mt-12">
-          <Link to="/producteurs" className="text-sm font-semibold text-[#556B2F] underline underline-offset-4 hover:text-[#4A5303]">
+          <Link to="/producteurs" className="text-sm font-semibold text-olive-fonce underline underline-offset-4 hover:text-terre">
             Voir la rubrique publique « Nos producteurs »
           </Link>
         </p>
@@ -479,7 +479,7 @@ const AtelierProducteurs: React.FC = () => {
                 <X className="h-5 w-5" />
               </button>
               {selected.exampleLabel && (
-                <span className="absolute top-4 left-4 bg-[#FAF5E9]/95 text-[#4A5303] text-[11px] font-bold uppercase tracking-wider rounded-full px-3 py-1">
+                <span className="absolute top-4 left-4 bg-[#FAF5E9]/95 text-terre text-[11px] font-bold uppercase tracking-wider rounded-full px-3 py-1">
                   {selected.exampleLabel}
                 </span>
               )}
@@ -487,12 +487,12 @@ const AtelierProducteurs: React.FC = () => {
             <div className="p-6 sm:p-8">
               <h3 className="text-3xl font-bold mb-2" style={SERIF}>{selected.name}</h3>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm mb-5 opacity-85">
-                <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-[#556B2F]" /> {selected.locality}</span>
+                <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-olive-fonce" /> {selected.locality}</span>
                 <span aria-hidden="true">·</span><span>{selected.knowHow}</span>
-                {selected.season && (<><span aria-hidden="true">·</span><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-[#556B2F]" /> {selected.season}</span></>)}
+                {selected.season && (<><span aria-hidden="true">·</span><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-olive-fonce" /> {selected.season}</span></>)}
               </p>
               <p className="leading-relaxed mb-6">{selected.history}</p>
-              <h4 className="text-sm uppercase tracking-widest font-bold text-[#556B2F] mb-2">Produits illustratifs</h4>
+              <h4 className="text-sm uppercase tracking-widest font-bold text-olive-fonce mb-2">Produits illustratifs</h4>
               {selected.products.length > 0 ? (
                 <ul className="list-disc pl-5 space-y-1 mb-2 text-sm sm:text-base">
                   {selected.products.map((product) => <li key={product}>{product}</li>)}
@@ -514,14 +514,14 @@ const AtelierProducteurs: React.FC = () => {
                       <button type="button" onClick={() => handleDelete(selected.id)} className="inline-flex items-center gap-2 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold px-4 py-2.5 rounded-full">
                         <Trash2 className="h-4 w-4" /> Confirmer la suppression
                       </button>
-                      <button type="button" onClick={() => setConfirmingDeleteId(null)} className="border border-[#556B2F]/40 text-sm font-semibold px-4 py-2.5 rounded-full hover:bg-white">
+                      <button type="button" onClick={() => setConfirmingDeleteId(null)} className="border border-olive-fonce/40 text-sm font-semibold px-4 py-2.5 rounded-full hover:bg-white">
                         Annuler
                       </button>
                     </div>
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => openEditForm(selected)} className="inline-flex items-center gap-2 bg-[#556B2F] hover:bg-[#4A5303] text-white text-sm font-semibold px-4 py-2.5 rounded-full">
+                    <button type="button" onClick={() => openEditForm(selected)} className="inline-flex items-center gap-2 bg-olive-fonce hover:bg-terre text-white text-sm font-semibold px-4 py-2.5 rounded-full">
                       <Pencil className="h-4 w-4" /> Modifier la fiche
                     </button>
                     <button type="button" onClick={() => setConfirmingDeleteId(selected.id)} className="inline-flex items-center gap-2 border border-red-400 text-red-700 hover:bg-red-50 text-sm font-semibold px-4 py-2.5 rounded-full">
@@ -595,7 +595,7 @@ const AtelierProducteurs: React.FC = () => {
                     type="button"
                     onClick={() => setForm({ ...form, image: key, customImageDataUrl: undefined })}
                     aria-pressed={form.image === key}
-                    className={`rounded-2xl overflow-hidden border-2 transition-all ${form.image === key ? 'border-[#556B2F] ring-2 ring-[#556B2F]/30' : 'border-transparent opacity-80 hover:opacity-100'}`}
+                    className={`rounded-2xl overflow-hidden border-2 transition-all ${form.image === key ? 'border-olive-fonce ring-2 ring-olive-fonce/30' : 'border-transparent opacity-80 hover:opacity-100'}`}
                   >
                     <img
                       src={productImage(NOTEBOOK_IMAGES[key].src, 320)}
@@ -608,7 +608,7 @@ const AtelierProducteurs: React.FC = () => {
                   </button>
                 ))}
               </div>
-              <label htmlFor="nb-photo" className="inline-flex items-center gap-2 border border-[#556B2F]/50 text-[#556B2F] hover:bg-[#556B2F]/10 text-sm font-semibold px-4 py-2.5 rounded-full cursor-pointer transition-colors">
+              <label htmlFor="nb-photo" className="inline-flex items-center gap-2 border border-olive-fonce/50 text-olive-fonce hover:bg-olive-fonce/10 text-sm font-semibold px-4 py-2.5 rounded-full cursor-pointer transition-colors">
                 <Upload className="h-4 w-4" /> Importer une photo (JPEG, PNG ou WebP, 600 Ko max)
               </label>
               <input
@@ -620,17 +620,17 @@ const AtelierProducteurs: React.FC = () => {
               />
               {form.image === 'custom' && form.customImageDataUrl && (
                 <div className="mt-3">
-                  <img src={form.customImageDataUrl} alt="Aperçu de la photo importée" className="w-full h-36 object-cover rounded-2xl border border-[#556B2F]/30" />
+                  <img src={form.customImageDataUrl} alt="Aperçu de la photo importée" className="w-full h-36 object-cover rounded-2xl border border-olive-fonce/30" />
                   <p className="text-xs opacity-75 mt-1.5">Aperçu de votre photo importée.</p>
                 </div>
               )}
             </fieldset>
 
             <div className="flex flex-wrap gap-2">
-              <button type="submit" className="bg-[#556B2F] hover:bg-[#4A5303] text-white text-sm font-semibold px-5 py-3 rounded-full transition-colors">
+              <button type="submit" className="bg-olive-fonce hover:bg-terre text-white text-sm font-semibold px-5 py-3 rounded-full transition-colors">
                 {editingId ? 'Enregistrer les modifications' : 'Ajouter la fiche'}
               </button>
-              <button type="button" onClick={closeForm} className="border border-[#556B2F]/40 text-sm font-semibold px-5 py-3 rounded-full hover:bg-white">
+              <button type="button" onClick={closeForm} className="border border-olive-fonce/40 text-sm font-semibold px-5 py-3 rounded-full hover:bg-white">
                 Annuler sans changement
               </button>
             </div>

@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { logger } from './logger';
+import { BRAND_NAME } from '../config/brand';
 
 interface EmailOptions {
   to: string;
@@ -29,7 +30,7 @@ const sendEmail = async (options: EmailOptions) => {
   try {
     const t = initializeTransporter();
     await t.sendMail({
-      from: process.env.EMAIL_FROM || 'Root Products <noreply@rootproducts.com>',
+      from: process.env.EMAIL_FROM || `${BRAND_NAME} <noreply@rootproducts.com>`,
       to: options.to,
       subject: options.subject,
       html: options.html,
@@ -174,15 +175,16 @@ export const sendOrderConfirmationEmail = async (order: any, user: any) => {
 
             <p>Vous recevrez un email de confirmation dès que votre commande sera traitée.</p>
             <p style="color: #666; font-size: 14px;">
-              ⏱ Délai de livraison estimé: <strong>3-5 jours ouvrables</strong>
+              Votre commande est transmise au service livraison. Suivez son état
+              depuis votre compte, rubrique « Mes commandes ».
             </p>
 
             <p>Merci de votre achat !</p>
-            <p>L'équipe Root Products</p>
+            <p>L'équipe ${BRAND_NAME}</p>
           </div>
           <div class="footer">
             <p>Ce message a été envoyé à ${user.email}</p>
-            <p>© 2026 Root Products. Tous droits réservés.</p>
+            <p>© 2026 ${BRAND_NAME}. Tous droits réservés.</p>
           </div>
         </div>
       </body>
@@ -265,11 +267,11 @@ export const sendOrderStatusEmail = async (order: any, user: any, newStatus: str
             </p>
 
             <p>Merci de votre confiance !</p>
-            <p>L'équipe Root Products</p>
+            <p>L'équipe ${BRAND_NAME}</p>
           </div>
           <div class="footer">
             <p>Ce message a été envoyé à ${user.email}</p>
-            <p>© 2026 Root Products. Tous droits réservés.</p>
+            <p>© 2026 ${BRAND_NAME}. Tous droits réservés.</p>
           </div>
         </div>
       </body>
@@ -333,11 +335,11 @@ export const sendLowStockAlertEmail = async (product: any, alert: any) => {
             <p><a href="${process.env.ADMIN_URL || 'https://rootproducts.tn/admin'}/inventory" class="action-button">Gérer l'inventaire</a></p>
 
             <p style="color: #999; font-size: 13px; margin-top: 30px;">
-              Cette alerte a été générée automatiquement par le système d'inventaire Root Products.
+              Cette alerte a été générée automatiquement par le système d'inventaire ${BRAND_NAME}.
             </p>
           </div>
           <div class="footer">
-            <p>© 2026 Root Products. Tous droits réservés.</p>
+            <p>© 2026 ${BRAND_NAME}. Tous droits réservés.</p>
           </div>
         </div>
       </body>

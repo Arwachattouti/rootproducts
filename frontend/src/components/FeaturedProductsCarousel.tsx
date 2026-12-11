@@ -127,7 +127,7 @@ const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> = ({
               ? 'Reprendre le défilement'
               : 'Mettre le défilement en pause'
         }
-          className="p-2 rounded-full border border-[#4B2E05]/20 text-[#4B2E05] bg-white"
+          className="p-2 rounded-full border border-cacao/20 text-cacao bg-white"
         >
           {isPaused || prefersReducedMotion ? (
             <Play className="h-4 w-4" aria-hidden="true" />
@@ -139,7 +139,7 @@ const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> = ({
           type="button"
           onClick={() => step(-1)}
           aria-label="Produit précédent"
-          className="p-2 rounded-full border border-[#4B2E05]/20 text-[#4B2E05] bg-white"
+          className="p-2 rounded-full border border-cacao/20 text-cacao bg-white"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -147,7 +147,7 @@ const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> = ({
           type="button"
           onClick={() => step(1)}
           aria-label="Produit suivant"
-          className="p-2 rounded-full border border-[#4B2E05]/20 text-[#4B2E05] bg-white"
+          className="p-2 rounded-full border border-cacao/20 text-cacao bg-white"
         >
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>

@@ -30,8 +30,8 @@ const BrandLogo: React.FC<BrandLogoProps> = ({ className = "h-16 sm:h-20", showT
 
       </div>
       {showText && (
-        <span className="font-seasons text-2xl text-[#4B2E05] tracking-widest uppercase">
-          ROOT<span className="text-[#357A32]">history</span>
+        <span className="font-seasons text-2xl text-cacao tracking-widest uppercase">
+          ROOT<span className="text-olive">history</span>
         </span>
       )}
     </Link>

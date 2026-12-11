@@ -72,16 +72,16 @@ const FAQ = () => {
         <title>Questions fréquentes | {company.brandName}</title>
         <meta name="description" content="Commande, paiement, livraison, suivi et retours : les réponses aux questions les plus fréquentes." />
       </Helmet>
-      <h1 className="text-3xl font-semibold text-[#4B2E05]">Questions fréquentes</h1>
+      <h1 className="text-3xl font-semibold text-cacao">Questions fréquentes</h1>
       <p className="mt-3 text-gray-700">
         Commande, paiement, livraison et retours : l’essentiel en quelques lignes.
         Vous ne trouvez pas votre réponse ?{' '}
-        <Link className="font-semibold text-[#357A32] underline" to="/contact">Écrivez-nous</Link>.
+        <Link className="font-semibold text-olive underline" to="/contact">Écrivez-nous</Link>.
       </p>
       <div className="mt-8 space-y-4">
         {faqs.map(({ question, answer }) => (
           <details key={question} className="rounded-xl border bg-white p-5">
-            <summary className="cursor-pointer text-lg font-semibold text-[#4B2E05]">{question}</summary>
+            <summary className="cursor-pointer text-lg font-semibold text-cacao">{question}</summary>
             <p className="mt-3 leading-7 text-gray-700">{answer}</p>
           </details>
         ))}

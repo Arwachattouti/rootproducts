@@ -193,8 +193,8 @@ const ProductDetail: React.FC = () => {
   // ── Loading ──
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#FDFCF9] flex flex-col items-center justify-center px-4">
-        <Loader2 className="h-8 w-8 sm:h-10 sm:w-10 animate-spin text-[#357A32] mb-3 sm:mb-4" />
+      <div className="min-h-screen bg-creme flex flex-col items-center justify-center px-4">
+        <Loader2 className="h-8 w-8 sm:h-10 sm:w-10 animate-spin text-olive mb-3 sm:mb-4" />
         <p
           className="
             text-[9px] sm:text-xs
@@ -210,7 +210,7 @@ const ProductDetail: React.FC = () => {
   // ── Error ──
   if (isError || !product) {
     return (
-      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center px-4">
+      <div className="min-h-screen bg-creme flex items-center justify-center px-4">
         <div
           className="
             bg-white p-6 sm:p-8 md:p-10
@@ -223,7 +223,7 @@ const ProductDetail: React.FC = () => {
           <AlertCircle className="h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12 text-red-400 mx-auto mb-3 sm:mb-4" />
           <h2
             className="
-              font-seasons text-[#4B2E05]
+              font-seasons text-cacao
               text-lg sm:text-xl md:text-2xl
               mb-3 sm:mb-4
             "
@@ -233,10 +233,10 @@ const ProductDetail: React.FC = () => {
           <button
             onClick={() => navigate('/products')}
             className="
-              bg-[#4B2E05] text-white
+              bg-cacao text-white
               px-6 py-2.5 sm:px-8 sm:py-3
               rounded-lg sm:rounded-xl
-              hover:bg-[#357A32] transition-all
+              hover:bg-olive transition-all
               font-seasons
               text-[9px] sm:text-[10px]
               uppercase tracking-widest
@@ -250,7 +250,7 @@ const ProductDetail: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F2EA]">
+    <div className="min-h-screen bg-paille">
       {product && (
         <Helmet>
           <title>{`${product.name} | ROOT history`}</title>
@@ -279,7 +279,7 @@ const ProductDetail: React.FC = () => {
           onClick={() => navigate(-1)}
           className="
             group flex items-center
-            text-[#4B2E05] hover:text-[#357A32]
+            text-cacao hover:text-olive
             mb-4 sm:mb-8 md:mb-12
             font-seasons
             text-[10px] sm:text-xs md:text-sm
@@ -331,7 +331,7 @@ const ProductDetail: React.FC = () => {
                   <div
                     className="
                       absolute top-3 left-3 sm:top-4 sm:left-4
-                      bg-[#4B2E05] text-white
+                      bg-cacao text-white
                       px-2 py-0.5 sm:px-3 sm:py-1
                       rounded-md sm:rounded-lg
                       text-[8px] sm:text-[10px]
@@ -370,7 +370,7 @@ const ProductDetail: React.FC = () => {
                       overflow-hidden aspect-square
                       border-2 transition-all
                       ${selectedImageIndex === index
-                        ? 'border-[#357A32] shadow-md scale-105'
+                        ? 'border-olive shadow-md scale-105'
                         : 'border-transparent opacity-50 hover:opacity-80'
                       }
                     `}
@@ -398,7 +398,7 @@ const ProductDetail: React.FC = () => {
               className="
                 inline-flex items-center gap-1.5 sm:gap-2
                 px-2 py-0.5 sm:px-2.5 sm:py-1
-                bg-[#357A32]/10 text-[#357A32]
+                bg-olive/10 text-olive
                 rounded-full
                 text-[7px] sm:text-[8px] md:text-[9px]
                 font-black uppercase tracking-widest
@@ -408,7 +408,7 @@ const ProductDetail: React.FC = () => {
               <div
                 className={`
                   w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full
-                  ${isInStock ? 'bg-[#357A32] animate-pulse' : 'bg-red-500'}
+                  ${isInStock ? 'bg-olive animate-pulse' : 'bg-red-500'}
                 `}
               />
               {isInStock ? 'En Stock' : 'Épuisé'}
@@ -417,7 +417,7 @@ const ProductDetail: React.FC = () => {
             {/* Nom du produit */}
             <h1
               className="
-                font-seasons text-[#4B2E05]
+                font-seasons text-cacao
                 text-xl sm:text-3xl md:text-4xl lg:text-5xl
                 mb-2 sm:mb-3
                 leading-tight
@@ -446,13 +446,13 @@ const ProductDetail: React.FC = () => {
                     />
                   ))}
                 </div>
-                <span className="font-seasons text-[#4B2E05]/85 text-[10px] sm:text-xs tracking-wider">
+                <span className="font-seasons text-cacao/85 text-[10px] sm:text-xs tracking-wider">
                   {Number(product.rating).toFixed(1)}/5 · {product.reviewCount}{' '}
                   {product.reviewCount > 1 ? 'avis vérifiés' : 'avis vérifié'}
                 </span>
               </div>
             ) : (
-              <p className="mb-4 sm:mb-6 text-[11px] sm:text-xs text-[#4B2E05]/80 leading-relaxed">
+              <p className="mb-4 sm:mb-6 text-[11px] sm:text-xs text-cacao/80 leading-relaxed">
                 Pas encore d’avis sur ce produit. Les avis sont publiés après une commande
                 livrée et une vérification par l’équipe — nous n’affichons aucune note inventée.
               </p>
@@ -462,7 +462,7 @@ const ProductDetail: React.FC = () => {
             <div className="flex items-baseline gap-2 sm:gap-3 mb-4 sm:mb-6">
               <span
                 className="
-                  font-seasons text-[#4B2E05]
+                  font-seasons text-cacao
                   text-2xl sm:text-3xl md:text-4xl
                   font-bold
                 "
@@ -475,9 +475,9 @@ const ProductDetail: React.FC = () => {
               {/* P1-7 : prix de référence calculé depuis le poids réel, jamais
                   estimé. Le libellé dit sur quoi il porte (kg ou litre). */}
               {pricePerUnit && (
-                <span className="block mt-1 text-xs sm:text-sm text-[#4B2E05]/80 font-seasons">
+                <span className="block mt-1 text-xs sm:text-sm text-cacao/80 font-seasons">
                   Soit {pricePerUnit.value.toFixed(3)} DT/{pricePerUnit.label}
-                  <span className="text-[#4B2E05]/70"> pour {currentWeight}</span>
+                  <span className="text-cacao/70"> pour {currentWeight}</span>
                 </span>
               )}
               {currentOriginalPrice &&
@@ -509,7 +509,7 @@ const ProductDetail: React.FC = () => {
                       className={`
                         px-4 py-2 rounded-xl font-seasons text-xs sm:text-sm border transition-all
                         ${selectedVariationIndex === idx
-                          ? 'bg-[#4B2E05] text-white border-[#4B2E05] shadow-md'
+                          ? 'bg-cacao text-white border-cacao shadow-md'
                           : 'bg-white text-gray-600 border-gray-100 hover:border-gray-300'
                         }
                       `}
@@ -556,7 +556,7 @@ const ProductDetail: React.FC = () => {
                 </span>
                 <span
                   className="
-                    text-[#4B2E05] font-seasons font-medium
+                    text-cacao font-seasons font-medium
                     text-xs sm:text-sm md:text-base
                   "
                 >
@@ -576,7 +576,7 @@ const ProductDetail: React.FC = () => {
                 </span>
                 <span
                   className="
-                    text-[#4B2E05] font-seasons font-medium
+                    text-cacao font-seasons font-medium
                     text-xs sm:text-sm md:text-base
                   "
                 >
@@ -585,7 +585,7 @@ const ProductDetail: React.FC = () => {
                 {producer ? (
                   <Link
                     to={`/producteurs/${producer.slug}`}
-                    className="block mt-1.5 text-[#357A32] hover:text-[#4B2E05] font-seasons font-medium text-xs sm:text-sm underline underline-offset-4 transition-colors"
+                    className="block mt-1.5 text-olive hover:text-cacao font-seasons font-medium text-xs sm:text-sm underline underline-offset-4 transition-colors"
                   >
                     Produit par {producer.name} · {producer.locality}
                   </Link>
@@ -617,7 +617,7 @@ const ProductDetail: React.FC = () => {
                           key={index}
                           className="
                             font-seasons
-                            text-[#4B2E05] bg-[#4B2E05]/5
+                            text-cacao bg-cacao/5
                             px-1.5 py-0.5 sm:px-2 sm:py-1
                             rounded sm:rounded-md
                             text-[10px] sm:text-xs md:text-sm
@@ -627,7 +627,7 @@ const ProductDetail: React.FC = () => {
                         </span>
                       ))}
                     </div>
-                    <p className="mt-2 text-[10px] text-[#4B2E05]/70 leading-relaxed">
+                    <p className="mt-2 text-[10px] text-cacao/70 leading-relaxed">
                       Caractéristiques du produit. Ces mentions ne constituent pas
                       un avis médical ni une allégation de santé.
                     </p>
@@ -650,7 +650,7 @@ const ProductDetail: React.FC = () => {
                     <span className="block font-seasons uppercase tracking-widest text-gray-500 text-[9px] sm:text-[10px] md:text-xs mb-1">
                       {row.label}
                     </span>
-                    <span className="text-[#4B2E05] font-seasons text-xs sm:text-sm">
+                    <span className="text-cacao font-seasons text-xs sm:text-sm">
                       {row.value}
                     </span>
                   </div>
@@ -674,7 +674,7 @@ const ProductDetail: React.FC = () => {
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
                     className="
                       p-1.5 sm:p-2
-                      text-[#4B2E05]
+                      text-cacao
                       hover:bg-gray-50 rounded-md
                       transition-colors
                     "
@@ -698,7 +698,7 @@ const ProductDetail: React.FC = () => {
                     }
                     className="
                       p-1.5 sm:p-2
-                      text-[#4B2E05]
+                      text-cacao
                       hover:bg-gray-50 rounded-md
                       transition-colors
                     "
@@ -720,7 +720,7 @@ const ProductDetail: React.FC = () => {
                     tracking-wider
                     transition-all shadow-lg
                     ${isInStock
-                      ? 'bg-[#4B2E05] text-white hover:bg-[#357A32] active:scale-[0.98]'
+                      ? 'bg-cacao text-white hover:bg-olive active:scale-[0.98]'
                       : 'bg-gray-100 text-gray-500 cursor-not-allowed'
                     }
                   `}
@@ -779,7 +779,7 @@ const ProductDetail: React.FC = () => {
                       mb-1.5 sm:mb-2
                     "
                   >
-                    <span className="text-[#357A32]">
+                    <span className="text-olive">
                       {React.cloneElement(
                         item.icon as React.ReactElement,
                         {
@@ -791,7 +791,7 @@ const ProductDetail: React.FC = () => {
                   </div>
                   <span
                     className="
-                      font-seasons text-[#4B2E05]
+                      font-seasons text-cacao
                       text-[9px] sm:text-xs md:text-sm
                       leading-tight
                     "
@@ -808,29 +808,29 @@ const ProductDetail: React.FC = () => {
       {/* ═══════════════════════════════════════
           SECTION AVIS CLIENTS
       ═══════════════════════════════════════ */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 pb-16 sm:pb-24 pt-4 sm:pt-8 border-t border-[#4B2E05]/10 mt-8">
-        <h2 className="font-seasons text-2xl sm:text-3xl text-[#4B2E05] mb-6">Avis Clients</h2>
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 pb-16 sm:pb-24 pt-4 sm:pt-8 border-t border-cacao/10 mt-8">
+        <h2 className="font-seasons text-2xl sm:text-3xl text-cacao mb-6">Avis Clients</h2>
         
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Formulaire d'ajout */}
           <div className="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 h-fit">
-            <h3 className="font-seasons text-lg mb-2 text-[#4B2E05]">Votre avis</h3>
-            <p className="text-[11px] text-[#4B2E05]/80 leading-relaxed mb-4">
+            <h3 className="font-seasons text-lg mb-2 text-cacao">Votre avis</h3>
+            <p className="text-[11px] text-cacao/80 leading-relaxed mb-4">
               Seuls les clients dont la commande contenant ce produit a été livrée peuvent
               noter. Chaque avis est relu avant publication : un avis par produit et par client.
             </p>
             {!isAuthenticated ? (
               <div className="text-sm text-gray-600 bg-gray-50 p-4 rounded-xl text-center">
-                Veuillez vous <button onClick={() => navigate('/login')} className="text-[#357A32] font-bold underline">connecter</button> pour laisser un avis.
+                Veuillez vous <button onClick={() => navigate('/login')} className="text-olive font-bold underline">connecter</button> pour laisser un avis.
               </div>
             ) : reviewSent || eligibility?.alreadyReviewed ? (
-              <div className="text-sm text-[#357A32] bg-[#357A32]/10 p-4 rounded-xl text-center leading-relaxed">
+              <div className="text-sm text-olive bg-olive/10 p-4 rounded-xl text-center leading-relaxed">
                 {reviewSent
                   ? 'Merci ! Votre avis est enregistré et sera publié après vérification.'
                   : 'Vous avez déjà déposé un avis sur ce produit.'}
               </div>
             ) : eligibility && !eligibility.canReview ? (
-              <div className="text-sm text-[#4B2E05] bg-[#4B2E05]/5 p-4 rounded-xl text-center leading-relaxed">
+              <div className="text-sm text-cacao bg-cacao/5 p-4 rounded-xl text-center leading-relaxed">
                 {eligibility.pendingOrderStatus
                   ? `Votre commande contenant ce produit est en cours (${REVIEW_ORDER_STATUS[eligibility.pendingOrderStatus] ?? 'en traitement'}). Le formulaire s’ouvrira une fois la commande livrée.`
                   : 'Aucune commande livrée contenant ce produit n’est rattachée à votre compte. Les avis sont donc réservés aux clients qui ont reçu le produit.'}
@@ -862,18 +862,18 @@ const ProductDetail: React.FC = () => {
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
                     rows={4}
-                    className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-[#357A32] focus:border-transparent outline-none"
+                    className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-olive focus:border-transparent outline-none"
                     placeholder="Qu'avez-vous pensé de ce produit ?"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={isSubmittingReview}
-                  className="w-full bg-[#4B2E05] text-white py-3 rounded-xl font-bold text-sm hover:bg-[#357A32] transition-colors flex justify-center items-center"
+                  className="w-full bg-cacao text-white py-3 rounded-xl font-bold text-sm hover:bg-olive transition-colors flex justify-center items-center"
                 >
                   {isSubmittingReview ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Envoyer mon avis'}
                 </button>
-                <p className="text-[10px] text-[#4B2E05]/70 text-center leading-relaxed">
+                <p className="text-[10px] text-cacao/70 text-center leading-relaxed">
                   Votre avis ne s’affiche pas immédiatement : il est vérifié par l’équipe.
                 </p>
               </form>
@@ -887,8 +887,8 @@ const ProductDetail: React.FC = () => {
                 <div key={idx} className="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-gray-100">
                   <div className="flex justify-between items-start mb-3">
                     <div>
-                      <span className="font-bold text-[#4B2E05] block">{review.name}</span>
-                      <span className="text-xs text-[#4B2E05]/70">
+                      <span className="font-bold text-cacao block">{review.name}</span>
+                      <span className="text-xs text-cacao/70">
                         {review.createdAt
                           ? `Achat vérifié · ${new Date(review.createdAt).toLocaleDateString('fr-FR')}`
                           : 'Achat vérifié'}
@@ -913,7 +913,7 @@ const ProductDetail: React.FC = () => {
               ))
             ) : (
               <div className="text-center py-12 bg-white rounded-2xl border border-dashed border-gray-200">
-                <p className="text-[#4B2E05]/80 font-seasons leading-relaxed">
+                <p className="text-cacao/80 font-seasons leading-relaxed">
                   Aucun avis publié pour le moment.
                   <span className="block mt-1 text-xs not-italic">
                     Nous n’affichons que des avis de clients dont la commande a été livrée.
@@ -950,7 +950,7 @@ const ProductDetail: React.FC = () => {
           >
             <button
               onClick={() => setQuantity(Math.max(1, quantity - 1))}
-              className="px-2 h-full text-[#4B2E05]"
+              className="px-2 h-full text-cacao"
             >
               <Minus className="h-3 w-3" />
             </button>
@@ -963,7 +963,7 @@ const ProductDetail: React.FC = () => {
                   Math.min(currentVariation ? currentVariation.countInStock : (product.countInStock || 0), quantity + 1)
                 )
               }
-              className="px-2 h-full text-[#4B2E05]"
+              className="px-2 h-full text-cacao"
             >
               <Plus className="h-3 w-3" />
             </button>
@@ -980,7 +980,7 @@ const ProductDetail: React.FC = () => {
               text-[11px] tracking-wider
               transition-all
               ${isInStock
-                ? 'bg-[#4B2E05] text-white active:scale-[0.97]'
+                ? 'bg-cacao text-white active:scale-[0.97]'
                 : 'bg-gray-100 text-gray-500 cursor-not-allowed'
               }
             `}

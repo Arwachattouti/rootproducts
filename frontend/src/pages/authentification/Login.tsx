@@ -49,7 +49,7 @@ const Login: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FDFCFB] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <h2 className="text-4xl font-serif italic text-[#4B2E05]">ROOT history</h2>
+        <h2 className="text-4xl font-serif italic text-cacao">ROOT history</h2>
         {/* CHANGÉ : text-gray-500 -> text-zinc-500 */}
         <p className="mt-2 text-sm text-zinc-500 uppercase tracking-widest">Connectez-vous à votre espace</p>
       </div>
@@ -78,7 +78,7 @@ const Login: React.FC = () => {
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  className="appearance-none block w-full px-4 py-3 pl-11 border border-gray-100 rounded-xl placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-[#357A32]/10 focus:border-[#357A32] transition-all"
+                  className="appearance-none block w-full px-4 py-3 pl-11 border border-gray-100 rounded-xl placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-olive/10 focus:border-olive transition-all"
                   placeholder="votre@email.com"
                 />
                 <Mail className="h-5 w-5 text-gray-300 absolute left-3.5 top-3.5" />
@@ -98,7 +98,7 @@ const Login: React.FC = () => {
                   required
                   value={formData.password}
                   onChange={handleChange}
-                  className="appearance-none block w-full px-4 py-3 pl-11 pr-11 border border-gray-100 rounded-xl placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-[#357A32]/10 focus:border-[#357A32] transition-all"
+                  className="appearance-none block w-full px-4 py-3 pl-11 pr-11 border border-gray-100 rounded-xl placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-olive/10 focus:border-olive transition-all"
                   placeholder="••••••••"
                 />
                 <Lock className="h-5 w-5 text-gray-300 absolute left-3.5 top-3.5" />
@@ -118,7 +118,7 @@ const Login: React.FC = () => {
                   id="remember-me"
                   name="remember-me"
                   type="checkbox"
-                  className="h-4 w-4 text-[#357A32] focus:ring-0 border-gray-300 rounded cursor-pointer"
+                  className="h-4 w-4 text-olive focus:ring-0 border-gray-300 rounded cursor-pointer"
                 />
                 <label htmlFor="remember-me" className="ml-2 block text-xs font-medium text-zinc-600 cursor-pointer">
                   Se souvenir de moi
@@ -126,7 +126,7 @@ const Login: React.FC = () => {
               </div>
 
               <div className="text-xs uppercase tracking-tighter font-bold">
-                <Link to="/forgot-password" className="text-[#357A32] hover:underline underline-offset-4 transition-colors">
+                <Link to="/forgot-password" className="text-olive hover:underline underline-offset-4 transition-colors">
                   Mot de passe oublié ?
                 </Link>
               </div>
@@ -135,7 +135,7 @@ const Login: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-[#4B2E05] hover:bg-[#357A32] text-white py-4 rounded-2xl text-[11px] font-bold uppercase tracking-[0.2em] shadow-lg shadow-black/10 transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center"
+              className="w-full bg-cacao hover:bg-olive text-white py-4 rounded-2xl text-[11px] font-bold uppercase tracking-[0.2em] shadow-lg shadow-black/10 transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center"
             >
               {isLoading ? (
                 <Loader2 className="animate-spin h-5 w-5" />
@@ -159,7 +159,7 @@ const Login: React.FC = () => {
             <div className="mt-6 text-center">
               <Link
                 to="/register"
-                className="text-xs font-bold text-[#357A32] hover:underline underline-offset-8 decoration-2 uppercase tracking-widest"
+                className="text-xs font-bold text-olive hover:underline underline-offset-8 decoration-2 uppercase tracking-widest"
               >
                 Créer un compte maintenant
               </Link>
