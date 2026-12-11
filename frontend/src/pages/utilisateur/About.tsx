@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Award,
   Leaf,
@@ -31,7 +31,6 @@ const regionDescriptions: Record<string, string> = {
 
 const About: React.FC = () => {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
 

@@ -42,7 +42,7 @@ function createCustomIcon(status: ProductStatus) {
 }
 
 function getStatus(product: Product): ProductStatus {
-  if (product.countInStock <= 0) return 'out_of_stock';
+  if ((product.countInStock ?? 0) <= 0) return 'out_of_stock';
   if (product.rating >= 4.5 && product.reviewCount >= 10) return 'popular';
   return 'available';
 }
@@ -261,7 +261,7 @@ export default function MapView({ products, onProductClick }: MapViewProps) {
         font-weight:700;
         color:#16a34a;
       ">
-        ${product.price.toFixed(2)} DT
+        ${Number(product.price ?? 0).toFixed(2)} DT
       </span>
     </div>
 

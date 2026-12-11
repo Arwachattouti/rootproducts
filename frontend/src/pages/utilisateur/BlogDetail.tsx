@@ -5,7 +5,6 @@ import { Helmet } from 'react-helmet-async';
 import { getSiteUrl } from '../../config/company';
 import { 
   Calendar, 
-  User, 
   Loader2, 
   Clock, 
   ArrowLeft, 
@@ -14,7 +13,6 @@ import {
   BookOpen, 
   MessageCircle, 
   ChevronLeft,
-  X,
   Facebook,
   Twitter,
   Linkedin,

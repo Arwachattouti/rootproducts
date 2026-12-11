@@ -90,7 +90,7 @@ describe('Atelier Carnets de terroir — parcours navigateur', () => {
     await user.type(nameInput, 'Ferme Renommée');
     await user.click(screen.getByRole('button', { name: /Enregistrer les modifications/i }));
 
-    const afterRename = reloadAtelier(reloaded);
+    reloadAtelier(reloaded);
     expect(screen.getAllByText('Ferme Renommée').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText('Ferme des Tests')).toBeNull();
     expect(screen.getByText('4 fiches')).toBeTruthy();
@@ -100,7 +100,6 @@ describe('Atelier Carnets de terroir — parcours navigateur', () => {
     await user.click(screen.getByRole('button', { name: /^Supprimer$/i }));
     await user.click(screen.getByRole('button', { name: /Confirmer la suppression/i }));
 
-    const afterDelete = reloadAtelier(afterRename);
     expect(screen.queryByText('Ferme Renommée')).toBeNull();
     expect(screen.getByText('3 fiches')).toBeTruthy();
     const finalStored = JSON.parse(window.localStorage.getItem(NOTEBOOK_STORAGE_KEY) || '[]');

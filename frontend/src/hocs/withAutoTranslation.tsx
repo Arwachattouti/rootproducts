@@ -1,12 +1,5 @@
-import React, { useEffect, useCallback, useRef, ComponentType } from 'react';
-
+import { useEffect, useCallback, useRef, ComponentType } from 'react';
 // --- TYPES & INTERFACES ---
-
-interface AppTranslateGlobal {
-  currentLanguage: string;
-  changeLanguage: (lang: string) => void;
-  translateCurrentPage: () => void;
-}
 
 //declare global {
   //interface Window {

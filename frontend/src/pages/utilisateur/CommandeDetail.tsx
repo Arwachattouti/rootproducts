@@ -11,32 +11,6 @@ import {
   Loader2,
 } from 'lucide-react';
 
-interface OrderItem {
-  product: any;
-  name: string;
-  quantity: number;
-  price: number;
-  image?: string;
-}
-
-interface Order {
-  _id: string;
-  items: OrderItem[];
-  total: number;
-  status: string;
-  paymentStatus: string;
-  paymentMethod: string;
-  shippingAddress: {
-    street: string;
-    city: string;
-    postalCode: string;
-    country: string;
-  };
-  trackingNumber?: string;
-  discountApplied?: number;
-  createdAt: string;
-}
-
 const CommandeDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -96,7 +70,7 @@ const CommandeDetail: React.FC = () => {
     return labels[status] || status;
   };
 
-  const formatDate = (date: string) => {
+  const formatDate = (date: string | Date) => {
     return new Date(date).toLocaleDateString('fr-FR', {
       year: 'numeric',
       month: 'long',
@@ -126,7 +100,7 @@ const CommandeDetail: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
             <div>
               <p className="text-sm text-gray-500 uppercase tracking-wide font-semibold mb-1">Numéro de commande</p>
-              <p className="font-mono text-2xl text-[#4B2E05] font-bold">#{order._id.substring(0, 12)}...</p>
+              <p className="font-mono text-2xl text-[#4B2E05] font-bold">#{(order._id || order.id || '').substring(0, 12)}...</p>
             </div>
             <div className={`inline-block px-4 py-2 rounded-full font-semibold text-lg ${getStatusColor(order.status)}`}>
               {getStatusLabel(order.status)}
@@ -206,9 +180,11 @@ const CommandeDetail: React.FC = () => {
                 Adresse de livraison
               </h3>
               <div className="text-gray-700 space-y-1">
-                <p className="font-semibold">{order.shippingAddress.street}</p>
-                <p>{order.shippingAddress.postalCode} {order.shippingAddress.city}</p>
-                <p>{order.shippingAddress.country}</p>
+                <p className="font-semibold">{order.shippingAddress?.street || 'Rue non renseignée'}</p>
+                <p>
+                  {order.shippingAddress?.postalCode} {order.shippingAddress?.city}
+                </p>
+                <p>{order.shippingAddress?.country || 'Tunisie'}</p>
               </div>
             </div>
 

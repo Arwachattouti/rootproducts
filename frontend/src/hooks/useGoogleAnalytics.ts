@@ -1,6 +1,13 @@
 ﻿import { useEffect } from 'react';
 import { useConsent } from '../context/consentContext';
 
+declare global {
+  interface Window {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
 export const useGoogleAnalytics = () => {
   const { consent } = useConsent();
   const measurementId = import.meta.env.VITE_GA_ID as string | undefined;
@@ -15,7 +22,10 @@ export const useGoogleAnalytics = () => {
     script.dataset.rootGa = measurementId;
     document.head.appendChild(script);
     window.dataLayer = window.dataLayer || [];
-    window.gtag = function gtag() { window.dataLayer?.push(arguments); };
+    // `gtag` empile les arguments bruts : signature volontairement variadique.
+    window.gtag = (...args: unknown[]) => {
+      window.dataLayer?.push(args);
+    };
     window.gtag('js', new Date());
     window.gtag('config', measurementId, { anonymize_ip: true });
   }, [consent?.analytics, measurementId]);

@@ -1,18 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import logo from "./logo.png";
 import BrandLogo from './BrandLogo';
-import { Menu, X, ShoppingCart, User, ChevronDown, Search, Bell } from 'lucide-react';
+import { Menu, X, ShoppingCart, User, ChevronDown, Search } from 'lucide-react';
 import { useGetProductsQuery } from '../state/apiService';
 import { useGetCartQuery, useLogoutMutation } from '../state/apiService';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../state/slices/userSlice';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 interface NavLink {
-  name: string;
-  path: string;
-}
-interface ProductLink {
   name: string;
   path: string;
 }
@@ -21,9 +15,6 @@ const Header: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [language, setLanguage] = useState(window.appTranslate?.currentLanguage || 'fr');
-  const location = useLocation();
-
-const [searchParams, setSearchParams] = useSearchParams();
 
   const navigate = useNavigate();
   const authState = useSelector(selectUser);
@@ -44,14 +35,6 @@ const [searchParams, setSearchParams] = useSearchParams();
     { id: 'saison', value: 'saison', label: 'Produits de Saison', description: 'Récoltes fraîches du moment' },
     { id: 'divers', value: 'divers', label: 'Divers', description: 'Autres trésors à découvrir' }
   ];
-  const getCategoryParam = (value: string | string[]) =>
-    Array.isArray(value) ? value.join(',') : value;
-
-const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '');
-
-useEffect(() => {
-  setSelectedCategory(searchParams.get('category') || '');
-}, [searchParams]); // ← ça permet de réagir aux changements de query params
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
@@ -115,15 +98,6 @@ const goToProductsCategory = (value: string | string[]) => {
     }
   };
 
-  const Logo = () => (
-    <div className="flex items-center justify-start">
-      <img
-        src={logo}
-        alt="ROOT history Logo"
-        className="h-16 sm:h-20 md:h-20 w-auto object-contain"
-      />
-    </div>
-  );
   const navLinksAfter: NavLink[] = [
     { name: 'Nos producteurs', path: '/producteurs' },
     { name: 'Ateliers', path: '/ateliers' },

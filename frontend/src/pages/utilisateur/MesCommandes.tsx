@@ -1,22 +1,9 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGetUserOrdersQuery } from '../../state/apiService';
+import type { Order } from '../../types';
 import { Package, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
 
-interface OrderItem {
-  product: any;
-  quantity: number;
-  price: number;
-}
-
-interface Order {
-  _id: string;
-  items: OrderItem[];
-  total: number;
-  status: string;
-  paymentStatus: string;
-  createdAt: string;
-}
 
 const MesCommandes: React.FC = () => {
   const navigate = useNavigate();
@@ -42,7 +29,7 @@ const MesCommandes: React.FC = () => {
     );
   };
 
-  const formatDate = (date: string) => {
+  const formatDate = (date: string | Date) => {
     return new Date(date).toLocaleDateString('fr-FR', {
       year: 'numeric',
       month: 'long',
@@ -101,7 +88,7 @@ const MesCommandes: React.FC = () => {
           <div className="space-y-4 sm:space-y-6">
             {orders.map((order: Order) => (
               <div
-                key={order._id}
+                key={order._id || order.id}
                 className="border border-gray-200 rounded-lg hover:shadow-lg transition-shadow overflow-hidden"
               >
                 <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -111,7 +98,7 @@ const MesCommandes: React.FC = () => {
                       <div>
                         <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold">Commande N°</p>
                         <p className="font-mono text-sm sm:text-base text-[#4B2E05] font-semibold break-all">
-                          #{order._id.substring(0, 12)}...
+                          #{(order._id || order.id || '').substring(0, 12)}...
                         </p>
                       </div>
                       <div>

@@ -79,7 +79,6 @@ const ProductDetail: React.FC = () => {
 
   const productDesc = product?.description || "Découvrez ce produit de terroir tunisien exceptionnel sur ROOT history.";
   const productUrl = `${getSiteUrl()}/product/${id}`;
-  const productImage = product?.images?.[0] || "";
 
   // Structured Data (JSON-LD)
   const jsonLd = {

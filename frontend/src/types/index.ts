@@ -88,17 +88,29 @@ export interface BlogPost {
   content?: string; 
   tags: string[];
 }
+/** Ligne de commande telle que l'API la renvoie (instantané du produit). */
+export interface OrderItem {
+  /** Identifiant du produit commandé (chaîne côté API). */
+  product?: string;
+  name?: string;
+  quantity: number;
+  price?: number;
+  image?: string;
+  variationId?: string;
+  _id?: string;
+}
+
 export interface Order {
   id?: string;
   _id?: string;
   user?: string | User;
-  items: CartItem[];
+  items: OrderItem[];
   total: number;
   status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
   paymentMethod?: 'cod' | 'card' | 'bank';
   paymentStatus?: 'pending' | 'collected';
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string | Date;
+  updatedAt?: string | Date;
   trackingNumber?: string;
   notes?: string;
   shippingAddress?: {

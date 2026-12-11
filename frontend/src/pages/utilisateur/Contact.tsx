@@ -1,18 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  MapPin,
-  Phone,
-  Mail,
-  Clock,
-  Send,
-  CheckCircle2,
-  Loader2,
-  ArrowRight,
-  ChevronRight,
-  ChevronDown,
-  ExternalLink,
-  MessageSquare
-} from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, Send, CheckCircle2, Loader2, ArrowRight, ChevronDown, ExternalLink } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useSendMessageMutation } from '../../state/apiService';
 import { company, isCompanyValueComplete } from '../../config/company';
@@ -110,12 +97,6 @@ const Contact: React.FC = () => {
   };
 
   // Liste des sujets FAQ
-  const faqItems = [
-    { label: 'Suivre mon colis', href: '#tracking' },
-    { label: 'Devenir revendeur', href: '#partnership' },
-    { label: 'Conservation des produits', href: '#conservation' },
-    { label: 'Retours & Remboursements', href: '#returns' }
-  ];
 
   return (
     <div className="min-h-screen bg-white">

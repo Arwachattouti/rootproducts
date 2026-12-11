@@ -1,12 +1,9 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useState, useMemo } from 'react';
 import {
   Search,
   Loader2,
-  AlertCircle,
   MapPin,
   Package,
-  X,
   Map,
   List,
   ChevronRight,
@@ -27,7 +24,6 @@ const regionDescriptions: Record<string, string> = {
 };
 
 const Carte: React.FC = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   

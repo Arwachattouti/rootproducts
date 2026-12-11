@@ -1,6 +1,6 @@
 // components/FeaturedProductsCarousel.tsx
 import React, { useRef, useEffect } from 'react';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import ProductCard from './ProductCard';
 import ProductCardSkeleton from './ProductCardSkeleton';
 import { Product } from '../types';  // ← Importer le VRAI type

@@ -229,9 +229,14 @@ export class ServiceWorkerManager {
 
     // Déclencher la synchronisation en arrière-plan
     if ('serviceWorker' in navigator && 'SyncManager' in window) {
-      navigator.serviceWorker.ready.then(registration => {
-        (registration.sync as any).register('sync-orders');
-        (registration.sync as any).register('sync-cart');
+      navigator.serviceWorker.ready.then((registration) => {
+        // `SyncManager` n'est pas encore dans lib.dom : on décrit le strict
+        // nécessaire plutôt que de passer par `any`.
+        const sync = (registration as ServiceWorkerRegistration & {
+          sync?: { register: (tag: string) => Promise<void> };
+        }).sync;
+        void sync?.register('sync-orders');
+        void sync?.register('sync-cart');
       });
     }
   }

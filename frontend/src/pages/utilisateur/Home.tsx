@@ -54,8 +54,6 @@ const Home: React.FC = () => {
   const productsSection = useScrollReveal(0.1);
   const categoriesTitle = useScrollReveal(0.15);
   const categoriesGrid = useScrollReveal(0.1);
-  const storyLeft = useScrollReveal(0.15);
-  const storyRight = useScrollReveal(0.1);
   const valuesTitle = useScrollReveal(0.15);
   const valuesGrid = useScrollReveal(0.08);
 

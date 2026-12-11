@@ -19,7 +19,19 @@ const csrfBaseQuery: typeof rawBaseQuery = async (args, api, extraOptions) => {
     if (tokenResponse.error || !csrfToken) return tokenResponse;
 
     const request: FetchArgs = typeof args === 'string' ? { url: args } : args;
-    const headers = new Headers(request.headers);
+    const headers = new Headers();
+    if (request.headers) {
+      // RTK Query accepte plusieurs formes d'en-têtes : on normalise.
+      const source =
+        request.headers instanceof Headers
+          ? Array.from(request.headers.entries())
+          : Array.isArray(request.headers)
+            ? (request.headers as [string, string][])
+            : Object.entries(request.headers as Record<string, string | undefined>);
+      for (const [key, value] of source) {
+        if (typeof value === 'string') headers.set(key, value);
+      }
+    }
     headers.set('x-csrf-token', csrfToken);
     return rawBaseQuery({ ...request, headers }, api, extraOptions);
 };
@@ -120,7 +132,7 @@ export const apiService = createApi({
 
         getProductDetails: builder.query<Product, string>({
             query: (id) => `products/${id}`,
-            providesTags: (result, error, id) => [{ type: 'Product', id }],
+            providesTags: (_result, _error, id) => [{ type: 'Product', id }],
         }),
 
         createProduct: builder.mutation<Product, Partial<Product>>({
@@ -138,7 +150,7 @@ export const apiService = createApi({
                 method: 'PUT',
                 body: patch,
             }),
-            invalidatesTags: (result, error, { id }) => ['Product', { type: 'Product', id }],
+            invalidatesTags: (_result, _error, { id }) => ['Product', { type: 'Product', id }],
         }),
 
         deleteProduct: builder.mutation<{ message: string }, string>({
@@ -160,7 +172,7 @@ export const apiService = createApi({
 
         getBlogDetails: builder.query<BlogPost, string>({
             query: (id) => `blogs/${id}`,
-            providesTags: (result, error, id) => [{ type: 'Blog', id }],
+            providesTags: (_result, _error, id) => [{ type: 'Blog', id }],
         }),
 
         createBlog: builder.mutation<BlogPost, Partial<BlogPost>>({
@@ -178,7 +190,7 @@ export const apiService = createApi({
                 method: 'PUT',
                 body: patch,
             }),
-            invalidatesTags: (result, error, { id }) => ['Blog', { type: 'Blog', id }],
+            invalidatesTags: (_result, _error, { id }) => ['Blog', { type: 'Blog', id }],
         }),
 
         deleteBlog: builder.mutation<{ message: string }, string>({
@@ -227,6 +239,11 @@ export const apiService = createApi({
                 method: 'POST',
                 body: orderData,
             }),
+            // L'API répond `{ success, data: <commande> }` : sans ce
+            // déballage, la page de confirmation lisait `result.orderId` sur
+            // une enveloppe et affichait un numéro de commande vide.
+            transformResponse: (response: Order | { data: Order }) =>
+                (response as { data?: Order }).data ?? (response as Order),
             invalidatesTags: ['Order', 'Cart'],
         }),
         getUserOrders: builder.query<Order[], void>({
@@ -236,7 +253,9 @@ export const apiService = createApi({
 
         getOrderById: builder.query<Order, string>({
             query: (id) => `orders/${id}`,
-            providesTags: (result, error, id) => [{ type: 'Order', id }],
+            transformResponse: (response: Order | { data: Order }) =>
+                (response as { data?: Order }).data ?? (response as Order),
+            providesTags: (_result, _error, id) => [{ type: 'Order', id }],
         }),
 
         getAllOrders: builder.query<Order[], void>({
@@ -256,7 +275,7 @@ export const apiService = createApi({
                 method: 'PUT',
                 body: { status, trackingNumber, paymentStatus, notes },
             }),
-            invalidatesTags: (result, error, { id }) => ['Order', { type: 'Order', id }],
+            invalidatesTags: (_result, _error, { id }) => ['Order', { type: 'Order', id }],
         }),
 
         downloadOrderInvoice: builder.query<Blob, string>({
@@ -388,7 +407,7 @@ export const apiService = createApi({
         getProducerBySlug: builder.query<Producer | null, string>({
             query: (slug) => `producers/${slug}`,
             transformResponse: (response: Producer | { data: Producer | null }) => unwrapItem<Producer>(response),
-            providesTags: (result, error, slug) => [{ type: 'Producer', id: slug }],
+            providesTags: (_result, _error, slug) => [{ type: 'Producer', id: slug }],
         }),
         getProducerOfProduct: builder.query<Producer | null, string>({
             query: (productId) => `producers/by-product/${productId}`,
@@ -436,7 +455,7 @@ export const apiService = createApi({
         getWorkshopBySlug: builder.query<Workshop | null, string>({
             query: (slug) => `workshops/${slug}`,
             transformResponse: (response: Workshop | { data: Workshop | null }) => unwrapItem<Workshop>(response),
-            providesTags: (result, error, slug) => [{ type: 'Workshop', id: slug }],
+            providesTags: (_result, _error, slug) => [{ type: 'Workshop', id: slug }],
         }),
         bookWorkshop: builder.mutation<{ success: boolean; message: string; data: WorkshopBooking }, { slug: string; body: BookingPayload }>({
             query: ({ slug, body }) => ({ url: `workshops/${slug}/bookings`, method: 'POST', body }),

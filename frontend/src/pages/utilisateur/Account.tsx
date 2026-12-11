@@ -1,39 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import {
-  User as UserIcon, Package, Heart, Settings, LogOut,
-  MapPin, Lock, ChevronDown, CheckCircle2, Loader2, X, Eye, ShoppingCart, AlertTriangle
-} from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { User as UserIcon, Package, Settings, LogOut, MapPin, Lock, ChevronDown, CheckCircle2, Loader2, X, Eye, AlertTriangle } from 'lucide-react';
 import {
   useGetProfileQuery,
   useUpdateProfileMutation,
   useGetUserOrdersQuery,
   useLogoutMutation,
-  useUpdateCartMutation
-} from '../../state/apiService';
+  } from '../../state/apiService';
 import { useNavigate } from 'react-router-dom';
+import type { Order } from '../../types';
 
-// ════════ INTERFACES TYPESCRIPT (Synchronisées avec le Backend) ════════
-interface OrderItem {
-  product: string;
-  name: string;
-  quantity: number;
-  price: number;
-  image: string;
-}
-
-interface Order {
-  _id: string;
-  createdAt: string;
-  total: number;
-  status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
-  items: OrderItem[];
-  shippingAddress?: {
-    street: string;
-    city: string;
-    postalCode: string;
-    country: string;
-  };
-}
 
 const Account: React.FC = () => {
   const navigate = useNavigate();
@@ -49,24 +24,17 @@ const Account: React.FC = () => {
   const { data: user, isLoading: userLoading, refetch } = useGetProfileQuery();
   const { data: rawOrders, isLoading: ordersLoading } = useGetUserOrdersQuery();
 
-  // Traitement sécurisé des commandes
-  const ordersList: Order[] = Array.isArray(rawOrders) 
-    ? rawOrders 
-    : (rawOrders && typeof rawOrders === 'object' && 'orders' in rawOrders ? (rawOrders as any).orders : []);
-  
-  // ════════ BLOC DE DEBUG ════════
-  useEffect(() => {
-    console.log("🚀 === DEBUG : MON ESPACE === 🚀");
-    console.log("👤 Utilisateur connecté :", user);
-    console.log("🔑 ID Utilisateur :", user?._id || user?.id);
-    console.log("📦 Données brutes de l'API (rawOrders) :", rawOrders);
-    console.log("✅ Liste des commandes traitée (ordersList) :", ordersList);
-    console.log("----------------------------------");
-  }, [user, rawOrders, ordersList]);
-  // ════════════════════════════════
+  // L'API renvoie soit un tableau, soit `{ orders: [...] }` selon la route :
+  // on normalise une fois pour toutes.
+  const ordersList: Order[] = useMemo(() => {
+    if (Array.isArray(rawOrders)) return rawOrders;
+    if (rawOrders && typeof rawOrders === 'object' && 'orders' in rawOrders) {
+      return (rawOrders as { orders: Order[] }).orders ?? [];
+    }
+    return [];
+  }, [rawOrders]);
 
   const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
-  const [updateCart, { isLoading: isAddingToCart }] = useUpdateCartMutation();
   const [logout] = useLogoutMutation();
 
   const [formData, setFormData] = useState({
@@ -331,17 +299,17 @@ const Account: React.FC = () => {
                     </div>
                   ) : ordersList.length > 0 ? (
                     <div className="space-y-4">
-                      {ordersList.map((order) => (
+                      {ordersList.map((order, idx) => (
                         <div
-                          key={order._id}
-                          className={`border rounded-2xl overflow-hidden transition-all duration-300 ${expandedOrder === order._id
+                          key={order._id ?? idx}
+                          className={`border rounded-2xl overflow-hidden transition-all duration-300 ${expandedOrder === order._id && !!order._id
                               ? 'border-[#357A32] shadow-md bg-white'
                               : 'border-gray-100 bg-gray-50/50 hover:border-gray-300'
                             }`}
                         >
                           <div
                             className="p-4 sm:p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 cursor-pointer"
-                            onClick={() => setExpandedOrder(expandedOrder === order._id ? null : order._id)}
+                            onClick={() => setExpandedOrder(expandedOrder === order._id ? null : (order._id ?? null))}
                           >
                             <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
                               <div className={`h-10 w-10 sm:h-12 sm:w-12 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors ${expandedOrder === order._id ? 'bg-[#357A32] text-white' : 'bg-white text-[#4B2E05] shadow-sm border border-gray-100'}`}>
@@ -372,7 +340,7 @@ const Account: React.FC = () => {
                               </div>
 
                               <button
-                                className={`h-8 w-8 sm:h-10 sm:w-10 rounded-full flex items-center justify-center transition-all duration-300 flex-shrink-0 ${expandedOrder === order._id
+                                className={`h-8 w-8 sm:h-10 sm:w-10 rounded-full flex items-center justify-center transition-all duration-300 flex-shrink-0 ${expandedOrder === order._id && !!order._id
                                     ? 'bg-gray-100 text-gray-900'
                                     : 'bg-white text-gray-400 border border-gray-200 hover:bg-gray-50'
                                   }`}
@@ -405,12 +373,12 @@ const Account: React.FC = () => {
                                               {item.name}
                                             </p>
                                             <p className="text-[10px] sm:text-xs text-gray-500 mt-0.5">
-                                              {item.price?.toFixed(2)} DT / unité
+                                              {(item.price ?? 0).toFixed(2)} DT / unité
                                             </p>
                                           </div>
                                         </div>
                                         <p className="font-black text-sm text-[#000000] whitespace-nowrap flex-shrink-0">
-                                          {(item.price * item.quantity)?.toFixed(2)} DT
+                                          {((item.price ?? 0) * item.quantity).toFixed(2)} DT
                                         </p>
                                       </div>
                                     ))}
