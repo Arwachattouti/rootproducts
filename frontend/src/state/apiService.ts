@@ -56,7 +56,20 @@ export interface CreateOrderPayload {
         image?: string;
         variationId?: string;
     }[];
-    shippingAddress: { address: string; city: string; postalCode: string; country: string };
+    shippingAddress: {
+        address: string;
+        city: string;
+        /** Gouvernorat de la liste fermée des 24 (P0-2). */
+        governorate?: string;
+        postalCode: string;
+        country: string;
+    };
+    /** Destinataire réel de la livraison (P0-1). */
+    customerName?: string;
+    /** Téléphone tunisien, normalisé par le serveur (P0-1). */
+    customerPhone?: string;
+    /** `standard` : frais réglés en admin, offerts au seuil ; `express` : tarif dédié (P0-7). */
+    shippingMethod?: 'standard' | 'express';
     couponCode?: string;
     discountApplied?: number;
     idempotencyKey?: string;

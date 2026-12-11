@@ -1,3 +1,5 @@
+import { formatDinars } from '../../utils/pricing';
+import { useShippingSettings } from '../../utils/shippingSettings';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -33,6 +35,8 @@ const About: React.FC = () => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
+  // P0-6 : le bandeau de chiffres doit refléter les réglages réels.
+  const shipping = useShippingSettings();
 
   const { data: products = [], isLoading } = useGetProductsQuery();
 
@@ -211,12 +215,17 @@ const About: React.FC = () => {
                 Artisans soutenus
               </div>
             </div>
+            {/* P0-6 : « 24h » était un délai inventé, aucun réglage de délai
+                n'existe. Le chiffre est remplacé par une promesse tenable,
+                pilotée par les réglages de livraison. */}
             <div className="space-y-2">
-              <div className="text-3xl sm:text-4xl lg:text-5xl font-serif italic text-[#357A32]">
-                24h
+              <div className="text-xl sm:text-2xl lg:text-3xl font-serif italic text-[#357A32]">
+                {shipping.freeShippingThreshold > 0
+                  ? `Dès ${formatDinars(shipping.freeShippingThreshold)}`
+                  : 'Offerte'}
               </div>
               <div className="text-[10px] sm:text-xs font-bold text-white/80 uppercase tracking-widest">
-                Livraison rapide
+                Livraison offerte
               </div>
             </div>
           </div>

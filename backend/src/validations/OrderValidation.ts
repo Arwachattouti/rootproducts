@@ -37,16 +37,51 @@ const orderItemSchema = z.object({
   variationId: variationIdSchema,
 });
 
+/**
+ * Numéro de téléphone tunisien.
+ *
+ * Le tunnel de commande demande ce numéro depuis toujours, mais il n'était
+ * jamais transmis : pour une commande payée à la livraison, le livreur n'avait
+ * aucun moyen d'appeler le client. On accepte les formes réellement saisies
+ * (`98 123 456`, `+216 98 123 456`, `21698123456`, `098123456`) et on normalise
+ * en chiffres pour le stockage.
+ */
+const tunisianPhoneSchema = z.string()
+  .trim()
+  .transform((value) => value.replace(/[\s.\-()]/g, ''))
+  .refine((value) => /^(\+?216)?0?[2-9]\d{7}$/.test(value), {
+    message: 'Numéro tunisien invalide (exemple : 98 123 456)',
+  })
+  .transform((value) => {
+    const digits = value.replace(/^\+/, '').replace(/^216/, '').replace(/^0/, '');
+    return `216${digits}`;
+  });
+
+/** Les 24 gouvernorats : la ville libre ne suffit pas à livrer par zone. */
+const GOVERNORATES = [
+  'Ariana', 'Béja', 'Ben Arous', 'Bizerte', 'Gabès', 'Gafsa', 'Jendouba',
+  'Kairouan', 'Kasserine', 'Kébili', 'Le Kef', 'Mahdia', 'La Manouba',
+  'Médenine', 'Monastir', 'Nabeul', 'Sfax', 'Sidi Bouzid', 'Siliana', 'Sousse',
+  'Tataouine', 'Tozeur', 'Tunis', 'Zaghouan',
+] as const;
+
 // Validation pour l'adresse de livraison
 /**
  * Adresse de livraison. Le frontend envoie `address`, l'API historique
  * attendait `street` : sans alias, toute commande était refusée. Les deux
  * clés sont acceptées, `street` étant normalisé pour la suite du traitement.
+ *
+ * `governorate` est facultatif pour ne pas casser les commandes déjà
+ * enregistrées ni les appels des anciennes versions du tunnel, mais il est
+ * validé contre la liste réelle quand il est fourni.
  */
 const shippingAddressSchema = z.object({
   address: z.string().trim().min(5, 'L’adresse doit contenir au moins 5 caractères').max(100).optional(),
   street: z.string().trim().min(5, 'La rue doit contenir au moins 5 caractères').max(100).optional(),
   city: z.string().trim().min(2, 'La ville doit contenir au moins 2 caractères').max(50),
+  governorate: z.enum(GOVERNORATES, {
+    message: 'Choisissez un gouvernorat de la liste',
+  }).optional(),
   postalCode: z.string().trim().regex(/^\d{4,5}$/, 'Le code postal doit contenir 4 ou 5 chiffres'),
   country: z.string().trim().min(2, 'Le pays est invalide').max(50).default('Tunisie'),
 }).strict().refine((value) => Boolean(value.street || value.address), {
@@ -55,6 +90,7 @@ const shippingAddressSchema = z.object({
 }).transform((value) => ({
   street: (value.street || value.address || '').trim(),
   city: value.city.trim(),
+  ...(value.governorate ? { governorate: value.governorate } : {}),
   postalCode: value.postalCode.trim(),
   country: value.country?.trim() || 'Tunisie',
 }));
@@ -66,6 +102,20 @@ export const createOrderSchema = z.object({
     .max(100, 'Trop de produits dans la commande'),
 
   shippingAddress: shippingAddressSchema,
+
+  // Destinataire réel de la livraison. Facultatif pour rester compatible avec
+  // les appels existants : la RPC retombe alors sur le nom et le téléphone du
+  // compte, puis échoue proprement s'ils manquent aussi.
+  customerName: z.string()
+    .trim()
+    .min(2, 'Le nom du destinataire doit contenir au moins 2 caractères')
+    .max(80, 'Le nom du destinataire est trop long')
+    .optional(),
+
+  customerPhone: tunisianPhoneSchema.optional(),
+
+  // `standard` = 5 DT (offerts dès le seuil) ; `express` = tarif express.
+  shippingMethod: z.enum(['standard', 'express']).optional(),
 
   couponCode: z.string()
     .max(50, 'Code coupon invalide')

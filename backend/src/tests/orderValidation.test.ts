@@ -93,3 +93,98 @@ describe('validateCreateOrder', () => {
     expect(validateCreateOrder(payload).success).toBe(false);
   });
 });
+
+/**
+ * P0-1 / P0-2 / P0-7 (audit Phase 1) : destinataire, gouvernorat et mode de
+ * livraison. Ces champs étaient saisis dans le tunnel puis perdus : le serveur
+ * doit désormais les accepter, les normaliser et refuser ce qui est invalide.
+ */
+describe('validateCreateOrder — destinataire et livraison', () => {
+  const withRecipient = (overrides: Record<string, unknown> = {}) => ({
+    ...validPayload(),
+    customerName: 'Ahmed Ben Salem',
+    customerPhone: '98 123 456',
+    shippingMethod: 'standard',
+    shippingAddress: {
+      address: '12 rue de Marseille',
+      city: 'Tunis',
+      governorate: 'Tunis',
+      postalCode: '1001',
+      country: 'Tunisie',
+    },
+    ...overrides,
+  });
+
+  it('accepte un destinataire, un gouvernorat et un mode de livraison', () => {
+    const result = validateCreateOrder(withRecipient());
+    expect(result.success).toBe(true);
+  });
+
+  it('normalise le téléphone tunisien en chiffres (forme stockée)', () => {
+    const result = validateCreateOrder(withRecipient({ customerPhone: '+216 98 123 456' }));
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.customerPhone).toBe('21698123456');
+  });
+
+  it('accepte la forme locale avec le 0 initial', () => {
+    const result = validateCreateOrder(withRecipient({ customerPhone: '098 123 456' }));
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.customerPhone).toBe('21698123456');
+  });
+
+  it('refuse un numéro qui n’est pas tunisien', () => {
+    for (const phone of ['01 23 45 67', '12345', '98 12']) {
+      expect(validateCreateOrder(withRecipient({ customerPhone: phone })).success).toBe(false);
+    }
+  });
+
+  it('conserve le gouvernorat pour la livraison', () => {
+    const result = validateCreateOrder(withRecipient());
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.shippingAddress.governorate).toBe('Tunis');
+  });
+
+  it('refuse un gouvernorat hors de la liste officielle', () => {
+    const payload = withRecipient();
+    payload.shippingAddress.governorate = 'Tunis Centre';
+    expect(validateCreateOrder(payload).success).toBe(false);
+  });
+
+  it('refuse un mode de livraison inconnu', () => {
+    expect(validateCreateOrder(withRecipient({ shippingMethod: 'drone' })).success).toBe(false);
+  });
+
+  it('reste compatible avec une commande sans destinataire (anciens clients)', () => {
+    expect(validateCreateOrder(validPayload()).success).toBe(true);
+  });
+
+  it('refuse un nom de destinataire vide', () => {
+    expect(validateCreateOrder(withRecipient({ customerName: '' })).success).toBe(false);
+  });
+});
+
+/**
+ * Le gouvernorat est une liste fermée dupliquée côté front (`utils/governorates.ts`)
+ * pour l'affichage du menu déroulant. Si les deux listes divergent, le client
+ * choisit une valeur que le serveur refuse : ce test casse avant la mise en ligne.
+ */
+describe('liste des gouvernorats : front et back identiques', () => {
+  it('les deux listes coïncident', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const back = fs.readFileSync(path.resolve(__dirname, '../validations/OrderValidation.ts'), 'utf8');
+    const front = fs.readFileSync(
+      path.resolve(__dirname, '../../../frontend/src/utils/governorates.ts'),
+      'utf8',
+    );
+    const read = (source: string) => {
+      const block = source.split('GOVERNORATES = [')[1]?.split(']')[0] ?? '';
+      return [...block.matchAll(/'([^']+)'/g)].map((match: RegExpMatchArray) => match[1]);
+    };
+    const backList = read(back);
+    const frontList = read(front);
+    expect(backList).toHaveLength(24);
+    expect(frontList).toHaveLength(24);
+    expect([...frontList].sort()).toEqual([...backList].sort());
+  });
+});

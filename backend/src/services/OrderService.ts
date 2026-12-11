@@ -15,7 +15,18 @@ interface OrderItem {
 }
 interface CreateOrderDTO {
   items: OrderItem[];
-  shippingAddress: { street: string; city: string; postalCode: string; country: string };
+  shippingAddress: {
+    street: string;
+    city: string;
+    governorate?: string;
+    postalCode: string;
+    country: string;
+  };
+  /** Nom et téléphone réellement saisis par l'acheteur pour la livraison. */
+  customerName?: string;
+  customerPhone?: string;
+  /** `standard` (frais éventuels) ou `express` (tarif express). */
+  shippingMethod?: 'standard' | 'express';
   couponCode?: string;
   idempotencyKey?: string;
 }
@@ -34,6 +45,9 @@ export class OrderService {
         p_shipping_address: orderData.shippingAddress,
         p_coupon_code: orderData.couponCode || null,
         p_idempotency_key: orderData.idempotencyKey || null,
+        p_customer_name: orderData.customerName || null,
+        p_customer_phone: orderData.customerPhone || null,
+        p_shipping_method: orderData.shippingMethod || 'standard',
       });
       order = toApiRow(result);
     } catch (error: any) {
@@ -71,11 +85,21 @@ export class OrderService {
           items: order.items,
           total: order.total,
           discountApplied: order.discountApplied,
+          shippingCost: Number(order.shippingCost ?? 0),
+          shippingMethod: order.shippingMethod,
+          customerName: order.customerName,
+          customerPhone: order.customerPhone,
           shippingAddress: order.shippingAddress,
           paymentMethod: order.paymentMethod,
           trackingNumber: order.trackingNumber,
         },
-        customer: { firstName: user.firstName, lastName: user.lastName, email: user.email, phone: user.phone },
+        customer: {
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          // Le numéro saisi au tunnel prime : c'est celui que le livreur appelle.
+          phone: order.customerPhone || user.phone,
+        },
       });
       await updateRows('orders', { id: order._id }, { invoiceNumber, invoiceGeneratedAt: new Date().toISOString() });
     } catch (error) {

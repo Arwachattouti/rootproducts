@@ -397,7 +397,15 @@ const Account: React.FC = () => {
                                       </p>
                                       <p className="text-xs text-gray-500 mt-1">
                                         {order.shippingAddress.postalCode} {order.shippingAddress.city}
+                                        {order.shippingAddress.governorate
+                                          ? ` · ${order.shippingAddress.governorate}`
+                                          : ''}
                                       </p>
+                                      {order.customerPhone && (
+                                        <p className="text-xs text-gray-500 mt-1">
+                                          Tél. destinataire : {order.customerPhone}
+                                        </p>
+                                      )}
                                       <p className="text-[10px] font-bold text-[#357A32] uppercase mt-2">
                                         {order.shippingAddress.country}
                                       </p>

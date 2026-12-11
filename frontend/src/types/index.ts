@@ -129,9 +129,17 @@ export interface Order {
   shippingAddress?: {
     street?: string;
     city: string;
+    /** Gouvernorat (liste fermée des 24) — absent des commandes antérieures. */
+    governorate?: string;
     postalCode: string;
     country: string;
   };
+  /** Destinataire réel, quand il diffère du titulaire du compte. */
+  customerName?: string;
+  customerPhone?: string;
+  /** Frais de livraison réellement facturés (0 = offerts). */
+  shippingCost?: number;
+  shippingMethod?: 'standard' | 'express';
   couponCode?: string;
   discountApplied?: number;
 }
@@ -172,6 +180,8 @@ export interface RegisterData {
   password: string;
   firstName: string;
   lastName: string;
+  /** Obligatoire : seul moyen de joindre le client pour la livraison. */
+  phone: string;
   confirmPassword: string;
 }
 
@@ -332,9 +342,14 @@ export interface Settings {
   freeShippingThreshold: number;
   standardShippingCost: number;
   expressShippingCost: number;
-  acceptCreditCards: boolean;
-  acceptPaypal: boolean;
-  acceptBankTransfer: boolean;
+  /**
+   * Champs hérités : ils existent encore en base mais ne pilotent plus rien.
+   * Le tunnel n'affiche que le paiement à la livraison (aucun prestataire en
+   * ligne n'est configuré). Voir AdminSettings, onglet Paiement.
+   */
+  acceptCreditCards?: boolean;
+  acceptPaypal?: boolean;
+  acceptBankTransfer?: boolean;
   metaTitle: string;
   metaDescription: string;
   metaKeywords: string;

@@ -559,7 +559,7 @@ const AdminProducts: React.FC = () => {
               className={INPUT}
             />
           </AdminField>
-          <AdminField label="Bienfaits" hint="Séparés par des virgules">
+          <AdminField label="À savoir (ex-bienfaits)" hint="Séparés par des virgules — pas d'allégation santé non vérifiée">
             <input
               value={form.benefits}
               onChange={(event) => setForm({ ...form, benefits: event.target.value })}

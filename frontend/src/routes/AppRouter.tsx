@@ -8,6 +8,7 @@ import { usePageTracker } from '../hooks/usePageTracker';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import Breadcrumbs from '../components/Breadcrumbs';
+import GuestCartBridge from '../components/GuestCartBridge';
 
 // Pages
 import Home from '../pages/utilisateur/Home';
@@ -102,6 +103,8 @@ const AppRoutes = () => {
         {/* Main site routes (Utilisateur) */}
         <Route path="/*" element={
           <div className="min-h-screen bg-white flex flex-col">
+            {/* P0-3 : fusionne le panier du visiteur dans son compte après connexion. */}
+            <GuestCartBridge />
             <Header />
             <Breadcrumbs />
             <main className="flex-1">
@@ -116,11 +119,10 @@ const AppRoutes = () => {
                 <Route path="/ateliers" element={<Ateliers />} />
                 <Route path="/ateliers/:slug" element={<AtelierDetail />} />
                 <Route path="/atelier-producteurs" element={<AtelierProducteurs />} />
-                <Route path="/paiement" element={
-                  <ProtectedRoute>
-                    <Paiement />
-                  </ProtectedRoute>
-                } />
+                {/* P0-3 : tunnel ouvert aux visiteurs. Le compte est créé à
+                    l'étape 1 (décision du 11/12/2026) ; un visiteur sans panier
+                    local voit un état vide utile, pas un formulaire trompeur. */}
+                <Route path="/paiement" element={<Paiement />} />
                 <Route path="/order-success" element={<OrderSuccess />} />
                 <Route path="/mes-commandes" element={
                   <ProtectedRoute>

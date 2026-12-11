@@ -5,7 +5,6 @@ import {
   Globe,
   Bell,
   Shield,
-  Database,
   Truck,
   CreditCard,
   Settings as SettingsIcon,
@@ -437,9 +436,14 @@ const AdminSettings: React.FC = () => {
               {/* Shipping */}
               {activeTab === 'shipping' && (
                 <div>
-                  <h2 className="text-lg sm:text-xl font-semibold text-ink-950 mb-4 sm:mb-6">
-                    Paramètres de Livraison
+                  <h2 className="text-lg sm:text-xl font-semibold text-ink-950 mb-2">
+                    Paramètres de livraison
                   </h2>
+                  <p className="text-xs sm:text-sm text-ink-500 mb-4 sm:mb-6">
+                    Ces trois montants pilotent l’affichage public (fiche produit, panier) et le
+                    montant réellement enregistré sur la commande. L’express est proposé au client
+                    comme un second choix, sans seuil de gratuité.
+                  </p>
                   <div className="space-y-4 sm:space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
                       <div>
@@ -498,72 +502,59 @@ const AdminSettings: React.FC = () => {
               {/* Payment */}
               {activeTab === 'payment' && (
                 <div>
-                  <h2 className="text-lg sm:text-xl font-semibold text-ink-950 mb-4 sm:mb-6">
-                    Méthodes de Paiement
-                  </h2>
+                  <h2 className="text-lg sm:text-xl font-semibold text-ink-950 mb-2">Méthodes de paiement</h2>
+                  <p className="text-xs sm:text-sm text-ink-500 mb-4 sm:mb-6">
+                    Cet écran décrit ce que le client voit réellement au tunnel de commande.
+                    Un moyen de paiement n’est affiché que s’il est réellement encaissable.
+                  </p>
                   <div className="space-y-4 sm:space-y-6">
+                    {/* Paiement à la livraison : le seul moyen réellement actif */}
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center min-w-0">
-                        <CreditCard className="h-4 w-4 sm:h-5 sm:w-5 text-ink-400 mr-2 sm:mr-3 shrink-0" />
+                        <Truck className="h-4 w-4 sm:h-5 sm:w-5 text-ink-400 mr-2 sm:mr-3 shrink-0" />
                         <div className="min-w-0">
                           <h3 className="text-xs sm:text-sm font-medium text-ink-950">
-                            Cartes de crédit
+                            Paiement à la livraison
                           </h3>
-                          <p className="text-xs sm:text-sm text-ink-500 mt-0.5 truncate">
-                            Visa, MasterCard, American Express
+                          <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
+                            Actif — encaissement en espèces par le livreur
                           </p>
                         </div>
                       </div>
-                      <ToggleSwitch
-                        checked={settings.acceptCreditCards}
-                        onChange={(val) =>
-                          handleInputChange('acceptCreditCards', val)
-                        }
-                      />
+                      <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-medium text-ink-700">
+                        Actif
+                      </span>
                     </div>
 
                     <div className="border-t border-ink-100"></div>
 
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center min-w-0">
-                        <div className="h-4 w-4 sm:h-5 sm:w-5 bg-gray-900 rounded mr-2 sm:mr-3 shrink-0"></div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start min-w-0">
+                        <CreditCard className="h-4 w-4 sm:h-5 sm:w-5 text-ink-400 mr-2 sm:mr-3 mt-0.5 shrink-0" />
                         <div className="min-w-0">
                           <h3 className="text-xs sm:text-sm font-medium text-ink-950">
-                            PayPal
+                            Paiement en ligne
                           </h3>
                           <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
-                            Paiement sécurisé via PayPal
+                            Non proposé : aucun prestataire (Paymee) n’est configuré. Le tunnel
+                            n’affiche donc jamais de paiement par carte, PayPal ou virement, même
+                            si l’interrupteur historique était activé.
                           </p>
                         </div>
                       </div>
-                      <ToggleSwitch
-                        checked={settings.acceptPaypal}
-                        onChange={(val) =>
-                          handleInputChange('acceptPaypal', val)
-                        }
-                      />
+                      <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-medium text-ink-700">
+                        Non configuré
+                      </span>
                     </div>
 
-                    <div className="border-t border-ink-100"></div>
-
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center min-w-0">
-                        <Database className="h-4 w-4 sm:h-5 sm:w-5 text-ink-400 mr-2 sm:mr-3 shrink-0" />
-                        <div className="min-w-0">
-                          <h3 className="text-xs sm:text-sm font-medium text-ink-950">
-                            Virement bancaire
-                          </h3>
-                          <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
-                            Paiement par virement
-                          </p>
-                        </div>
-                      </div>
-                      <ToggleSwitch
-                        checked={settings.acceptBankTransfer}
-                        onChange={(val) =>
-                          handleInputChange('acceptBankTransfer', val)
-                        }
-                      />
+                    <div className="rounded-[10px] border border-ink-100 bg-gray-50 p-3.5">
+                      <p className="text-xs text-ink-600 leading-relaxed">
+                        Les interrupteurs « Cartes de crédit », « PayPal » et « Virement bancaire »
+                        ont été retirés : ils n’avaient aucun effet sur le tunnel et laissaient croire
+                        à des moyens de paiement disponibles. Pour activer le paiement en ligne, il
+                        faut d’abord des identifiants Paymee et un branchement du tunnel — à traiter
+                        comme un chantier séparé.
+                      </p>
                     </div>
                   </div>
                 </div>

@@ -82,10 +82,10 @@ const OrderSuccess: React.FC = () => {
             <div className="bg-[#FDFCF9] p-4 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl md:rounded-3xl border border-gray-50 flex flex-col items-center">
               <Clock className="text-[#357A32] mb-2 sm:mb-3 w-5 h-5 sm:w-6 sm:h-6" />
               <span className="text-xs sm:text-sm md:text-base uppercase tracking-wider sm:tracking-widest mb-0.5 sm:mb-1 font-seasons">
-                Délai estimé
+                Livraison
               </span>
-              <span className="font-bold text-[#4B2E05] text-sm sm:text-base">
-                24h à 48h
+              <span className="font-bold text-[#4B2E05] text-sm sm:text-base text-center">
+                Nous vous appelons pour convenir du créneau
               </span>
             </div>
             <div className="bg-[#FDFCF9] p-4 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl md:rounded-3xl border border-gray-100 flex flex-col items-center">
@@ -109,7 +109,7 @@ const OrderSuccess: React.FC = () => {
                 1
               </div>
               <p className="font-seasons text-sm sm:text-base md:text-lg">
-                Vous allez recevoir un SMS de confirmation.
+                Votre commande est enregistrée : elle apparaît dans « Mes commandes ».
               </p>
             </div>
             <div className="flex items-start sm:items-center gap-3 sm:gap-4">
@@ -117,7 +117,7 @@ const OrderSuccess: React.FC = () => {
                 2
               </div>
               <p className="font-seasons text-sm sm:text-base md:text-lg">
-                Notre livreur vous contactera par téléphone avant son passage.
+                Le livreur vous appelle au numéro indiqué avant son passage.
               </p>
             </div>
           </div>

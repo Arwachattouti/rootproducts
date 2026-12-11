@@ -6,6 +6,7 @@ import { useGetCartQuery, useLogoutMutation } from '../state/apiService';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../state/slices/userSlice';
 import { Link, useNavigate } from 'react-router-dom';
+import { guestCartCount, GUEST_CART_EVENT } from '../utils/guestCart';
 interface NavLink {
   name: string;
   path: string;
@@ -21,7 +22,21 @@ const Header: React.FC = () => {
   const { data: cartData } = useGetCartQuery(undefined, { skip: !authState.isAuthenticated });
   const { data: products } = useGetProductsQuery(); // Récupère tous les produits
   const [triggerLogout] = useLogoutMutation();
-  const totalItems = cartData?.items?.reduce((acc: number, item) => acc + (item.quantity || 0), 0) || 0;
+  const serverItems = cartData?.items?.reduce((acc: number, item) => acc + (item.quantity || 0), 0) || 0;
+  // P0-3 : le panier d'un visiteur vit dans le navigateur ; le compteur doit
+  // refléter ce qu'il vient d'ajouter, avant même la création du compte.
+  const [guestCount, setGuestCount] = useState(authState.isAuthenticated ? 0 : guestCartCount());
+  useEffect(() => {
+    const sync = () => setGuestCount(authState.isAuthenticated ? 0 : guestCartCount());
+    sync();
+    window.addEventListener(GUEST_CART_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(GUEST_CART_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, [authState.isAuthenticated]);
+  const totalItems = serverItems + guestCount;
   const handleCartClick = () => {
     navigate('/panier');
   };

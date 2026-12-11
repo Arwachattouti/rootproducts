@@ -18,9 +18,16 @@ interface InvoiceData {
     }>;
     total: number;
     discountApplied?: number;
+    /** Frais de livraison réellement facturés (0 si offerts). */
+    shippingCost?: number;
+    shippingMethod?: string;
+    /** Destinataire réel de la livraison (peut différer du titulaire du compte). */
+    customerName?: string;
+    customerPhone?: string;
     shippingAddress: {
       street?: string;
       city: string;
+      governorate?: string;
       postalCode: string;
       country: string;
     };
@@ -176,7 +183,19 @@ const drawInvoiceContent = (doc: PDFKit.PDFDocument, invoiceData: InvoiceData): 
     `${invoiceData.order.shippingAddress.postalCode} ${invoiceData.order.shippingAddress.city}`,
     pageWidth / 2
   );
+  if (invoiceData.order.shippingAddress.governorate) {
+    doc.text(`Gouvernorat : ${invoiceData.order.shippingAddress.governorate}`, pageWidth / 2);
+  }
   doc.text(invoiceData.order.shippingAddress.country, pageWidth / 2);
+
+  // Destinataire réel : indispensable au livreur quand la commande est payée
+  // à la livraison (le titulaire du compte n'est pas toujours celui qui reçoit).
+  if (invoiceData.order.customerName || invoiceData.order.customerPhone) {
+    doc.text(`Destinataire : ${invoiceData.order.customerName || '—'}`, pageWidth / 2);
+  }
+  if (invoiceData.order.customerPhone) {
+    doc.text(`Téléphone : ${invoiceData.order.customerPhone}`, pageWidth / 2);
+  }
 
   // Items table
   const tableTop = 240;
@@ -228,45 +247,45 @@ const drawInvoiceContent = (doc: PDFKit.PDFDocument, invoiceData: InvoiceData): 
   yPos += 15;
   const totalsSectionY = yPos;
 
-  // Subtotal
-  if (invoiceData.order.discountApplied && invoiceData.order.discountApplied > 0) {
-    const subtotal = invoiceData.order.total + invoiceData.order.discountApplied;
-    doc
-      .fontSize(10)
-      .font('Helvetica')
-      .text('Sous-total:', col3, totalsSectionY, { width: 50, align: 'right' });
-    doc.text(subtotal.toFixed(2), col4, totalsSectionY, { width: 60, align: 'right' });
+  // Le sous-total est la somme des lignes : le total enregistré contient
+  // désormais les frais de livraison, on ne peut donc plus le déduire.
+  const itemsSubtotal = invoiceData.order.items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0,
+  );
+  const shippingCost = Number(invoiceData.order.shippingCost ?? 0);
+  const discount = Number(invoiceData.order.discountApplied ?? 0);
 
-    // Discount
-    doc.text('Réduction:', col3, totalsSectionY + 20, { width: 50, align: 'right' });
-    doc.fillColor('#28a745').text(`-${invoiceData.order.discountApplied.toFixed(2)}`, col4, totalsSectionY + 20, {
-      width: 60,
-      align: 'right',
-    });
+  let lineY = totalsSectionY;
+  const totalLine = (label: string, value: string, color = '#000000') => {
+    doc.fontSize(10).font('Helvetica').fillColor('#000');
+    doc.text(label, col3 - 20, lineY, { width: 70, align: 'right' });
+    doc.fillColor(color).text(value, col4, lineY, { width: 60, align: 'right' });
+    lineY += 20;
+  };
 
-    // Total
-    doc
-      .fontSize(12)
-      .font('Helvetica-Bold')
-      .fillColor('#000')
-      .rect(col3 - 5, totalsSectionY + 45, 120, 25)
-      .fillAndStroke('#f0f0f0', '#333');
-
-    doc.fontSize(12).font('Helvetica-Bold').fillColor('#000');
-    doc.text('Total (DT):', col3, totalsSectionY + 50, { width: 50, align: 'right' });
-    doc.text(invoiceData.order.total.toFixed(2), col4, totalsSectionY + 50, { width: 60, align: 'right' });
-  } else {
-    // No discount, just show total
-    doc
-      .fontSize(12)
-      .font('Helvetica-Bold')
-      .rect(col3 - 5, totalsSectionY, 120, 25)
-      .fillAndStroke('#f0f0f0', '#333');
-
-    doc.fontSize(12).font('Helvetica-Bold').fillColor('#000');
-    doc.text('Total (DT):', col3, totalsSectionY + 5, { width: 50, align: 'right' });
-    doc.text(invoiceData.order.total.toFixed(2), col4, totalsSectionY + 5, { width: 60, align: 'right' });
+  totalLine('Sous-total:', itemsSubtotal.toFixed(2));
+  totalLine(
+    'Livraison:',
+    shippingCost > 0 ? shippingCost.toFixed(2) : 'Offerte',
+    shippingCost > 0 ? '#000000' : '#28a745',
+  );
+  if (discount > 0) {
+    totalLine('Réduction:', `-${discount.toFixed(2)}`, '#28a745');
   }
+
+  // Total
+  doc
+    .fontSize(12)
+    .font('Helvetica-Bold')
+    .fillColor('#000')
+    .rect(col3 - 5, lineY + 3, 120, 25)
+    .fillAndStroke('#f0f0f0', '#333');
+
+  doc.fontSize(12).font('Helvetica-Bold').fillColor('#000');
+  doc.text('Total (DT):', col3 - 20, lineY + 8, { width: 70, align: 'right' });
+  doc.text(invoiceData.order.total.toFixed(2), col4, lineY + 8, { width: 60, align: 'right' });
+  yPos = lineY + 8;
 
   // Payment info
   yPos = totalsSectionY + 80;

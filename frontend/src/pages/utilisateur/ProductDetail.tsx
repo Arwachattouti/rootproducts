@@ -18,6 +18,8 @@ import { selectUser } from '../../state/slices/userSlice';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { messageFromApiError } from '../../utils/apiError';
+import { addGuestCartLine } from '../../utils/guestCart';
+import { ShippingNoticeInline } from '../../components/ShippingNotice';
 
 const ProductDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -78,6 +80,28 @@ const ProductDetail: React.FC = () => {
   const currentOriginalPrice = currentVariation ? currentVariation.originalPrice : product?.originalPrice;
   const currentWeight = currentVariation ? currentVariation.weight : product?.weight;
 
+  /**
+   * P1-6 (audit) : prix au kilo / au litre quand le format le permet.
+   * On ne calcule que sur un format lisible (`500 g`, `1 kg`, `75 cl`, `1 L`) :
+   * sans unité reconnue, aucun prix au kilo n'est affiché plutôt que d'en
+   * inventer un. Le calcul reprend le prix réellement facturé (variante incluse).
+   */
+  const pricePerUnit = (() => {
+    if (!currentWeight || !currentPrice) return null;
+    const match = String(currentWeight)
+      .replace(',', '.')
+      .match(/(\d+(?:\.\d+)?)\s*(kg|g|cl|l|ml)\b/i);
+    if (!match) return null;
+    const quantityInUnit = Number(match[1]);
+    const unit = match[2].toLowerCase();
+    if (!Number.isFinite(quantityInUnit) || quantityInUnit <= 0) return null;
+    if (unit === 'kg') return { label: 'le kg', value: currentPrice / quantityInUnit };
+    if (unit === 'g') return { label: 'le kg', value: (currentPrice / quantityInUnit) * 1000 };
+    if (unit === 'l') return { label: 'le litre', value: currentPrice / quantityInUnit };
+    if (unit === 'cl') return { label: 'le litre', value: (currentPrice / quantityInUnit) * 100 };
+    return { label: 'le litre', value: (currentPrice / quantityInUnit) * 1000 };
+  })();
+
   const productDesc = product?.description || "Découvrez ce produit de terroir tunisien exceptionnel sur ROOT history.";
   const productUrl = `${getSiteUrl()}/product/${id}`;
 
@@ -102,18 +126,28 @@ const ProductDetail: React.FC = () => {
   };
 
   const handleAddToCart = async () => {
-    if (product) {
-      try {
-        await updateCart({
-          productId: product._id,
-          variationId: currentVariation?._id,
-          quantity,
-        }).unwrap();
-        navigate('/panier');
-      } catch (err) {
-        console.error('Erreur:', err);
-        alert('Veuillez vous connecter pour gérer votre panier.');
-      }
+    if (!product) return;
+    // P0-3 : panier possible sans compte ; la sélection rejoint le compte à la
+    // commande. Plus d'`alert()` bloquant ni de renvoi forcé vers /login.
+    if (!isAuthenticated) {
+      addGuestCartLine({
+        productId: product._id,
+        variationId: currentVariation?._id,
+        quantity,
+      });
+      toast.success('Ajouté à votre panier');
+      navigate('/panier');
+      return;
+    }
+    try {
+      await updateCart({
+        productId: product._id,
+        variationId: currentVariation?._id,
+        quantity,
+      }).unwrap();
+      navigate('/panier');
+    } catch (err) {
+      toast.error(messageFromApiError(err, 'Le produit n’a pas pu être ajouté au panier.'));
     }
   };
 
@@ -392,6 +426,12 @@ const ProductDetail: React.FC = () => {
                   DT
                 </span>
               </span>
+              {pricePerUnit && (
+                <span className="block mt-1 text-xs sm:text-sm text-[#4B2E05]/80 font-seasons">
+                  Soit {pricePerUnit.value.toFixed(3)} DT {pricePerUnit.label}
+                  {currentWeight ? ` (${currentWeight})` : ''}
+                </span>
+              )}
               {currentOriginalPrice &&
                 currentOriginalPrice > currentPrice && (
                   <span
@@ -403,6 +443,8 @@ const ProductDetail: React.FC = () => {
                     {currentOriginalPrice.toFixed(3)}
                   </span>
                 )}
+              {/* P0-6 : frais et seuil visibles dès la fiche produit */}
+              <ShippingNoticeInline className="mt-3" />
             </div>
 
             {/* Sélecteur de Variations */}
@@ -502,7 +544,8 @@ const ProductDetail: React.FC = () => {
                 ) : null}
               </div>
 
-              {/* Bienfaits */}
+              {/* À savoir (ancien bloc « Bienfaits » : les allégations santé du
+                  catalogue sont en cours de vérification juridique, voir audit §7) */}
               <div className="col-span-2 pt-3 border-t border-gray-50">
                 <span
                   className="
@@ -512,7 +555,7 @@ const ProductDetail: React.FC = () => {
                     mb-1.5 sm:mb-2
                   "
                 >
-                  Bienfaits
+                  À savoir
                 </span>
                 <div className="flex flex-wrap gap-1 sm:gap-1.5">
                   {product.benefits.map((benefit, index) => (
@@ -636,9 +679,11 @@ const ProductDetail: React.FC = () => {
               "
             >
               {[
-                { icon: <Truck />, text: 'Livraison 48h' },
-                { icon: <Shield />, text: 'Paiement Cash' },
-                { icon: <Award />, text: 'Produit Pur' },
+                // P0-6 : aucun délai n'est réglable en base, donc aucun délai
+                // n'est affiché. « Produit Pur » était une promesse sans preuve.
+                { icon: <Truck />, text: 'Livraison en Tunisie' },
+                { icon: <Shield />, text: 'Paiement à la livraison' },
+                { icon: <Award />, text: 'Origine indiquée' },
               ].map((item, idx) => (
                 <div
                   key={idx}

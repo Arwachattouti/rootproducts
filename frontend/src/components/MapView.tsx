@@ -166,7 +166,7 @@ export default function MapView({ products, onProductClick }: MapViewProps) {
   background:white;
 ">
   <div style="position:relative;">
-    <img src="${product.images?.[0] || '/placeholder.png'}" 
+    <img src="${product.images?.[0] || '/images/placeholder.svg'}" 
          alt="${product.name}"
          style="
            width:100%;
@@ -174,7 +174,7 @@ export default function MapView({ products, onProductClick }: MapViewProps) {
            object-fit:cover;
            display:block;
          "
-         onerror="this.src='https://via.placeholder.com/400x300?text=Produit'"/>
+         onerror="this.src='/images/placeholder.svg'"/>
 
     <div style="
       position:absolute;

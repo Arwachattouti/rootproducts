@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Trash2,
@@ -17,7 +17,16 @@ import {
 } from '../../state/apiService';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../../state/slices/userSlice';
-import { getLineUnitPrice } from '../../utils/pricing';
+import {
+  formatDinars,
+  getLineUnitPrice,
+  remainingForFreeShipping,
+  type ShippingSettings,
+} from '../../utils/pricing';
+import { useGetProductsQuery } from '../../state/apiService';
+import { useShippingSettings } from '../../utils/shippingSettings';
+import { GUEST_CART_EVENT, readGuestCart, removeGuestCartLine } from '../../utils/guestCart';
+import { PRODUCT_IMAGE_PLACEHOLDER } from '../../utils/productImage';
 
 const Cart: React.FC = () => {
   const navigate = useNavigate();
@@ -26,18 +35,49 @@ const Cart: React.FC = () => {
   const [updateCart, { isLoading: isUpdating }] = useUpdateCartMutation();
   const [removeItem] = useRemoveFromCartMutation();
 
+  // P0-6 : frais et seuil réels, lus dans les réglages de l'administrateur.
+  const shipping: Required<ShippingSettings> = useShippingSettings();
+
+  // P0-3 : ligne du panier local (visiteur non connecté).
+  const [localCartVersion, setLocalCartVersion] = useState(0);
+  // `localCartVersion` est la seule dépendance : elle change après suppression
+  // d'une ligne ; `isAuthenticated` détermine si on affiche ces lignes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const guestLines = useMemo(() => readGuestCart(), [localCartVersion]);
+
   useEffect(() => {
     window.scrollTo(0, 0);
+    const sync = () => setLocalCartVersion((version) => version + 1);
+    window.addEventListener(GUEST_CART_EVENT, sync);
+    return () => window.removeEventListener(GUEST_CART_EVENT, sync);
   }, []);
+
+  // Prix d'une ligne locale : lus depuis le catalogue public (aucun montant
+  // n'est stocké dans le navigateur).
+  const { data: catalog } = useGetProductsQuery(undefined, { skip: guestLines.length === 0 });
+  const guestItems = useMemo(() => {
+    const products = catalog ?? [];
+    return guestLines.flatMap((line) => {
+      const product = products.find((entry) => entry._id === line.productId);
+      return product ? [{ line, product }] : [];
+    });
+  }, [guestLines, catalog]);
 
   const totalAmount = useMemo(() => {
     // C-03 : prix de la variante choisie quand applicable
-    return (
+    const serverTotal =
       cart?.items.reduce((acc: number, item) => {
         return acc + getLineUnitPrice(item) * (item.quantity || 0);
-      }, 0) || 0
-    );
-  }, [cart]);
+      }, 0) || 0;
+    const guestTotal = guestItems.reduce((acc, { line, product }) => {
+      return acc + getLineUnitPrice({ ...line, product }) * line.quantity;
+    }, 0);
+    return serverTotal + guestTotal;
+  }, [cart, guestItems]);
+
+  const hasAnything = Boolean(cart?.items.length) || guestItems.length > 0;
+  const remaining = remainingForFreeShipping(totalAmount, shipping.freeShippingThreshold);
+  const standardShippingVisible = totalAmount >= shipping.freeShippingThreshold ? 0 : shipping.standardShippingCost;
 
   const handleQuantityChange = async (
     productId: string,
@@ -66,7 +106,7 @@ const Cart: React.FC = () => {
   }
 
   // 2. Panier Vide
-  if (!cart || cart.items.length === 0) {
+  if (!hasAnything) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
         <div className="text-center w-full max-w-md">
@@ -125,11 +165,55 @@ const Cart: React.FC = () => {
 
        {/* LISTE PRODUITS */}
         <div className="lg:col-span-2 space-y-4 sm:space-y-6 md:space-y-8">
-          {cart.items.map((item) => {
+          {/* P0-3 : lignes ajoutées avant connexion, conservées dans le navigateur */}
+          {guestItems.map(({ line, product }) => {
+            const guestPrice = getLineUnitPrice({ ...line, product });
+            return (
+              <div
+                key={`guest-${line.productId}-${line.variationId || 'std'}`}
+                className="relative bg-[#FDFCF9] p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem] border border-dashed border-[#357A32]/30 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 md:gap-10"
+              >
+                <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 shrink-0 overflow-hidden rounded-xl sm:rounded-2xl md:rounded-[2rem] bg-white">
+                  <img
+                    src={product.images?.[0] || PRODUCT_IMAGE_PLACEHOLDER}
+                    alt={product.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="flex-1 text-center sm:text-left min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#357A32] mb-1">
+                    Conservé sur cet appareil
+                  </p>
+                  <h3 className="text-base sm:text-lg md:text-2xl font-seasons text-[#4B2E05] mb-1 sm:mb-2 truncate">
+                    {product.name}
+                  </h3>
+                  <p className="text-[#357A32] font-seasons text-lg sm:text-xl md:text-2xl">
+                    {formatDinars(guestPrice)} <span className="text-sm">× {line.quantity}</span>
+                  </p>
+                  <p className="mt-2 text-xs text-[#4B2E05]/80">
+                    Créez votre compte à l’étape suivante : ce panier y sera ajouté automatiquement.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    removeGuestCartLine(line.productId, line.variationId);
+                    setLocalCartVersion((version) => version + 1);
+                  }}
+                  className="h-10 w-10 sm:h-12 sm:w-12 flex items-center justify-center bg-red-50 text-red-400 hover:bg-red-500 hover:text-white rounded-xl transition-all"
+                  aria-label={`Retirer ${product.name} du panier`}
+                >
+                  <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+              </div>
+            );
+          })}
+
+          {(cart?.items ?? []).map((item) => {
             if (!item.product) return null;
 
             const { _id, name, images, weight } = item.product;
-            const imageUrl = images?.[0] || '/images/placeholder.png';
+            const imageUrl = images?.[0] || PRODUCT_IMAGE_PLACEHOLDER;
             // C-03 : prix unitaire de la variante choisie (repli prix produit)
             const formattedPrice = getLineUnitPrice(item).toFixed(3);
 
@@ -221,39 +305,51 @@ const Cart: React.FC = () => {
 
               <div className="flex justify-between items-center">
                 <span className="font-seasons text-sm sm:text-base">
-                  Frais de port
+                  Frais de port estimés
                 </span>
-                <span className="text-[#357A32] font-bold uppercase text-[8px] sm:text-[9px] tracking-[0.15em] sm:tracking-[0.2em] bg-[#357A32]/5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
-                  Offerts
-                </span>
+                {standardShippingVisible === 0 ? (
+                  <span className="text-[#357A32] font-bold uppercase text-[8px] sm:text-[9px] tracking-[0.15em] sm:tracking-[0.2em] bg-[#357A32]/5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
+                    Offerts
+                  </span>
+                ) : (
+                  <span className="font-bold text-sm">{formatDinars(standardShippingVisible)}</span>
+                )}
               </div>
+
+              {remaining != null && (
+                <p className="text-xs sm:text-sm font-bold text-[#357A32]" role="status">
+                  Plus que {formatDinars(remaining)} pour la livraison gratuite.
+                </p>
+              )}
 
               <div className="h-[1px] w-full bg-gray-50 my-1 sm:my-2" />
 
               <div className="flex justify-between items-center pt-2 sm:pt-4">
                 <span className="font-seasons text-sm sm:text-base tracking-[0.15em] sm:tracking-[0.2em] text-[#4B2E05]">
-                  Total TTC
+                  Total estimé
                 </span>
                 <div className="text-right">
                   <div className="flex items-baseline justify-end gap-1">
                     <span className="font-seasons text-2xl sm:text-3xl text-[#4B2E05]">
-                      {totalAmount.toFixed(3)}
-                    </span>
-                    <span className="font-seasons text-sm sm:text-base text-[#357A32] tracking-widest">
-                      DT
+                      {formatDinars(totalAmount + standardShippingVisible)}
                     </span>
                   </div>
-                  <span className="block font-seasons text-xs sm:text-sm md:text-base tracking-tighter mt-0.5 sm:mt-1">
-                    TVA incluse
+                  <span className="block font-seasons text-xs sm:text-sm md:text-base tracking-tighter mt-0.5 sm:mt-1 text-[#4B2E05]/75">
+                    Frais de livraison inclus, mode standard
                   </span>
                 </div>
               </div>
+              {shipping.expressShippingCost > 0 && (
+                <p className="text-xs text-[#4B2E05]/80">
+                  Option express disponible au paiement : {formatDinars(shipping.expressShippingCost)}.
+                </p>
+              )}
             </div>
 
             <button
               onClick={() =>
                 navigate('/paiement', {
-                  state: { items: cart.items, total: totalAmount },
+                  state: { total: totalAmount, hasGuestLines: guestItems.length > 0 },
                 })
               }
               className="font-seasons text-sm sm:text-base md:text-lg lg:text-xl w-full bg-[#4B2E05] hover:bg-[#357A32] text-white py-4 sm:py-5 md:py-6 rounded-xl sm:rounded-2xl tracking-[0.15em] sm:tracking-[0.2em] md:tracking-[0.3em] transition-all shadow-xl shadow-[#4B2E05]/10 active:scale-[0.98] group flex items-center justify-center gap-2 sm:gap-3"
@@ -274,8 +370,8 @@ const Cart: React.FC = () => {
                   <p className="font-seasons text-xs sm:text-sm md:text-base uppercase tracking-wider sm:tracking-widest text-[#4B2E05]">
                     Paiement sécurisé
                   </p>
-                  <p className="font-seasons text-xs sm:text-sm md:text-base text-gray-500">
-                    Certifié SSL 256-bit
+                  <p className="font-seasons text-xs sm:text-sm md:text-base text-[#4B2E05]/80">
+                    Paiement à la livraison, sans donnée bancaire
                   </p>
                 </div>
               </div>
@@ -291,8 +387,8 @@ const Cart: React.FC = () => {
                   <p className="font-seasons text-xs sm:text-sm md:text-base tracking-wider sm:tracking-widest text-[#4B2E05]">
                     Livraison
                   </p>
-                  <p className="font-seasons text-xs sm:text-sm md:text-base text-gray-500">
-                    Chez vous sous 24/48h
+                  <p className="font-seasons text-xs sm:text-sm md:text-base text-[#4B2E05]/80">
+                    Offerte dès {formatDinars(shipping.freeShippingThreshold)} d’achat
                   </p>
                 </div>
               </div>

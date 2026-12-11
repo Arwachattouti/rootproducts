@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Lock, User, AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, AlertCircle, CheckCircle, Loader2, Phone } from 'lucide-react';
 import { useRegisterMutation } from '../../state/apiService';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../../state/slices/userSlice';
 import { RegisterData } from '../../types';
+import { normalizeTunisianPhone, formatTunisianPhone } from '../../utils/phone';
+import { isStrongPassword, PASSWORD_HINT } from '../../utils/password';
 import { messageFromApiError } from '../../utils/apiError';
 
 const Register: React.FC = () => {
@@ -12,6 +14,8 @@ const Register: React.FC = () => {
     firstName: '',
     lastName: '',
     email: '',
+    // P0-1 : obligatoire, c'est le seul moyen de joindre le client pour la livraison.
+    phone: '',
     password: '',
     confirmPassword: ''
   });
@@ -35,6 +39,11 @@ const Register: React.FC = () => {
     const newErrors: Record<string, string> = {};
     if (!formData.firstName.trim()) newErrors.firstName = 'Prénom requis';
     if (!formData.lastName.trim()) newErrors.lastName = 'Nom requis';
+    if (!formData.phone.trim()) {
+      newErrors.phone = 'Téléphone requis';
+    } else if (!normalizeTunisianPhone(formData.phone)) {
+      newErrors.phone = 'Numéro tunisien à 8 chiffres (ex. 98 123 456)';
+    }
     if (!formData.email.trim()) {
       newErrors.email = "Email requis";
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
@@ -42,8 +51,9 @@ const Register: React.FC = () => {
     }
     if (!formData.password) {
       newErrors.password = 'Mot de passe requis';
-    } else if (formData.password.length < 6) {
-      newErrors.password = 'Minimum 6 caractères';
+    } else if (!isStrongPassword(formData.password)) {
+      // Même règle que le serveur : plus de refus surprise après validation.
+      newErrors.password = PASSWORD_HINT;
     }
     if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = 'Les mots de passe diffèrent';
@@ -58,7 +68,12 @@ const Register: React.FC = () => {
     if (!validateForm()) return;
 
     try {
-      await register(formData as RegisterData).unwrap();
+      const phone = normalizeTunisianPhone(formData.phone);
+      if (!phone) {
+        setErrors((prev) => ({ ...prev, phone: 'Numéro tunisien à 8 chiffres (ex. 98 123 456)' }));
+        return;
+      }
+      await register({ ...formData, phone } as RegisterData).unwrap();
     } catch (err) {
       // L'erreur est aussi exposée par `useRegisterMutation` : le message est
       // rendu par `getErrorMessage(error)` plus bas. On journalise seulement
@@ -150,6 +165,31 @@ const Register: React.FC = () => {
                 <Mail className="h-4 w-4 text-gray-300 absolute left-3.5 top-3.5" />
               </div>
               {errors.email && <p className="text-[10px] text-red-500 font-bold mt-1 ml-1">{errors.email}</p>}
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="register-phone" className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Téléphone</label>
+              <div className="relative">
+                <input
+                  id="register-phone"
+                  name="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  placeholder="98 123 456"
+                  aria-describedby="register-phone-hint"
+                  aria-invalid={Boolean(errors.phone)}
+                  className={`w-full px-4 py-3 pl-10 border rounded-xl outline-none transition-all ${errors.phone ? 'border-red-300 ring-1 ring-red-100' : 'border-gray-100 focus:border-[#357A32]'}`}
+                />
+                <Phone className="h-4 w-4 text-gray-300 absolute left-3.5 top-3.5" />
+              </div>
+              <p id="register-phone-hint" className={`text-[10px] ml-1 mt-1 ${errors.phone ? 'text-red-500 font-bold' : 'text-slate-500'}`}>
+                {formData.phone && normalizeTunisianPhone(formData.phone)
+                  ? `Enregistré sous ${formatTunisianPhone(formData.phone)}`
+                  : 'Numéro tunisien à 8 chiffres. Il sert au livreur et aux notifications de commande.'}
+              </p>
             </div>
 
             <div className="space-y-1">

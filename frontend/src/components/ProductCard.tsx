@@ -1,8 +1,12 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Star, ShoppingCart, Loader2, Eye } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { Product } from '../types';
 import { useUpdateCartMutation } from '../state/apiService';
+import { useSelector } from 'react-redux';
+import { selectUser } from '../state/slices/userSlice';
+import { addGuestCartLine } from '../utils/guestCart';
 
 interface ProductCardProps {
     product: Product;
@@ -24,6 +28,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         : (product.countInStock || 0) > 0;
 
     const [updateCart, { isLoading: isAdding, isSuccess }] = useUpdateCartMutation();
+    const { isAuthenticated } = useSelector(selectUser);
 
     const discountPercentage = hasVariations
         ? Math.max(...product.variations!.map(v => 
@@ -38,14 +43,23 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         e.preventDefault();
         e.stopPropagation();
 
-        if (isInStock) {
-            try {
-                await updateCart({ productId: product._id, quantity: 1 }).unwrap();
-            } catch (err) {
-                console.error("Erreur ajout panier:", err);
-                if ((err as { status?: number }).status === 401) {
-                    navigate('/login');
-                }
+        if (!isInStock) return;
+        // P0-3 : le visiteur n'a pas de session. Sa sélection est conservée dans
+        // le navigateur et rejoindra son compte au moment de la commande, au
+        // lieu de le renvoyer vers une page de connexion.
+        if (!isAuthenticated) {
+            addGuestCartLine({ productId: product._id, quantity: 1 });
+            toast.success('Ajouté à votre panier');
+            return;
+        }
+        try {
+            await updateCart({ productId: product._id, quantity: 1 }).unwrap();
+        } catch (err) {
+            console.error("Erreur ajout panier:", err);
+            if ((err as { status?: number }).status === 401) {
+                navigate('/login');
+            } else {
+                toast.error('Le produit n’a pas pu être ajouté au panier.');
             }
         }
     };

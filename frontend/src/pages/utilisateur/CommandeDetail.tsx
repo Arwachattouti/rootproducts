@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGetOrderByIdQuery } from '../../state/apiService';
+import { formatTunisianPhone } from '../../utils/phone';
 import {
   ArrowLeft,
   Package,
@@ -19,6 +20,13 @@ const CommandeDetail: React.FC = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  // Sous-total tel que le serveur l'a facturé : le total inclut la livraison,
+  // donc on ne peut plus le déduire comme avant.
+  const itemsSubtotal = (order?.items ?? []).reduce(
+    (sum, item) => sum + Number(item.price ?? 0) * Number(item.quantity ?? 0),
+    0,
+  );
 
   if (isLoading) {
     return (
@@ -180,10 +188,24 @@ const CommandeDetail: React.FC = () => {
                 Adresse de livraison
               </h3>
               <div className="text-gray-700 space-y-1">
+                {order.customerName && (
+                  <p className="font-semibold">Destinataire : {order.customerName}</p>
+                )}
+                {order.customerPhone && (
+                  <p>
+                    Téléphone :{' '}
+                    <a href={`tel:${order.customerPhone}`} className="text-[#357A32] underline underline-offset-2">
+                      {formatTunisianPhone(order.customerPhone)}
+                    </a>
+                  </p>
+                )}
                 <p className="font-semibold">{order.shippingAddress?.street || 'Rue non renseignée'}</p>
                 <p>
                   {order.shippingAddress?.postalCode} {order.shippingAddress?.city}
                 </p>
+                {order.shippingAddress?.governorate && (
+                  <p>Gouvernorat : {order.shippingAddress.governorate}</p>
+                )}
                 <p>{order.shippingAddress?.country || 'Tunisie'}</p>
               </div>
             </div>
@@ -206,19 +228,31 @@ const CommandeDetail: React.FC = () => {
             <div className="border border-gray-200 rounded-lg p-6">
               <h3 className="font-semibold text-[#4B2E05] mb-4">Détails du paiement</h3>
               <div className="space-y-3 text-sm">
+                {/* Le total enregistré inclut désormais la livraison : on
+                    affiche le détail au lieu de le déduire. */}
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Sous-total</span>
-                  <span className="font-semibold">{(order.total + (order.discountApplied || 0)).toFixed(2)} DT</span>
+                  <span className="text-gray-600">Sous-total articles</span>
+                  <span className="font-semibold">{itemsSubtotal.toFixed(3)} DT</span>
                 </div>
-                {order.discountApplied && order.discountApplied > 0 && (
+                {order.discountApplied ? (
                   <div className="flex justify-between text-green-700">
                     <span>Réduction</span>
-                    <span className="font-semibold">-{order.discountApplied.toFixed(2)} DT</span>
+                    <span className="font-semibold">-{order.discountApplied.toFixed(3)} DT</span>
                   </div>
-                )}
+                ) : null}
+                <div className="flex justify-between">
+                  <span className="text-gray-600">
+                    Livraison{order.shippingMethod === 'express' ? ' express' : ''}
+                  </span>
+                  <span className="font-semibold">
+                    {(order.shippingCost ?? 0) > 0
+                      ? `${(order.shippingCost ?? 0).toFixed(3)} DT`
+                      : 'Offerte'}
+                  </span>
+                </div>
                 <div className="border-t pt-3 flex justify-between text-base font-bold">
                   <span>Total</span>
-                  <span className="text-[#357A32]">{order.total.toFixed(2)} DT</span>
+                  <span className="text-[#357A32]">{order.total.toFixed(3)} DT</span>
                 </div>
               </div>
             </div>

@@ -74,14 +74,15 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
         res.status(400).json({ success: false, message: 'Données d’enregistrement invalides', errors });
         return;
     }
-    const { firstName, lastName, email, password } = validation.data;
+    const { firstName, lastName, email, password, phone } = validation.data;
     try {
         if (await selectOne('app_users', { email }, 'id')) {
             res.status(409).json({ success: false, message: 'Un utilisateur avec cet email existe déjà.', code: 'USER_ALREADY_EXISTS' });
             return;
         }
         const passwordHash = await bcrypt.hash(password, 12);
-        const user = await insertRow('app_users', { firstName, lastName, email, passwordHash });
+        // P0-1 : le téléphone est indispensable au livreur (paiement à la livraison).
+        const user = await insertRow('app_users', { firstName, lastName, email, passwordHash, phone });
         generateToken(res, user._id);
         logger.info('User registered successfully', { userId: user._id });
         // `user` à la racine : c'est l'objet que le store Redux utilise tel quel.

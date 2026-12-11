@@ -6,8 +6,27 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Mot de passe: min 8 chars, 1 majuscule, 1 chiffre, 1 caractère spécial
 const PASSWORD_REGEX = /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?])(?=.{8,})/;
 
-// Téléphone tunisien ou format international
-const PHONE_REGEX = /^(\+216|0)?[2-9]\d{7}$/;
+/**
+ * Numéro de téléphone normalisé en chiffres (`216XXXXXXXX` ou `XXXXXXXX`).
+ *
+ * P0-1 (audit Phase 1) : l'inscription ne collectait aucun téléphone, alors que
+ * `orders.customer_phone` était rempli depuis le compte. Pour une commande
+ * payée à la livraison, le livreur n'avait donc personne à appeler.
+ * On accepte les formes réellement saisies : `98 123 456`, `+216 98 123 456`,
+ * `21698123456`, `098123456`, `(+216) 98-123-456`.
+ */
+const normalizeTunisianPhone = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/[\s.\-()]/g, ''))
+  .refine((value) => /^(\+?216)?0?[2-9]\d{7}$/.test(value), {
+    message: 'Numéro tunisien invalide (exemple : 98 123 456)',
+  })
+  .transform((value) => {
+    // On stocke toujours la forme internationale sans `+`, sans le 0 initial.
+    const local = value.replace(/^\+/, '').replace(/^216/, '').replace(/^0/, '');
+    return `216${local}`;
+  });
 
 // Validation pour l'enregistrement
 export const registerSchema = z.object({
@@ -27,6 +46,9 @@ export const registerSchema = z.object({
     .regex(EMAIL_REGEX, 'Format d\'email invalide')
     .toLowerCase()
     .trim(),
+
+  // Obligatoire : c'est le seul moyen de joindre le client pour une livraison.
+  phone: normalizeTunisianPhone,
 
   password: z.string()
     .min(8, 'Le mot de passe doit contenir au moins 8 caractères')
@@ -69,8 +91,7 @@ export const updateProfileSchema = z.object({
     .trim()
     .optional(),
 
-  phone: z.string()
-    .regex(PHONE_REGEX, 'Numéro de téléphone invalide (format: +216XXXXXXXX ou 0XXXXXXXX)')
+  phone: normalizeTunisianPhone
     .optional()
     .or(z.literal('')),
 
