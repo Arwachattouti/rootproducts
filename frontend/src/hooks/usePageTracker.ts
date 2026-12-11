@@ -36,7 +36,7 @@ export const usePageTracker = () => {
       trackVisit(data)
         .unwrap()
         .then(() => {
-          if (process.env.NODE_ENV !== 'production') {
+          if (import.meta.env.DEV) {
             console.log(`[Tracker] Visit recorded: ${path}`);
           }
         })
@@ -48,7 +48,7 @@ export const usePageTracker = () => {
       trackPage({ path })
         .unwrap()
         .catch(err => {
-          if (err?.status !== 401) {
+          if ((err as { status?: number })?.status !== 401) {
             console.error('[Tracker] Failed to track page:', err);
           }
         });

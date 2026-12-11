@@ -17,6 +17,12 @@ export class ServiceWorkerManager {
       return;
     }
 
+    // En développement, un cache de service worker masque les modifications :
+    // il ne doit être enregistré qu'en production.
+    if (!import.meta.env.PROD) {
+      return;
+    }
+
     try {
       this.registration = await navigator.serviceWorker.register(
         '/service-worker.js',
@@ -166,7 +172,7 @@ export class ServiceWorkerManager {
   /**
    * Gérer un message du Service Worker
    */
-  private handleMessage(data: any): void {
+  private handleMessage(data: { type?: string; tag?: string }): void {
     if (data.type === 'OFFLINE_READY') {
       console.log('[SW Manager] Offline ready');
       this.showOfflineReadyNotification();
@@ -174,7 +180,7 @@ export class ServiceWorkerManager {
 
     if (data.type === 'SYNC_COMPLETED') {
       console.log('[SW Manager] Sync completed:', data.tag);
-      this.showSyncNotification(data.tag);
+      this.showSyncNotification(data.tag ?? 'sync-orders');
     }
   }
 
