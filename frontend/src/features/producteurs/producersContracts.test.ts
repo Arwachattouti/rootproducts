@@ -76,11 +76,26 @@ describe('producteurs : contact et publication', () => {
 describe('ateliers : rubriques séparées et réservation sans paiement', () => {
   it('l’atelier éditorial reste sur son URL et les ateliers datés sur la leur', () => {
     const router = read('src/routes/AppRouter.tsx');
+    // P1-8 : la route reste accessible par URL directe (aperçu équipe) mais
+    // n'est plus exposée comme page publique indexable.
     expect(router).toMatch(/path="\/atelier-producteurs" element=\{<AtelierProducteurs \/>\}/);
     expect(router).toMatch(/path="\/ateliers" element=\{<Ateliers \/>\}/);
     expect(router).toMatch(/path="\/ateliers\/:slug" element=\{<AtelierDetail \/>\}/);
     expect(router).toMatch(/path="producers" element=\{<AdminProducers \/>\}/);
     expect(router).toMatch(/path="workshops" element=\{<AdminWorkshops \/>\}/);
+  });
+
+  it('la page de démonstration n’est ni liée, ni indexable, ni au plan du site', () => {
+    // P1-8 : elle restait liée depuis /producteurs et /ateliers, présente au
+    // plan du site et indexable — un contenu de démonstration pouvait donc
+    // passer pour l'annuaire réel des producteurs.
+    for (const page of ['src/pages/utilisateur/Producteurs.tsx', 'src/pages/utilisateur/Ateliers.tsx']) {
+      expect(read(page)).not.toMatch(/to="\/atelier-producteurs"/);
+    }
+    expect(read('src/pages/utilisateur/SiteMapPage.tsx')).not.toMatch(/atelier-producteurs/);
+    expect(read('src/pages/utilisateur/AtelierProducteurs.tsx')).toMatch(
+      /<meta name="robots" content="noindex, nofollow" \/>/,
+    );
   });
 
   it('la réservation n’affiche aucun paiement en ligne', () => {

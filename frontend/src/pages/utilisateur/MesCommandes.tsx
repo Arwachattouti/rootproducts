@@ -71,7 +71,7 @@ const MesCommandes: React.FC = () => {
         {/* Empty State */}
         {!isLoading && !error && orders.length === 0 && (
           <div className="text-center py-16">
-            <Package className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+            <Package className="w-16 h-16 text-gray-500 mx-auto mb-4" />
             <h3 className="text-xl font-semibold text-gray-700 mb-2">Aucune commande</h3>
             <p className="text-gray-600 mb-6">Vous n'avez pas encore passé de commande.</p>
             <button

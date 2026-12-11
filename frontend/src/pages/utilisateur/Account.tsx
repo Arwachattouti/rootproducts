@@ -343,7 +343,7 @@ const Account: React.FC = () => {
                               <button
                                 className={`h-8 w-8 sm:h-10 sm:w-10 rounded-full flex items-center justify-center transition-all duration-300 flex-shrink-0 ${expandedOrder === order._id && !!order._id
                                     ? 'bg-gray-100 text-gray-900'
-                                    : 'bg-white text-gray-400 border border-gray-200 hover:bg-gray-50'
+                                    : 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50'
                                   }`}
                                 aria-label={expandedOrder === order._id ? 'Masquer détails' : 'Voir détails'}
                               >
@@ -359,7 +359,7 @@ const Account: React.FC = () => {
                               <div className="p-4 sm:p-6 bg-white border-t border-gray-100 flex flex-col lg:flex-row gap-6 lg:gap-10">
 
                                 <div className="flex-1">
-                                  <p className="text-[10px] font-black uppercase text-gray-400 tracking-widest mb-3">
+                                  <p className="text-[10px] font-black uppercase text-gray-500 tracking-widest mb-3">
                                     Articles commandés
                                   </p>
                                   <div className="space-y-3">
@@ -389,7 +389,7 @@ const Account: React.FC = () => {
                                 <div className="lg:w-72 xl:w-80 flex flex-col gap-5">
                                   {order.shippingAddress && (
                                     <div className="p-4 sm:p-5 bg-[#FDFCFB] rounded-xl border border-gray-100">
-                                      <p className="text-[10px] font-black uppercase text-gray-400 tracking-widest mb-2">
+                                      <p className="text-[10px] font-black uppercase text-gray-500 tracking-widest mb-2">
                                         Adresse de livraison
                                       </p>
                                       <p className="font-bold text-sm text-gray-900 leading-snug">
@@ -413,7 +413,7 @@ const Account: React.FC = () => {
                                   )}
 
                                   <div className="p-4 sm:p-5 bg-gray-900 rounded-xl flex justify-between items-center text-white">
-                                    <span className="text-xs font-bold uppercase tracking-widest text-gray-400">Total Net</span>
+                                    <span className="text-xs font-bold uppercase tracking-widest text-gray-500">Total Net</span>
                                     <span className="text-lg sm:text-xl font-black">{order.total?.toFixed(2)} DT</span>
                                   </div>
                                 </div>
@@ -427,7 +427,7 @@ const Account: React.FC = () => {
                   ) : (
                     <div className="text-center py-16 px-4 bg-gray-50 rounded-3xl border border-dashed border-gray-200">
                       <div className="h-20 w-20 bg-white rounded-full flex items-center justify-center mx-auto shadow-sm mb-4">
-                        <Package size={32} className="text-gray-300" />
+                        <Package size={32} className="text-gray-500" />
                       </div>
                       <h3 className="text-lg font-serif italic text-gray-900 mb-2">Aucune commande</h3>
                       <p className="text-sm text-gray-500">Vous n'avez pas encore passé de commande sur notre boutique.</p>
@@ -480,7 +480,7 @@ const Account: React.FC = () => {
                     </div>
                     <div className="bg-white rounded-xl p-3 border flex justify-between items-center">
                       <div className="flex items-center gap-3"><div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div><span className="text-sm text-gray-700">Cet appareil</span></div>
-                      <span className="text-xs text-gray-400">Actif maintenant</span>
+                      <span className="text-xs text-gray-500">Actif maintenant</span>
                     </div>
                   </div>
 

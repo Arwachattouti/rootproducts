@@ -251,7 +251,7 @@ const Cart: React.FC = () => {
                     <button
                       disabled={isUpdating}
                       onClick={() => handleQuantityChange(_id, item.quantity, -1)}
-                      className="p-2 sm:p-2.5 md:p-3 hover:text-[#357A32] text-gray-300 transition-colors disabled:opacity-20"
+                      className="p-2 sm:p-2.5 md:p-3 hover:text-[#357A32] text-gray-500 transition-colors disabled:opacity-20"
                       aria-label="Diminuer la quantité"
                     >
                       <Minus className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
@@ -262,7 +262,7 @@ const Cart: React.FC = () => {
                     <button
                       disabled={isUpdating}
                       onClick={() => handleQuantityChange(_id, item.quantity, 1)}
-                      className="p-2 sm:p-2.5 md:p-3 hover:text-[#357A32] text-gray-300 transition-colors disabled:opacity-20"
+                      className="p-2 sm:p-2.5 md:p-3 hover:text-[#357A32] text-gray-500 transition-colors disabled:opacity-20"
                       aria-label="Augmenter la quantité"
                     >
                       <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />

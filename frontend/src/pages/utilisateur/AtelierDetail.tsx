@@ -212,7 +212,7 @@ const AtelierDetail: React.FC = () => {
               <li>ROOT history vérifie les places et vous confirme par e-mail.</li>
               <li>Le règlement se fait sur place, le jour de l’atelier.</li>
             </ol>
-            <p className="font-seasons text-xs text-[#4B2E05]/55 mt-4 inline-flex items-start gap-2">
+            <p className="font-seasons text-xs text-[#4B2E05]/70 mt-4 inline-flex items-start gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               Une demande non confirmée ne garantit pas de place. En cas d’annulation de votre part, prévenez-nous
               pour libérer la place.
@@ -223,7 +223,7 @@ const AtelierDetail: React.FC = () => {
         <div className="lg:col-span-2">
           <div className="bg-[#FDFCF9] border border-[#4B2E05]/10 rounded-2xl p-6 sm:p-8 sticky top-24">
             <h2 className="font-seasons text-2xl text-[#4B2E05] mb-1">Réserver ma place</h2>
-            <p className="font-seasons text-sm text-[#4B2E05]/60 mb-6">
+            <p className="font-seasons text-sm text-[#4B2E05]/70 mb-6">
               {formatWorkshopPrice(workshop.price)} par personne · règlement sur place
             </p>
 
@@ -354,13 +354,13 @@ const AtelierDetail: React.FC = () => {
                   {isBooking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                   Envoyer ma demande
                 </button>
-                <p className="font-seasons text-xs text-[#4B2E05]/55">
+                <p className="font-seasons text-xs text-[#4B2E05]/70">
                   Confirmation par e-mail après vérification des places. Aucun paiement en ligne.
                 </p>
               </form>
             )}
 
-            <p className="font-seasons text-xs text-[#4B2E05]/45 mt-6">
+            <p className="font-seasons text-xs text-[#4B2E05]/70 mt-6">
               Besoin d’un renseignement ?{' '}
               <Link to="/contact?subject=atelier" className="text-[#357A32] hover:underline">
                 Écrivez-nous

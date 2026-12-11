@@ -117,7 +117,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                     {Number(product.reviewCount) > 0 ? (
                         <div className="flex items-center">
                             <Star
-                                className="h-2.5 w-2.5 md:h-3 md:w-3 text-[#B45309] fill-current"
+                                className="h-2.5 w-2.5 md:h-3 md:w-3 text-[#A34A06] fill-current"
                                 aria-hidden="true"
                             />
                             <span className="text-xs md:text-base ml-1">
@@ -154,7 +154,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                         className={`relative flex items-center justify-center h-9 w-9 md:h-12 md:w-12 rounded-lg md:rounded-xl transition-all duration-300 ${
                             isInStock
                                 ? 'bg-[#4B2E05] hover:bg-[#357A32] text-white shadow-md active:scale-95'
-                                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                : 'bg-gray-100 text-gray-500 cursor-not-allowed'
                         }`}
                         title={hasVariations ? "Voir les options" : "Ajouter au panier"}
                     >
@@ -179,7 +179,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                                 : (product.weight || "N/A")
                             }
                         </span>
-                        <span className="mx-2 text-gray-300">•</span>
+                        <span className="mx-2 text-gray-500">•</span>
                         <span className="font-seasons">{product.origin}</span>
                     </div>
 

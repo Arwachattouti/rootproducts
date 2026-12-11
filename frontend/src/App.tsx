@@ -1,18 +1,13 @@
 import { Provider } from 'react-redux';
 import { store } from './state/store';
-import { TranslationProvider } from './context/translationContext';
 import { Toaster } from 'react-hot-toast';
 import { HelmetProvider, Helmet } from 'react-helmet-async';
-import withAutoTranslation from './hocs/withAutoTranslation';
 import AppRoutes from './routes/AppRouter';
 import { BrowserRouter } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary';
 import { ConsentProvider } from './context/consentContext';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { useGoogleAnalytics } from './hooks/useGoogleAnalytics';
-
-// On applique le HOC de traduction au composant de routage
-const TranslatedAppRoutes = withAutoTranslation(AppRoutes);
 
 function App() {
   const Analytics = () => {
@@ -30,7 +25,7 @@ function App() {
         <meta property="og:type" content="website" />
       </Helmet>
       <Provider store={store}>
-        <TranslationProvider>
+        <>
           {/* Le Toaster peut être placé n'importe où dans l'arborescence */}
           <Toaster
             position="top-right"
@@ -57,12 +52,12 @@ function App() {
             <Analytics />
             <BrowserRouter>
               <ErrorBoundary>
-                <TranslatedAppRoutes />
+                <AppRoutes />
                 <CookieConsentBanner />
               </ErrorBoundary>
             </BrowserRouter>
           </ConsentProvider>
-        </TranslationProvider>
+        </>
       </Provider>
     </HelmetProvider>
   );

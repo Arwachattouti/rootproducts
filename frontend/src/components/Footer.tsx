@@ -5,10 +5,17 @@ import {MapPin, Phone, Mail,Facebook, Instagram,
 } from 'lucide-react';
 import { FaTiktok } from "react-icons/fa";
 import { company, contactDetails, isCompanyValueComplete } from '../config/company';
+import { PRODUCT_FAMILIES, familyHref } from '../utils/productFamilies';
 
 const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
   const contact = contactDetails();
+  /** Réseaux réellement renseignés (sinon : aucune icône, aucun texte creux). */
+  const activeSocials = [
+    { icon: <Facebook />, url: company.socialLinks.facebook, color: 'hover:bg-blue-600' },
+    { icon: <Instagram />, url: company.socialLinks.instagram, color: 'hover:bg-pink-600' },
+    { icon: <FaTiktok />, url: company.socialLinks.tiktok, color: 'hover:bg-red-600' },
+  ].filter((social) => Boolean(social.url) && isCompanyValueComplete(social.url as string));
 
   return (
     <footer className="bg-[#373E02] text-white">
@@ -26,7 +33,7 @@ const Footer: React.FC = () => {
             sm:gap-x-8 sm:gap-y-10
             md:gap-y-12
             grid-cols-2
-            lg:grid-cols-4
+            lg:grid-cols-5
           "
         >
 
@@ -117,18 +124,57 @@ const Footer: React.FC = () => {
                 mb-3 sm:mb-4
               "
             >
-              Navigation
+              Boutique
+            </h3>
+            {/* P1-15 : 4 colonnes, chacune avec un rôle clair. Avant, la
+                colonne « Navigation » mêlait boutique, aide et mentions
+                légales — les liens d'aide y étaient introuvables. */}
+            <ul className="space-y-1.5 sm:space-y-2">
+              {[
+                { name: 'Toute la collection', path: '/products' },
+                ...PRODUCT_FAMILIES.map((family) => ({
+                  name: family.label,
+                  path: familyHref(family),
+                })),
+              ].map((link) => (
+                <li key={link.path}>
+                  <Link
+                    to={link.path}
+                    className="
+                      font-seasons
+                      hover:text-white hover:translate-x-1
+                      transition-all duration-200
+                      flex items-center
+                      text-xs sm:text-sm md:text-base lg:text-xl
+                    "
+                  >
+                    {link.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* ── Aide ── */}
+          <div>
+            <h3
+              className="
+                font-seasons text-[#C8AD7F] uppercase
+                tracking-wider
+                text-sm sm:text-lg md:text-xl lg:text-3xl
+                mb-3 sm:mb-4
+              "
+            >
+              Aide
             </h3>
             <ul className="space-y-1.5 sm:space-y-2">
               {[
-                { name: 'Accueil', path: '/' },
-                { name: 'Nos produits', path: '/products' },
-                { name: 'Nos producteurs', path: '/producteurs' },
-                { name: 'Ateliers & visites', path: '/ateliers' },
-                { name: 'Blog/Conseils', path: '/blog' },
-                { name: 'Contact', path: '/contact' },
                 { name: 'Questions fréquentes', path: '/faq' },
                 { name: 'Livraison et retours', path: '/livraison-retours' },
+                { name: 'Suivre ma commande', path: '/account' },
+                { name: 'Nous contacter', path: '/contact' },
+                { name: 'Ateliers & visites', path: '/ateliers' },
+                { name: 'Le journal', path: '/blog' },
                 { name: 'Plan du site', path: '/plan-du-site' },
               ].map((link) => (
                 <li key={link.path}>
@@ -161,20 +207,21 @@ const Footer: React.FC = () => {
             >
               Suivez-nous
             </h3>
+            {/* Aucun réseau social n'est renseigné aujourd'hui : afficher
+                « Rejoignez notre communauté » sans lien serait une promesse
+                creuse. Le texte suit donc la disponibilité réelle. */}
             <p
               className="
                 font-seasons mb-3 sm:mb-4
                 text-[10px] sm:text-sm md:text-base lg:text-xl
               "
             >
-              Rejoignez notre communauté engagée.
+              {activeSocials.length > 0
+                ? 'Rejoignez notre communauté engagée.'
+                : 'Nos réseaux seront annoncés ici dès leur ouverture.'}
             </p>
             <div className="flex space-x-3 sm:space-x-4">
-              {[
-                { icon: <Facebook />, url: company.socialLinks.facebook, color: 'hover:bg-blue-600' },
-                { icon: <Instagram />, url: company.socialLinks.instagram, color: 'hover:bg-pink-600' },
-                { icon: <FaTiktok />, url: company.socialLinks.tiktok, color: 'hover:bg-red-600' },
-              ].filter((social) => Boolean(social.url) && isCompanyValueComplete(social.url as string)).map((social, idx) => (
+              {activeSocials.map((social, idx) => (
                 <a
                   key={idx}
                   href={social.url as string}
@@ -257,7 +304,7 @@ const Footer: React.FC = () => {
         <p
           className="
             text-[10px] sm:text-xs md:text-sm
-            text-gray-400
+            text-gray-500
           "
         >
           © {currentYear}{' '}
@@ -272,7 +319,7 @@ const Footer: React.FC = () => {
         </p>
         <p
           className="
-            font-seasons text-gray-400
+            font-seasons text-gray-500
             mt-1
             text-[10px] sm:text-xs md:text-sm lg:text-xl
           "

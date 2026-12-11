@@ -12,27 +12,7 @@ import { useGetProductsQuery } from '../../state/apiService';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 import { Helmet } from 'react-helmet-async';
 import { getSiteUrl } from '../../config/company';
-
-const categories = [
-  {
-    id: 'sucre',
-    value: ['confiture'],
-    label: 'Douceurs & confiture',
-    image: 'https://res.cloudinary.com/dxk2lvcjy/image/upload/v1773346371/1773322842509-019ce246-97b7-7756-b237-f69bce5891ca_wnofzl.png',
-  },
-  {
-    id: 'essentiels',
-    value: ['huile', 'miel'],
-    label: 'Huiles & miels',
-    image: 'https://res.cloudinary.com/dxk2lvcjy/image/upload/v1773346475/1773321214479-019ce22d-ad82-736d-b149-e7d059e8beb5_xck8mt.png',
-  },
-  {
-    id: 'epices',
-    value: ['condiments', 'sauce', 'poudre'],
-    label: 'Épices & condiments',
-    image: 'https://res.cloudinary.com/dxk2lvcjy/image/upload/v1773346464/1773321348111-019ce22f-ecd1-7213-afe7-dfb8db459960_t9hqds.png',
-  },
-];
+import { PRODUCT_FAMILIES, familyHref } from '../../utils/productFamilies';
 
 const Home: React.FC = () => {
   const {
@@ -131,8 +111,8 @@ const Home: React.FC = () => {
                 `}
                 style={{ transitionDelay: '500ms' }}
               >
-                L'excellence de la <br />
-                <span className="text-[#F5F2EA] font-seasons">tradition tunisienne</span>
+                Épices, huiles, miels et douceurs <br />
+                <span className="text-[#F5F2EA] font-seasons">du terroir tunisien</span>
               </h1>
 
               {/* Description — fade-in-up */}
@@ -148,7 +128,8 @@ const Home: React.FC = () => {
                 `}
                 style={{ transitionDelay: '700ms' }}
               >
-                Une alimentation durable, saine et responsable.
+                Des produits sélectionnés chez des producteurs tunisiens,
+                avec leur origine et leur poids indiqués.
               </p>
 
               {/* Boutons — fade-in-up + scale */}
@@ -180,7 +161,7 @@ const Home: React.FC = () => {
       active:scale-95
     "
                 >
-                  Découvrir
+                  Voir la boutique
                 </Link>
 
                 {/* Bouton histoire */}
@@ -315,8 +296,12 @@ const Home: React.FC = () => {
             `}
           >
             <h2 className="font-seasons text-3xl md:text-4xl lg:text-5xl text-[#4B2E05]">
-              Nos Catégories
+              Nos familles de produits
             </h2>
+            <p className="mt-3 text-sm md:text-base text-[#4B2E05]/80 font-seasons">
+              Six familles, treize catégories réelles : chaque carte ouvre la
+              boutique filtrée, sans page vide.
+            </p>
           </div>
 
           {/* Categories — staggered */}
@@ -327,11 +312,15 @@ const Home: React.FC = () => {
               md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-8 md:overflow-visible
             "
           >
-            {categories.filter(c => c.id !== 'all').map((cat, index) => (
-              <div
-                key={cat.id}
+            {/* P1-2 : chaque carte mène réellement à la boutique filtrée.
+                P1-1 : les 6 familles couvrent 100 % du catalogue (13 catégories),
+                et non plus 3 blocs purement décoratifs. */}
+            {PRODUCT_FAMILIES.map((family, index) => (
+              <Link
+                key={family.id}
+                to={familyHref(family)}
                 className={`
-                  relative group
+                  relative group block
                   min-w-[260px] sm:min-w-[280px] md:min-w-0
                   h-[320px] md:h-[380px]
                   rounded-3xl overflow-hidden
@@ -344,22 +333,26 @@ const Home: React.FC = () => {
                 `}
                 style={{
                   transitionDelay: categoriesGrid.isVisible
-                    ? `${index * 150}ms`
+                    ? `${index * 120}ms`
                     : '0ms',
                   transitionDuration: '800ms',
                   transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
                 }}
               >
-                <img
-                  src={cat.image}
-                  alt={cat.label}
-                  className="
-                    absolute inset-0 w-full h-full object-cover
-                    transition-transform duration-700
-                    group-hover:scale-110
-                  "
-                  loading="lazy"
-                />
+                {family.image ? (
+                  <img
+                    src={family.image}
+                    alt=""
+                    className="
+                      absolute inset-0 w-full h-full object-cover
+                      transition-transform duration-700
+                      group-hover:scale-110
+                    "
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="absolute inset-0 bg-[#4B2E05]" aria-hidden="true" />
+                )}
 
                 <div className="
                   absolute inset-0
@@ -367,12 +360,17 @@ const Home: React.FC = () => {
                   transition-opacity duration-500
                 " />
 
-                <div className="absolute inset-0 flex items-end justify-center p-6 text-center">
+                <div className="absolute inset-0 flex flex-col items-center justify-end p-6 text-center">
+                  <p className="text-white/85 text-xs mb-1">{family.description}</p>
                   <h3 className="text-white font-seasons text-xl md:text-2xl tracking-wide">
-                    {cat.label}
+                    {family.label}
                   </h3>
+                  <span className="mt-2 inline-flex items-center gap-1 text-white/90 text-xs font-semibold">
+                    Voir la famille
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
 

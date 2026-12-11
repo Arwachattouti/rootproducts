@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import BrandLogo from './BrandLogo';
 import { Menu, X, ShoppingCart, User, ChevronDown, Search } from 'lucide-react';
 import { useGetProductsQuery } from '../state/apiService';
@@ -7,6 +7,11 @@ import { useSelector } from 'react-redux';
 import { selectUser } from '../state/slices/userSlice';
 import { Link, useNavigate } from 'react-router-dom';
 import { guestCartCount, GUEST_CART_EVENT } from '../utils/guestCart';
+import {
+  ALL_PRODUCTS_FAMILY,
+  PRODUCT_FAMILIES,
+  familyHref,
+} from '../utils/productFamilies';
 interface NavLink {
   name: string;
   path: string;
@@ -15,7 +20,11 @@ const Header: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [language, setLanguage] = useState(window.appTranslate?.currentLanguage || 'fr');
+  // P1-14 : menus pilotés par un état (et non par `group-hover`), donc
+  // utilisables au clavier et sur écran tactile.
+  const [isProductsHovered, setIsProductsHovered] = useState(false);
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
 
   const navigate = useNavigate();
   const authState = useSelector(selectUser);
@@ -41,66 +50,70 @@ const Header: React.FC = () => {
     navigate('/panier');
   };
   const [isProductsOpen, setIsProductsOpen] = useState(false);
-  const categories = [
-    { id: 'all', value: '', label: 'Toute la collection', description: 'Découvrez l\'ensemble de nos trésors' },
-    { id: 'epices', value: ['condiments', 'sauce', 'poudre'], label: 'Épices & Condiments', description: 'Le cœur du goût tunisien' },
-    { id: 'sucre', value: 'confiture', label: 'Douceurs & Confitures', description: 'Plaisirs sucrés naturels' },
-    { id: 'essentiels', value: ['huile', 'miel'], label: 'Huiles & Miels', description: 'Or liquide et nectars du terroir' },
-    { id: 'cereales', value: 'grains', label: 'Céréales', description: 'Semoules et farines artisanales' },
-    { id: 'saison', value: 'saison', label: 'Produits de Saison', description: 'Récoltes fraîches du moment' },
-    { id: 'divers', value: 'divers', label: 'Divers', description: 'Autres trésors à découvrir' }
-  ];
+  // P1-1 : les 6 familles du catalogue viennent de la source unique partagée
+  // avec la boutique et l'accueil. Plus aucune valeur `grains` / `saison` /
+  // `divers` qui ne renvoyait aucun produit.
+  const productMenu = [ALL_PRODUCTS_FAMILY, ...PRODUCT_FAMILIES];
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+  // P1-14 : Échap ferme les menus ; un clic hors du menu compte le referme.
   useEffect(() => {
-    const checkLang = setInterval(() => {
-      if (window.appTranslate?.currentLanguage && window.appTranslate.currentLanguage !== language) {
-        setLanguage(window.appTranslate.currentLanguage);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setIsProductsOpen(false);
+      setIsAccountMenuOpen(false);
+      setIsMenuOpen(false);
+    };
+    const onPointerDown = (event: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
+        setIsAccountMenuOpen(false);
       }
-    }, 1000);
-    return () => clearInterval(checkLang);
-  }, [language]);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, []);
 
-const goToProductsCategory = (value: string | string[]) => {
-  const categoryParam = Array.isArray(value) ? value.join('%2C') : value;
-
-  // Construit l'URL complète vers /products
-  const url = categoryParam
-    ? `/products?category=${categoryParam}`
-    : `/products?_=${Date.now()}`;
-
-  navigate(url);
-
+const closeProductMenu = () => {
   setIsMenuOpen(false);
   setIsProductsOpen(false);
 };
 
-  const handleLanguageChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    const newLanguage = event.target.value;
-    setLanguage(newLanguage);
-    if (window.appTranslate && typeof window.appTranslate.changeLanguage === 'function') {
-      window.appTranslate.changeLanguage(newLanguage);
-    }
+  /**
+   * P1-1bis : la recherche ne « devine » plus un produit.
+   * Avant, « huile » envoyait directement sur la fiche du PREMIER produit dont
+   * le nom contenait le mot, sans que l'utilisateur voie les autres résultats.
+   * Désormais : suggestions affichées, puis liste complète dans la boutique.
+   */
+  const searchResults = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (query.length < 2 || !products) return [];
+    return products
+      .filter((product) =>
+        [product.name, product.category, product.description]
+          .filter(Boolean)
+          .some((field) => String(field).toLowerCase().includes(query)),
+      )
+      .slice(0, 6);
+  }, [searchQuery, products]);
+
+  const goToSearchResults = (query: string) => {
+    navigate(`/products?search=${encodeURIComponent(query.trim())}`);
+    setSearchQuery('');
+    closeProductMenu();
   };
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const query = searchQuery.trim().toLowerCase();
-
-    if (query && products) {
-      const foundProduct = products.find(p =>
-        p.name.toLowerCase().includes(query)
-      );
-      if (foundProduct) {
-        navigate(`/product/${foundProduct._id}`);
-      } else {
-        navigate(`/products?search=${encodeURIComponent(query)}`);
-      }
-      setSearchQuery("");
-    }
+    if (!searchQuery.trim()) return;
+    goToSearchResults(searchQuery);
   };
 
   const handleLogout = async () => {
@@ -113,12 +126,15 @@ const goToProductsCategory = (value: string | string[]) => {
     }
   };
 
+  // P1-15 : « Contact » quitte l'en-tête et reste accessible dans le pied de
+  // page (colonne Aide), où le visiteur le cherche. « Notre histoire » y
+  // remonte : c'est la page de réassurance qui manquait à la navigation.
   const navLinksAfter: NavLink[] = [
+    { name: 'Notre histoire', path: '/about' },
     { name: 'Nos producteurs', path: '/producteurs' },
     { name: 'Ateliers', path: '/ateliers' },
-    { name: 'Blog/Conseils', path: '/blog' },
-     { name: 'Carte', path: '/carte' },
-    { name: 'Contact', path: '/contact' },
+    { name: 'Le journal', path: '/blog' },
+    { name: 'Carte', path: '/carte' },
   ];
 
   return (
@@ -145,32 +161,53 @@ const goToProductsCategory = (value: string | string[]) => {
               Accueil
             </Link>
 
-            {/* 2. NOS PRODUITS AVEC DROPDOWN */}
-            <div className="relative group">
-              <Link
-                to="/products"
-                className="flex items-center font-seasons text-[#4B2E05] group-hover:text-[#357A32] text-2xl transition-colors py-2"
+            {/* 2. NOS PRODUITS — menu déroulant (P1-14 : clavier + tactile,
+                P1-1 : familles réelles). */}
+            <div
+              className="relative"
+              onMouseEnter={() => setIsProductsHovered(true)}
+              onMouseLeave={() => setIsProductsHovered(false)}
+            >
+              <button
+                type="button"
+                aria-expanded={isProductsOpen}
+                aria-controls="menu-produits"
+                onClick={() => setIsProductsOpen((open) => !open)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setIsProductsOpen(false);
+                }}
+                className="flex items-center font-seasons text-[#4B2E05] hover:text-[#357A32] text-2xl transition-colors py-2"
               >
                 Nos produits
-                <ChevronDown className="ml-1 h-5 w-5 transition-transform group-hover:rotate-180" />
-              </Link>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`ml-1 h-5 w-5 transition-transform ${isProductsOpen || isProductsHovered ? 'rotate-180' : ''}`}
+                />
+              </button>
 
-              {/* Menu déroulant */}
-              <div className="absolute left-0 mt-0 w-[500px] bg-white shadow-2xl rounded-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 border border-gray-100 p-4 z-50 grid grid-cols-2 gap-2">
-                {categories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    onClick={() => goToProductsCategory(cat.value)}
-                    className="flex flex-col p-3 rounded-lg hover:bg-[#F5F2EA] transition-colors text-left"
+              {/* Menu déroulant : ouvert au survol ET au clic, refermé sur Échap. */}
+              <div
+                id="menu-produits"
+                className={`absolute left-0 mt-0 w-[500px] bg-white shadow-2xl rounded-xl transition-all duration-200 border border-gray-100 p-4 z-50 grid grid-cols-2 gap-2 ${
+                  isProductsOpen || isProductsHovered
+                    ? 'opacity-100 visible'
+                    : 'opacity-0 invisible'
+                }`}
+              >
+                {productMenu.map((family) => (
+                  <Link
+                    key={family.id}
+                    to={familyHref(family)}
+                    onClick={closeProductMenu}
+                    className="flex flex-col p-3 rounded-lg hover:bg-[#F5F2EA] focus-visible:bg-[#F5F2EA] transition-colors text-left"
                   >
                     <span className="font-seasons text-[#4B2E05] text-lg font-bold">
-                      {cat.label}
+                      {family.label}
                     </span>
-                    <span className="text-[10px] text-gray-500 font-seasons leading-tight">
-                      {cat.description}
+                    <span className="text-xs text-[#4B2E05]/80 font-seasons leading-tight">
+                      {family.description}
                     </span>
-                  </button>
-
+                  </Link>
                 ))}
               </div>
             </div>
@@ -191,36 +228,69 @@ const goToProductsCategory = (value: string | string[]) => {
           {/* ===== ACTIONS DROITE (Search, Lang, Cart, User/Menu) ===== */}
           <div className="flex items-center space-x-2 md:space-x-4">
 
-            {/* Recherche Desktop (Cachée sur Mobile) */}
-            <form onSubmit={handleSearchSubmit} className="relative hidden lg:flex items-center">
+            {/* Recherche Desktop (Cachée sur Mobile) — avec suggestions */}
+            <form
+              onSubmit={handleSearchSubmit}
+              role="search"
+              className="relative hidden lg:flex items-center"
+            >
+              <label htmlFor="recherche-desktop" className="sr-only">
+                Rechercher un produit
+              </label>
               <input
-                type="text"
+                id="recherche-desktop"
+                type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Rechercher..."
-                className="border border-[#357A32] rounded-full py-1.5 pl-4 pr-10 focus:outline-none focus:ring-2 focus:ring-[#7B3F00] text-sm w-full transition-all"
+                aria-expanded={searchResults.length > 0}
+                aria-controls="suggestions-recherche"
+                className="border border-[#357A32] rounded-full py-1.5 pl-4 pr-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#357A32] text-sm w-full transition-all"
               />
-              <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7B3F00] hover:text-[#357A32]">
-                <Search className="h-5 w-5" />
+              <button
+                type="submit"
+                aria-label="Lancer la recherche"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4B2E05] hover:text-[#357A32]"
+              >
+                <Search className="h-5 w-5" aria-hidden="true" />
               </button>
+
+              {searchResults.length > 0 && (
+                <ul
+                  id="suggestions-recherche"
+                  className="absolute top-full left-0 right-0 mt-2 bg-white shadow-xl rounded-xl border border-gray-100 py-2 z-50 w-80"
+                >
+                  {searchResults.map((product) => (
+                    <li key={product._id}>
+                      <Link
+                        to={`/product/${product._id}`}
+                        onClick={() => setSearchQuery('')}
+                        className="block px-4 py-2 text-sm text-[#4B2E05] hover:bg-[#F5F2EA]"
+                      >
+                        {product.name}
+                        {product.category && (
+                          <span className="block text-xs text-[#4B2E05]/70">{product.category}</span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                  <li className="border-t border-gray-100 mt-1 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => goToSearchResults(searchQuery)}
+                      className="w-full text-left px-4 py-2 text-sm font-semibold text-[#357A32] hover:bg-[#F5F2EA]"
+                    >
+                      Voir tous les résultats pour « {searchQuery.trim()} »
+                    </button>
+                  </li>
+                </ul>
+              )}
             </form>
 
-            {/* Sélecteur de Langue */}
-            <div className="hidden lg:flex items-center">
-              <select
-                id="lang"
-                value={language}
-                onChange={handleLanguageChange}
-                className="bg-white border border-[#357A32] text-[#4A2612] p-1 rounded-md text-sm font-medium cursor-pointer outline-none"
-              >
-                <option value="fr">Français</option>
-                <option value="en">English</option>
-                <option value="es">Español</option>
-                <option value="de">Deutsch</option>
-                <option value="it">Italiano</option>
-                <option value="pt">Português</option>
-              </select>
-            </div>
+            {/* P1-25 : le sélecteur de langue est RETIRÉ. Il ne traduisait rien
+                durablement : il envoyait le texte de chaque nœud à un service
+                tiers (MyMemory) et réécrivait le DOM. Seul le français est
+                servi ; un jour une vraie traduction (fichiers + repli RTL). */}
 
             {/* Panier (Visible partout) */}
             <button
@@ -235,16 +305,36 @@ const goToProductsCategory = (value: string | string[]) => {
               )}
             </button>
 
-            {/* Compte Desktop (Caché sur Mobile) */}
-            <div className="relative group hidden lg:block">
-              <button className="flex items-center text-[#4B2E05]  hover:text-[#357A32] transition-colors duration-300">
-                <User className="h-5 w-5 mr-1" />
+            {/* Compte Desktop (Caché sur Mobile) — P1-14 : état explicite,
+                aria-expanded, fermeture sur Échap et au clic extérieur. */}
+            <div className="relative hidden lg:block" ref={accountMenuRef}>
+              <button
+                type="button"
+                aria-expanded={isAccountMenuOpen}
+                aria-controls="menu-compte"
+                aria-label={
+                  authState.isAuthenticated
+                    ? `Mon compte de ${authState.user?.firstName ?? ''}`
+                    : 'Se connecter ou s’inscrire'
+                }
+                onClick={() => setIsAccountMenuOpen((open) => !open)}
+                className="flex items-center text-[#4B2E05] hover:text-[#357A32] transition-colors duration-300"
+              >
+                <User className="h-5 w-5 mr-1" aria-hidden="true" />
                 {authState.isAuthenticated && (
                   <span className="ml-1 font-seasons  text-2xl">{authState.user?.firstName}</span>
                 )}
-                <ChevronDown className="ml-1 h-4 w-4" />
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`ml-1 h-4 w-4 transition-transform ${isAccountMenuOpen ? 'rotate-180' : ''}`}
+                />
               </button>
-              <div className="absolute right-0 mt-2 bg-white shadow-xl rounded-lg py-2 w-56 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 border border-gray-100 z-50">
+              <div
+                id="menu-compte"
+                className={`absolute right-0 mt-2 bg-white shadow-xl rounded-lg py-2 w-56 transition-all duration-200 border border-gray-100 z-50 ${
+                  isAccountMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible'
+                }`}
+              >
                 {authState.isAuthenticated ? (
                   <>
                     <div className="px-4 py-2 border-b border-gray-100">
@@ -268,10 +358,18 @@ const goToProductsCategory = (value: string | string[]) => {
 
             {/* BOUTON MENU MOBILE (Burger) */}
             <button
+              type="button"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
+              aria-expanded={isMenuOpen}
+              aria-controls="menu-mobile"
+              aria-label={isMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
               className="lg:hidden p-2 text-[#4B2E05] hover:text-[#357A32] transition-colors"
             >
-              {isMenuOpen ? <X className="h-7 w-7" /> : <Menu className="h-7 w-7" />}
+              {isMenuOpen ? (
+                <X className="h-7 w-7" aria-hidden="true" />
+              ) : (
+                <Menu className="h-7 w-7" aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
@@ -285,7 +383,13 @@ const goToProductsCategory = (value: string | string[]) => {
         />
 
         {/* Menu latéral (Drawer) */}
-        <div className={`fixed top-0 right-0 h-full w-[85%] max-w-sm bg-white shadow-2xl transform transition-transform duration-300 ease-in-out lg:hidden z-[60] flex flex-col ${isMenuOpen ? "translate-x-0" : "translate-x-full"}`}>
+        <div
+          id="menu-mobile"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu principal"
+          className={`fixed top-0 right-0 h-full w-[85%] max-w-sm bg-white shadow-2xl transform transition-transform duration-300 ease-in-out lg:hidden z-[60] flex flex-col ${isMenuOpen ? "translate-x-0" : "translate-x-full"}`}
+        >
 
           {/* Header du Menu */}
           <div className="flex justify-between items-center p-6 border-b border-gray-50">
@@ -302,18 +406,56 @@ const goToProductsCategory = (value: string | string[]) => {
             {/* Conteneur principal avec padding réduit sur mobile */}
             <div className="flex-grow overflow-y-auto p-4 md:p-6">
 
-              {/* Barre de Recherche - Plus fine */}
-              <form onSubmit={handleSearchSubmit} className="relative mb-6">
+              {/* Barre de Recherche - Plus fine, avec suggestions */}
+              <form onSubmit={handleSearchSubmit} role="search" className="relative mb-6">
+                <label htmlFor="recherche-mobile" className="sr-only">
+                  Rechercher un produit
+                </label>
                 <input
-                  type="text"
+                  id="recherche-mobile"
+                  type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Rechercher..."
-                  className="w-full border border-gray-200 rounded-lg py-2.5 px-4 pr-10 text-sm focus:border-[#357A32] outline-none transition-all font-seasons"
+                  aria-expanded={searchResults.length > 0}
+                  aria-controls="suggestions-recherche-mobile"
+                  className="w-full border border-gray-200 rounded-lg py-2.5 px-4 pr-10 text-sm focus-visible:border-[#357A32] focus-visible:ring-2 focus-visible:ring-[#357A32]/30 transition-all font-seasons"
                 />
-                <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-[#357A32]">
-                  <Search className="h-4 w-4" />
+                <button
+                  type="submit"
+                  aria-label="Lancer la recherche"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#357A32]"
+                >
+                  <Search className="h-4 w-4" aria-hidden="true" />
                 </button>
+
+                {searchResults.length > 0 && (
+                  <ul id="suggestions-recherche-mobile" className="mt-2 border border-gray-100 rounded-lg divide-y divide-gray-50">
+                    {searchResults.map((product) => (
+                      <li key={product._id}>
+                        <Link
+                          to={`/product/${product._id}`}
+                          onClick={() => {
+                            setSearchQuery('');
+                            closeProductMenu();
+                          }}
+                          className="block px-3 py-2 text-sm text-[#4B2E05]"
+                        >
+                          {product.name}
+                        </Link>
+                      </li>
+                    ))}
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => goToSearchResults(searchQuery)}
+                        className="w-full text-left px-3 py-2 text-sm font-semibold text-[#357A32]"
+                      >
+                        Voir tous les résultats
+                      </button>
+                    </li>
+                  </ul>
+                )}
               </form>
 
               <nav className="mb-6">
@@ -329,28 +471,36 @@ const goToProductsCategory = (value: string | string[]) => {
                 {/* 2. SECTION NOS PRODUITS (Mobile Accordéon) */}
                 <div className="border-b border-gray-50">
                   <button
+                    type="button"
                     onClick={() => setIsProductsOpen(!isProductsOpen)}
-                    className="flex items-center justify-between w-full text-lg font-seasons text-[#4B2E05] py-3 outline-none"
+                    aria-expanded={isProductsOpen}
+                    aria-controls="menu-produits-mobile"
+                    className="flex items-center justify-between w-full text-lg font-seasons text-[#4B2E05] py-3"
                   >
                     <span>Nos produits</span>
                     <ChevronDown
+                      aria-hidden="true"
                       className={`h-5 w-5 transition-transform duration-300 ${isProductsOpen ? "rotate-180" : ""}`}
                     />
                   </button>
 
                   {/* Liste conditionnelle avec transition fluide */}
-                  <div className={`pl-4 overflow-hidden transition-all duration-300 ease-in-out ${isProductsOpen ? "max-h-96 opacity-100 pb-4" : "max-h-0 opacity-0"}`}>
-                    <div className="flex flex-col space-y-3 pt-2">
-                      {categories.map((cat) => (
-                        <button
-                          key={cat.id}
-                          onClick={() => goToProductsCategory(cat.value)}
-                          className="text-base text-left font-seasons text-[#4B2E05]/70 hover:text-[#357A32]"
+                  <div
+                    id="menu-produits-mobile"
+                    hidden={!isProductsOpen}
+                    className={`pl-4 overflow-hidden transition-all duration-300 ease-in-out ${isProductsOpen ? "max-h-[28rem] opacity-100 pb-4" : "max-h-0 opacity-0"}`}
+                  >
+                    <div className="flex flex-col gap-1 pt-2">
+                      {productMenu.map((family) => (
+                        <Link
+                          key={family.id}
+                          to={familyHref(family)}
+                          onClick={closeProductMenu}
+                          className="text-base text-left font-seasons text-[#4B2E05]/80 hover:text-[#357A32] py-2"
                         >
-                          {cat.label}
-                        </button>
+                          {family.label}
+                        </Link>
                       ))}
-
                     </div>
                   </div>
                 </div>

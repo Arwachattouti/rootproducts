@@ -201,7 +201,7 @@ const PortraitProducteur: React.FC = () => {
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <h2 className="font-seasons text-3xl text-[#4B2E05] mb-2">Ses produits dans la boutique</h2>
-        <p className="font-seasons text-[#4B2E05]/60 text-sm mb-8">
+        <p className="font-seasons text-[#4B2E05]/70 text-sm mb-8">
           Prix, formats et disponibilités sont lus en direct depuis la boutique. Ouvrez la fiche d'un article pour
           choisir le format et commander.
         </p>

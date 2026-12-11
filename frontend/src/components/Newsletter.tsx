@@ -76,7 +76,7 @@ const Newsletter: React.FC = () => {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Votre adresse email"
                     aria-label="Votre adresse email"
-                    className="w-full bg-white border-2 border-transparent focus:border-[#357A32] rounded-2xl py-5 px-6 outline-none shadow-lg transition-all text-lg font-seasons placeholder:text-gray-300"
+                    className="w-full bg-white border-2 border-transparent focus:border-[#357A32] rounded-2xl py-5 px-6 outline-none shadow-lg transition-all text-lg font-seasons placeholder:text-gray-500"
                   />
                   <button
                     type="submit"
@@ -95,7 +95,7 @@ const Newsletter: React.FC = () => {
                     <AlertCircle className="h-4 w-4 shrink-0" /> {message}
                   </p>
                 )}
-                <p className="text-[10px] text-gray-400 text-center font-seasons uppercase tracking-wider">
+                <p className="text-[10px] text-gray-500 text-center font-seasons uppercase tracking-wider">
                   Nous respectons votre vie privée. Désinscription possible à tout moment.
                 </p>
               </form>

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Clock, Loader2, MapPin, NotebookPen, Users } from 'lucide-react';
+import { ArrowRight, CalendarDays, Clock, Loader2, MapPin, Users } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { useGetWorkshopsQuery } from '../../state/apiService';
 import {
@@ -193,21 +193,6 @@ const Ateliers: React.FC = () => {
           </>
         )}
 
-        {/* Renvoi vers l'atelier éditorial — deux rubriques distinctes */}
-        <div className="max-w-2xl mx-auto text-center mt-14 bg-[#F5F2EA] border border-dashed border-[#4B2E05]/25 rounded-2xl p-8">
-          <NotebookPen className="h-8 w-8 text-[#4B2E05] mx-auto mb-3" aria-hidden="true" />
-          <h2 className="font-seasons text-xl sm:text-2xl text-[#4B2E05] mb-2">Carnets de terroir</h2>
-          <p className="font-seasons text-[#4B2E05]/70 text-sm mb-5">
-            Une autre façon d'explorer nos rencontres : des portraits illustrés d'exemple, à feuilleter librement
-            dans votre navigateur. C'est un atelier de démonstration, pas un calendrier de sorties.
-          </p>
-          <Link
-            to="/atelier-producteurs"
-            className="inline-flex items-center gap-2 bg-[#4B2E05] hover:bg-[#357A32] text-white font-seasons px-5 py-3 rounded-xl transition-colors"
-          >
-            Ouvrir les carnets <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
       </section>
     </div>
   );

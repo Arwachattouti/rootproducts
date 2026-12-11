@@ -235,3 +235,34 @@ describe('validateModerateReview', () => {
     expect(validateModerateReview({ status: 'pending' }).success).toBe(false);
   });
 });
+
+
+/**
+ * P1-8 / P1-24 : cohérence de marque et plan du site.
+ * La page de démonstration « Carnets de terroir » ne doit plus être proposée
+ * aux moteurs de recherche, et le nom de marque doit être unique.
+ */
+describe('référencement : marque et plan du site', () => {
+  it('le sitemap n’expose pas la page de démonstration', async () => {
+    // Lecture de la source : le générateur interroge Supabase, indisponible
+    // dans les tests unitaires. Ce qui compte ici, c'est la liste des pages.
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const source = fs.readFileSync(
+      path.resolve(__dirname, '../services/SeoService.ts'),
+      'utf8',
+    );
+    expect(source).not.toContain("url: '/atelier-producteurs'");
+  });
+
+  it('un seul nom de marque dans le service SEO', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const source = fs.readFileSync(
+      path.resolve(__dirname, '../services/SeoService.ts'),
+      'utf8',
+    );
+    expect(source).not.toContain('Root Products');
+    expect(source).toContain("import { BRAND_NAME } from '../config/brand'");
+  });
+});

@@ -1,4 +1,5 @@
 import { selectRows } from '../db/supabaseRest';
+import { BRAND_NAME } from '../config/brand';
 import { logger } from '../utils/logger';
 
 /**
@@ -79,7 +80,6 @@ export class SeoService {
         { url: '/carte', changefreq: 'weekly', priority: 0.7 },
         { url: '/producteurs', changefreq: 'weekly', priority: 0.7 },
         { url: '/ateliers', changefreq: 'weekly', priority: 0.7 },
-        { url: '/atelier-producteurs', changefreq: 'monthly', priority: 0.5 },
         { url: '/blog', changefreq: 'weekly', priority: 0.7 },
         { url: '/about', changefreq: 'monthly', priority: 0.6 },
         { url: '/contact', changefreq: 'monthly', priority: 0.6 },
@@ -190,7 +190,7 @@ Request-rate: 30/60
       image: firstImage(product) || `${baseUrl}/placeholder.jpg`,
       brand: {
         '@type': 'Brand',
-        name: product.brand || 'Root Products',
+        name: product.brand || BRAND_NAME,
       },
       offers: {
         '@type': 'Offer',
@@ -200,7 +200,7 @@ Request-rate: 30/60
         availability: 'https://schema.org/' + (stockOf(product) > 0 ? 'InStock' : 'OutOfStock'),
         seller: {
           '@type': 'Organization',
-          name: 'Root Products',
+          name: BRAND_NAME,
           url: baseUrl,
         },
       },
@@ -224,7 +224,7 @@ Request-rate: 30/60
     return {
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      name: 'ROOT history',
+      name: BRAND_NAME,
       url: baseUrl,
       logo: `${baseUrl}/images/logo.png`,
     };
@@ -289,7 +289,7 @@ Request-rate: 30/60
     return {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
-      name: 'Root Products',
+      name: BRAND_NAME,
       url: baseUrl,
       potentialAction: {
         '@type': 'SearchAction',
@@ -310,7 +310,7 @@ Request-rate: 30/60
     const productUrl = this.generateProductUrl(productId(product), product.name, baseUrl);
 
     return {
-      title: `${product.name} - Root Products`,
+      title: `${product.name} - ${BRAND_NAME}`,
       // Une description vide ne doit pas produire `""` : on retombe sur le SEO.
       description: this.generateMetaDescription(description || product.seo?.description || ''),
       keywords: product.seo?.keywords?.join(', ') || '',
@@ -329,10 +329,10 @@ Request-rate: 30/60
    */
   getMetaTagsForCollection(collectionName: string, baseUrl: string): Record<string, string> {
     return {
-      title: `${collectionName} - Root Products`,
+      title: `${collectionName} - ${BRAND_NAME}`,
       description: `Découvrez notre collection de ${collectionName.toLowerCase()}. Produits biologiques naturels de Tunisie.`,
       keywords: `${collectionName}, produits naturels, biologiques, Tunisie`,
-      'og:title': `${collectionName} - Root Products`,
+      'og:title': `${collectionName} - ${BRAND_NAME}`,
       'og:url': `${baseUrl}/products?category=${collectionName}`,
       'og:type': 'website',
     };
@@ -466,7 +466,7 @@ Request-rate: 30/60
       'og:image': firstImage(product) || `${baseUrl}/placeholder.jpg`,
       'og:url': productUrl,
       'og:type': 'product',
-      'og:site_name': 'Root Products',
+      'og:site_name': BRAND_NAME,
       'product:price:amount': String(product.price ?? '0'),
       'product:price:currency': 'TND',
     };

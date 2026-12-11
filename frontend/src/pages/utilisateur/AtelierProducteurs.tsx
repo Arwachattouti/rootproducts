@@ -202,6 +202,11 @@ const AtelierProducteurs: React.FC = () => {
           name="description"
           content="Atelier de démonstration ROOT history : portraits illustrés de producteurs, collection fictive modifiable dans votre navigateur. Aucun produit commandable."
         />
+        {/* P1-8 : page de DÉMONSTRATION. Elle n'est plus liée depuis le site
+            public, plus présente au sitemap, et les robots ne doivent pas
+            l'indexer : elle ne doit jamais être confondue avec l'annuaire réel
+            des producteurs ni apparaître dans une recherche de marque. */}
+        <meta name="robots" content="noindex, nofollow" />
       </Helmet>
 
       {/* En-tête atelier */}

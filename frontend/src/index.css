@@ -34,6 +34,42 @@
 }
 
 /* ═══════════════════════════════════════════════════════════
+   3 bis. FOCUS CLAVIER — P1-17 (audit du 6 décembre 2026)
+   Le site comptait 55 `outline-none` sans anneau de remplacement : la
+   navigation au clavier devenait invisible. On rétablit un anneau unique,
+   olive (#357A32, 5,27:1 sur blanc), avec un décalage pour rester visible
+   sur les fonds crème et sur les boutons foncés.
+   ═══════════════════════════════════════════════════════════ */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #357a32;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Les champs supprimaient aussi leur contour au focus : on le rétablit. */
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #357a32;
+    outline-offset: 1px;
+  }
+}
+
+/* Respect de la préférence système « réduire les animations ».
+   P1-5 : aucun `prefers-reduced-motion` n'existait dans le front. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
    4. LEAFLET CUSTOM STYLES
    ═══════════════════════════════════════════════════════════ */
 

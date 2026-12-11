@@ -1,6 +1,6 @@
 // components/FeaturedProductsCarousel.tsx
-import React, { useRef, useEffect } from 'react';
-import { AlertCircle } from 'lucide-react';
+import React, { useRef, useEffect, useState } from 'react';
+import { AlertCircle, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import ProductCard from './ProductCard';
 import ProductCardSkeleton from './ProductCardSkeleton';
 import { Product } from '../types';  // ← Importer le VRAI type
@@ -21,32 +21,58 @@ const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> = ({
   autoScrollInterval = 3000,
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
+  /**
+   * P1-5 : le défilement automatique (3 s, mobile seulement) n'avait ni pause,
+   * ni flèches, ni respect de `prefers-reduced-motion` — un contenu qui bouge
+   * sans moyen de l'arrêter (WCAG 2.2.2). Il est désormais :
+   *  - arrêté au survol et au focus clavier ;
+   *  - arrêté par un bouton pause explicite ;
+   *  - désactivé d'office si le visiteur a demandé moins d'animations ;
+   *  - complété par deux flèches qui ne dépendent pas du défilement auto.
+   */
+  const [isPaused, setIsPaused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(query.matches);
+    const onChange = (event: MediaQueryListEvent) => setPrefersReducedMotion(event.matches);
+    query.addEventListener?.('change', onChange);
+    return () => query.removeEventListener?.('change', onChange);
+  }, []);
+
+  const step = (direction: 1 | -1) => {
+    const container = scrollRef.current;
+    if (!container) return;
+    const firstCard = container.firstChild as HTMLElement | null;
+    const cardWidth = (firstCard?.offsetWidth ?? container.clientWidth * 0.8) + 12;
+    container.scrollBy({ left: direction * cardWidth, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     const container = scrollRef.current;
     if (!container || products.length === 0) return;
+    // Aucune animation automatique si le visiteur la refuse ou l'a mise en pause.
+    if (prefersReducedMotion || isPaused) return;
 
     const isMobile = window.innerWidth < 768;
     if (!isMobile) return;
 
-    let scrollAmount = 0;
-    const gap = 12;
     const firstCard = container.firstChild as HTMLElement;
     if (!firstCard) return;
-    const cardWidth = firstCard.offsetWidth + gap;
+    const cardWidth = firstCard.offsetWidth + 12;
 
     const interval = setInterval(() => {
-      if (scrollAmount + container.offsetWidth >= container.scrollWidth) {
+      if (container.scrollLeft + container.offsetWidth >= container.scrollWidth - 8) {
         container.scrollTo({ left: 0, behavior: 'smooth' });
-        scrollAmount = 0;
       } else {
-        scrollAmount += cardWidth;
         container.scrollBy({ left: cardWidth, behavior: 'smooth' });
       }
     }, autoScrollInterval);
 
     return () => clearInterval(interval);
-  }, [products, autoScrollInterval]);
+  }, [products, autoScrollInterval, isPaused, prefersReducedMotion]);
 
   if (isLoading) {
     return (
@@ -79,9 +105,59 @@ const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> = ({
   }
 
   return (
-    <div className="relative w-full">
+    <div
+      className="relative w-full"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocusCapture={() => setIsPaused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsPaused(false);
+      }}
+    >
+      {/* Contrôles : toujours visibles, utilisables au clavier et au doigt. */}
+      <div className="flex justify-end items-center gap-1.5 mb-2 md:hidden">
+        <button
+          type="button"
+          onClick={() => setIsPaused((paused) => !paused)}
+          aria-pressed={isPaused || prefersReducedMotion}
+          aria-label={
+          prefersReducedMotion
+            ? 'Défilement automatique désactivé (préférence système)'
+            : isPaused
+              ? 'Reprendre le défilement'
+              : 'Mettre le défilement en pause'
+        }
+          className="p-2 rounded-full border border-[#4B2E05]/20 text-[#4B2E05] bg-white"
+        >
+          {isPaused || prefersReducedMotion ? (
+            <Play className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Pause className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => step(-1)}
+          aria-label="Produit précédent"
+          className="p-2 rounded-full border border-[#4B2E05]/20 text-[#4B2E05] bg-white"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => step(1)}
+          aria-label="Produit suivant"
+          className="p-2 rounded-full border border-[#4B2E05]/20 text-[#4B2E05] bg-white"
+        >
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+
       <div
         ref={scrollRef}
+        tabIndex={0}
+        aria-label="Produits mis en avant, faites défiler horizontalement"
+        role="region"
         className="
           flex flex-nowrap overflow-x-auto
           gap-3 pb-4 sm:pb-8

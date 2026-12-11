@@ -47,7 +47,7 @@ const Breadcrumbs: React.FC = () => {
           return (
             <li key={to}>
               <div className="flex items-center">
-                <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0 mx-1 sm:mx-2" />
+                <ChevronRight className="h-4 w-4 text-gray-500 flex-shrink-0 mx-1 sm:mx-2" />
                 {last ? (
                   <span className="text-[#357A32] font-bold" aria-current="page">
                     {label}

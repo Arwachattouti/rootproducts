@@ -4,6 +4,7 @@ import { seoService, type SeoProduct } from '../services/SeoService';
 import { errors } from '../middleware/AsyncHandler';
 import { logger } from '../utils/logger';
 import { getRouteParam } from '../utils/RouteParams';
+import { BRAND_NAME } from '../config/brand';
 
 const baseUrlOf = (): string => (process.env.FRONTEND_URL || 'https://rootproducts.tn').replace(/\/$/, '');
 
@@ -122,7 +123,7 @@ export const getProductMetaTags = async (req: Request, res: Response): Promise<v
   const description = String(product.description || '');
 
   const metaTags = {
-    title: `${product.name} | Root Products`,
+    title: `${product.name} | ${BRAND_NAME}`,
     description: seoService.generateMetaDescription(description),
     keywords: seoService.extractKeywords(
       product.name,

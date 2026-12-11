@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, Loader2, MapPin, Search, Sprout, X } from 'lucide-react';
+import { ArrowRight, Loader2, MapPin, Search, Sprout, X } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { useGetProducersQuery } from '../../state/apiService';
 
@@ -105,20 +105,20 @@ const Producteurs: React.FC = () => {
             <div className="flex flex-col lg:flex-row lg:items-center gap-4 mb-8">
               <label className="relative flex-1">
                 <span className="sr-only">Rechercher un producteur</span>
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#4B2E05]/50" aria-hidden="true" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#4B2E05]/70" aria-hidden="true" />
                 <input
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Nom, localité, savoir-faire…"
-                  className="w-full font-seasons pl-11 pr-10 py-3 rounded-xl border border-[#4B2E05]/20 bg-[#FDFCF9] text-[#4B2E05] placeholder:text-[#4B2E05]/40 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
+                  className="w-full font-seasons pl-11 pr-10 py-3 rounded-xl border border-[#4B2E05]/20 bg-[#FDFCF9] text-[#4B2E05] placeholder:text-[#4B2E05]/70 focus:outline-none focus:ring-2 focus:ring-[#357A32]/40"
                 />
                 {search && (
                   <button
                     type="button"
                     onClick={() => setSearch('')}
                     aria-label="Effacer la recherche"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4B2E05]/50 hover:text-[#4B2E05]"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4B2E05]/70 hover:text-[#4B2E05]"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -143,7 +143,7 @@ const Producteurs: React.FC = () => {
               </div>
             </div>
 
-            <p className="font-seasons text-sm text-[#4B2E05]/60 mb-6" role="status">
+            <p className="font-seasons text-sm text-[#4B2E05]/70 mb-6" role="status">
               {filtered.length} producteur{filtered.length > 1 ? 's' : ''} sur {producers.length}
             </p>
 
@@ -204,23 +204,6 @@ const Producteurs: React.FC = () => {
           </>
         )}
 
-        {/* Lien vers l'atelier de démonstration (contenu local, jamais publié) */}
-        <div className="max-w-2xl mx-auto text-center mt-14 bg-[#F5F2EA] border border-dashed border-[#4B2E05]/25 rounded-2xl p-8">
-          <BookOpen className="h-8 w-8 text-[#4B2E05] mx-auto mb-3" aria-hidden="true" />
-          <h2 className="font-seasons text-xl sm:text-2xl text-[#4B2E05] mb-2">
-            Carnets de terroir — atelier de démonstration
-          </h2>
-          <p className="font-seasons text-[#4B2E05]/70 text-sm mb-5">
-            Explorez des portraits illustrés d'exemple, modifiables librement dans votre navigateur. Collection de
-            démonstration : aucun produit n'y est commandable et rien n'y est publié dans la boutique.
-          </p>
-          <Link
-            to="/atelier-producteurs"
-            className="inline-flex items-center gap-2 bg-[#4B2E05] hover:bg-[#357A32] text-white font-seasons px-5 py-3 rounded-full transition-colors"
-          >
-            Ouvrir l'atelier <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
       </section>
     </div>
   );

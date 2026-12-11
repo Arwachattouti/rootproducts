@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 const pages = [
   ['Accueil', '/'], ['Boutique', '/products'], ['Notre histoire', '/about'], ['Carte', '/carte'],
   ['Journal', '/blog'], ['Nos producteurs', '/producteurs'], ['Ateliers & visites', '/ateliers'],
-  ['Carnets de terroir (atelier de démonstration)', '/atelier-producteurs'], ['Contact', '/contact'],
+  ['Contact', '/contact'],
   ['Questions fréquentes', '/faq'],
   ['Livraison et retours', '/livraison-retours'],
   ['Mentions légales', '/mentions-legales'],

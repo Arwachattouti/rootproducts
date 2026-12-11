@@ -89,7 +89,7 @@ const Contact: React.FC = () => {
             </div>
           </div>
           {href && (
-            <ExternalLink className="w-4 h-4 text-gray-300 group-hover:text-[#357A32] transition-colors mt-1 hidden sm:block" />
+            <ExternalLink className="w-4 h-4 text-gray-500 group-hover:text-[#357A32] transition-colors mt-1 hidden sm:block" />
           )}
         </div>
       </Wrapper>
@@ -178,7 +178,7 @@ const Contact: React.FC = () => {
                           {item.label}
                         </span>
                       </div>
-                      <ArrowRight className="h-3 w-3 sm:h-4 sm:w-4 text-gray-300 group-hover:text-[#357A32] opacity-0 group-hover:opacity-100 transition-all" />
+                      <ArrowRight className="h-3 w-3 sm:h-4 sm:w-4 text-gray-500 group-hover:text-[#357A32] opacity-0 group-hover:opacity-100 transition-all" />
                     </a>
                   </li>
                 ))}
@@ -242,11 +242,11 @@ const Contact: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6 md:gap-8 lg:gap-10">
                   <div className="space-y-2 sm:space-y-3">
                     <label htmlFor="name" className={`block text-xs sm:text-sm md:text-base lg:text-lg font-seasons uppercase tracking-wider sm:tracking-widest ml-1 transition-colors ${focusedField === 'name' ? 'text-[#357A32]' : 'text-[#4B2E05]'}`}>Nom Complet</label>
-                    <input type="text" id="name" name="name" required value={formData.name} onChange={handleChange} onFocus={() => setFocusedField('name')} onBlur={() => setFocusedField(null)} placeholder="Ahmed Ben Salem" className="w-full px-4 sm:px-5 md:px-6 py-3 sm:py-3.5 md:py-4 bg-gray-50 border border-gray-100 rounded-xl sm:rounded-xl focus:ring-2 sm:focus:ring-4 focus:ring-[#357A32]/10 focus:border-[#357A32] focus:bg-white outline-none text-sm sm:text-base text-gray-700 transition-all placeholder:text-gray-300 font-seasons" />
+                    <input type="text" id="name" name="name" required value={formData.name} onChange={handleChange} onFocus={() => setFocusedField('name')} onBlur={() => setFocusedField(null)} placeholder="Ahmed Ben Salem" className="w-full px-4 sm:px-5 md:px-6 py-3 sm:py-3.5 md:py-4 bg-gray-50 border border-gray-100 rounded-xl sm:rounded-xl focus:ring-2 sm:focus:ring-4 focus:ring-[#357A32]/10 focus:border-[#357A32] focus:bg-white outline-none text-sm sm:text-base text-gray-700 transition-all placeholder:text-gray-500 font-seasons" />
                   </div>
                   <div className="space-y-2 sm:space-y-3">
                     <label htmlFor="email" className={`block text-xs sm:text-sm md:text-base lg:text-lg font-seasons uppercase tracking-wider sm:tracking-widest ml-1 transition-colors ${focusedField === 'email' ? 'text-[#357A32]' : 'text-[#4B2E05]'}`}>Email</label>
-                    <input type="email" id="email" name="email" required value={formData.email} onChange={handleChange} onFocus={() => setFocusedField('email')} onBlur={() => setFocusedField(null)} placeholder="contact@exemple.tn" className="w-full px-4 sm:px-5 md:px-6 py-3 sm:py-3.5 md:py-4 bg-gray-50 border border-gray-100 rounded-xl sm:rounded-xl focus:ring-2 sm:focus:ring-4 focus:ring-[#357A32]/10 focus:border-[#357A32] focus:bg-white outline-none text-sm sm:text-base text-gray-700 transition-all placeholder:text-gray-300 font-seasons" />
+                    <input type="email" id="email" name="email" required value={formData.email} onChange={handleChange} onFocus={() => setFocusedField('email')} onBlur={() => setFocusedField(null)} placeholder="contact@exemple.tn" className="w-full px-4 sm:px-5 md:px-6 py-3 sm:py-3.5 md:py-4 bg-gray-50 border border-gray-100 rounded-xl sm:rounded-xl focus:ring-2 sm:focus:ring-4 focus:ring-[#357A32]/10 focus:border-[#357A32] focus:bg-white outline-none text-sm sm:text-base text-gray-700 transition-all placeholder:text-gray-500 font-seasons" />
                   </div>
                 </div>
 
@@ -260,13 +260,13 @@ const Contact: React.FC = () => {
                       <option value="partenariat">Partenariats</option>
                       <option value="autre">Autre demande</option>
                     </select>
-                    <div className="absolute right-4 sm:right-5 md:right-6 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400"><ChevronDown className="h-4 w-4 sm:h-5 sm:w-5" /></div>
+                    <div className="absolute right-4 sm:right-5 md:right-6 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"><ChevronDown className="h-4 w-4 sm:h-5 sm:w-5" /></div>
                   </div>
                 </div>
 
                 <div className="space-y-2 sm:space-y-3">
                   <label htmlFor="message" className={`block text-xs sm:text-sm md:text-base lg:text-lg font-seasons uppercase tracking-wider sm:tracking-widest ml-1 transition-colors ${focusedField === 'message' ? 'text-[#357A32]' : 'text-[#4B2E05]'}`}>Message</label>
-                  <textarea id="message" name="message" required rows={4} value={formData.message} onChange={handleChange} onFocus={() => setFocusedField('message')} onBlur={() => setFocusedField(null)} placeholder="Comment pouvons-nous vous aider ?" className="w-full px-4 sm:px-5 md:px-6 py-3 sm:py-3.5 md:py-4 bg-gray-50 border border-gray-100 rounded-xl sm:rounded-xl focus:ring-2 sm:focus:ring-4 focus:ring-[#357A32]/10 focus:border-[#357A32] focus:bg-white outline-none text-sm sm:text-base text-gray-700 transition-all resize-none placeholder:text-gray-300 font-seasons min-h-[120px] sm:min-h-[140px] md:min-h-[160px]" />
+                  <textarea id="message" name="message" required rows={4} value={formData.message} onChange={handleChange} onFocus={() => setFocusedField('message')} onBlur={() => setFocusedField(null)} placeholder="Comment pouvons-nous vous aider ?" className="w-full px-4 sm:px-5 md:px-6 py-3 sm:py-3.5 md:py-4 bg-gray-50 border border-gray-100 rounded-xl sm:rounded-xl focus:ring-2 sm:focus:ring-4 focus:ring-[#357A32]/10 focus:border-[#357A32] focus:bg-white outline-none text-sm sm:text-base text-gray-700 transition-all resize-none placeholder:text-gray-500 font-seasons min-h-[120px] sm:min-h-[140px] md:min-h-[160px]" />
                 </div>
 
                 <div className="flex items-start gap-3 sm:gap-4 ml-1">
@@ -288,7 +288,7 @@ const Contact: React.FC = () => {
                     <><Send className="h-4 w-4 sm:h-5 sm:w-5" /><span>Envoyer le message</span></>
                   )}
                 </button>
-                <p className="text-center text-[10px] sm:text-xs text-gray-400 font-seasons">Nous répondons généralement sous 24-48h ouvrées</p>
+                <p className="text-center text-[10px] sm:text-xs text-gray-500 font-seasons">Nous répondons généralement sous 24-48h ouvrées</p>
               </form>
             </div>
           </div>

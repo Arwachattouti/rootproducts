@@ -3,13 +3,19 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Grid, List, Loader2, AlertCircle,
-  SlidersHorizontal, Check, X, Filter, Tag, Search
+  SlidersHorizontal, Check, X, Filter, Search
 } from 'lucide-react';
 import ProductCard from '../../components/ProductCard';
 import { useGetProductsQuery } from '../../state/apiService';
 import { Helmet } from 'react-helmet-async';
 import { getSiteUrl } from '../../config/company';
 import { messageFromApiError } from '../../utils/apiError';
+import {
+  ALL_PRODUCTS_FAMILY,
+  PRODUCT_FAMILIES,
+  productsInFamilyId,
+  type ProductFamily,
+} from '../../utils/productFamilies';
 
 const Products: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -23,7 +29,6 @@ const Products: React.FC = () => {
   const [sortBy, setSortBy] = useState<string>('default');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [onlyInStock, setOnlyInStock] = useState<boolean>(false);
-  const [onlyDiscounted, setOnlyDiscounted] = useState<boolean>(false); 
   const [priceRange, setPriceRange] = useState<number>(0);
   const [maxPriceLimit, setMaxPriceLimit] = useState<number>(100);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -51,49 +56,15 @@ const Products: React.FC = () => {
       );
       const max = Math.max(...allPrices);
       setMaxPriceLimit(max);
-      if (priceRange === 0) setPriceRange(max);
+      // Ne recale le curseur que s'il n'a jamais été touché (0) : sinon on
+      // écraserait le filtre choisi par le client.
+      setPriceRange((current) => (current === 0 ? max : Math.min(current, max)));
     }
   }, [products]);
 
-  const categories = [
-    { id: 'all', value: '', label: 'Toute la collection' },
-    {
-      id: 'epices',
-      value: ['condiments', 'sauce', 'poudre'],
-      label: 'Épices & Condiments',
-      description: 'Le cœur du goût tunisien',
-    },
-    {
-      id: 'sucre',
-      value: 'confiture',
-      label: 'Douceurs & confitures',
-      description: 'Plaisirs sucrés naturels',
-    },
-    {
-      id: 'essentiels',
-      value: ['huile', 'miel'],
-      label: 'Huiles & miels',
-      description: 'Or liquide et nectars du terroir',
-    },
-    {
-      id: 'cereales',
-      value: ['graines', 'pâtes traditionnelles', 'produits céréaliers'],
-      label: 'Céréales & pâtes',
-      description: 'Semoules et farines artisanales',
-    },
-    {
-      id: 'plantes',
-      value: ['plantes aromatiques', 'kit'],
-      label: 'Plantes & bien-être',
-      description: 'Infusions et eaux florales',
-    },
-    {
-      id: 'saison',
-      value: ['fruits secs', 'produit de la saison'],
-      label: 'Fruits secs & saison',
-      description: 'Récoltes fraîches du moment',
-    },
-  ];
+  // P1-1 : plus de liste locale. Les familles viennent de
+  // `utils/productFamilies.ts`, partagé avec l'en-tête et l'accueil.
+  const categories: ProductFamily[] = [ALL_PRODUCTS_FAMILY, ...PRODUCT_FAMILIES];
 
   const sortOptions = [
     { value: 'default', label: 'Ordre traditionnel' },
@@ -115,19 +86,7 @@ const Products: React.FC = () => {
       );
     }
 
-    if (selectedCategory) {
-      const categoryConfig = categories.find(
-        (c) =>
-          (Array.isArray(c.value) ? c.value.join(',') : c.value) ===
-          selectedCategory
-      );
-      if (categoryConfig) {
-        const val = categoryConfig.value;
-        result = result.filter((p) =>
-          Array.isArray(val) ? val.includes(p.category) : p.category === val
-        );
-      }
-    }
+    result = productsInFamilyId(result, selectedCategory);
 
     if (onlyInStock) {
       result = result.filter((p) => {
@@ -142,13 +101,6 @@ const Products: React.FC = () => {
         : (p.price || 0);
       return minPrice <= priceRange;
     });
-
-    if (onlyDiscounted) {
-      result = result.filter((p) => {
-        const hasDiscount = p.variations?.some(v => v.originalPrice && v.originalPrice > v.price);
-        return hasDiscount || (p.originalPrice && p.originalPrice > (p.price || 0));
-      });
-    }
 
     return result.sort((a, b) => {
       const priceA = a.variations && a.variations.length > 0 ? Math.min(...a.variations.map(v => v.price)) : (a.price || 0);
@@ -165,28 +117,69 @@ const Products: React.FC = () => {
           return 0;
       }
     });
-  }, [products, selectedCategory, sortBy, onlyInStock,  onlyDiscounted, priceRange]);
+    // `searchTerm` était absent de cette liste : taper une recherche ne
+    // recalculait pas la grille (le champ changeait, les produits non).
+  }, [products, selectedCategory, sortBy, onlyInStock, priceRange, searchTerm]);
 
-  const handleCategoryChange = (categoryValue: string | string[]) => {
-    const valueToStore = Array.isArray(categoryValue)
-      ? categoryValue.join(',')
-      : categoryValue;
-    setSelectedCategory(valueToStore);
-    if (valueToStore) {
-      setSearchParams({ category: valueToStore });
+  const handleCategoryChange = (familyId: string) => {
+    setSelectedCategory(familyId);
+    const params = new URLSearchParams(searchParams);
+    if (familyId) {
+      params.set('category', familyId);
     } else {
-      setSearchParams({});
+      params.delete('category');
     }
+    // P1-6 : la recherche en cours survit au changement de famille.
+    setSearchParams(params);
     // Fermer le drawer sur mobile après sélection
     setIsFilterOpen(false);
   };
+
+  /**
+   * P1-6 : filtres réellement actifs, affichés sous forme de pastilles.
+   * Le filtre « En promotion » a été retiré : aucun produit n'a
+   * d'`originalPrice` en base, donc ce filtre ne pouvait que vider la page.
+   */
+  const activeFilters = useMemo(() => {
+    const list: { key: string; label: string; clear: () => void }[] = [];
+    if (searchTerm.trim()) {
+      list.push({
+        key: 'search',
+        label: `Recherche : « ${searchTerm.trim()} »`,
+        clear: () => handleSearchChange(''),
+      });
+    }
+    if (selectedCategory) {
+      const family = categories.find((cat) => cat.id === selectedCategory);
+      list.push({
+        key: 'category',
+        label: family ? family.label : 'Catégorie',
+        clear: () => handleCategoryChange(''),
+      });
+    }
+    if (onlyInStock) {
+      list.push({
+        key: 'stock',
+        label: 'En stock seulement',
+        clear: () => setOnlyInStock(false),
+      });
+    }
+    if (priceRange < maxPriceLimit) {
+      list.push({
+        key: 'price',
+        label: `Jusqu’à ${priceRange.toFixed(0)} DT`,
+        clear: () => setPriceRange(maxPriceLimit),
+      });
+    }
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchTerm, selectedCategory, onlyInStock, priceRange, maxPriceLimit]);
 
   const handleResetFilters = () => {
     setSelectedCategory('');
     setSearchTerm('');
     setOnlyInStock(false);
     setPriceRange(maxPriceLimit);
-     setOnlyDiscounted(false);
     setSortBy('default');
     setSearchParams({});
   };
@@ -267,16 +260,10 @@ const Products: React.FC = () => {
             />
           </button>
         </div>
-  {/* NOUVEAU : Toggle En Promotion */}
-        <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-          <span className="text-xs sm:text-sm font-bold text-[#4B2E05] flex items-center gap-2">
-            <Tag className="w-3.5 h-3.5 text-rose-500" /> EN PROMOTION
-          </span>
-          <button onClick={() => setOnlyDiscounted(!onlyDiscounted)} className={`relative inline-flex items-center rounded-full transition-colors h-5 w-10 sm:h-6 sm:w-11 ${onlyDiscounted ? 'bg-rose-500' : 'bg-gray-200'}`}>
-            <span className={`inline-block rounded-full bg-white transition-transform h-3 w-3 sm:h-4 sm:w-4 ${onlyDiscounted ? 'translate-x-5 sm:translate-x-6' : 'translate-x-1'}`} />
-          </button>
-        </div>
-
+  {/* P1-6 : le filtre « En promotion » est MASQUÉ. Aucun produit n'a
+            d'`originalPrice` en base : il ne pouvait que vider la page en
+            laissant croire à des promotions inexistantes. Il reviendra le
+            jour où le back-office saisira de vrais prix barrés. */}
         {/* Slider prix */}
         <div className="space-y-3">
           <div className="flex justify-between items-center">
@@ -300,7 +287,7 @@ const Products: React.FC = () => {
               accent-[#357A32]
             "
           />
-          <div className="flex justify-between text-[9px] sm:text-[10px] text-gray-400">
+          <div className="flex justify-between text-[9px] sm:text-[10px] text-gray-500">
             <span>0 DT</span>
             <span>{maxPriceLimit.toFixed(0)} DT</span>
           </div>
@@ -322,15 +309,13 @@ const Products: React.FC = () => {
         </h3>
         <div className="flex flex-col gap-1">
           {categories.map((cat) => {
-            const categoryStringValue = Array.isArray(cat.value)
-              ? cat.value.join(',')
-              : cat.value;
-            const isSelected = selectedCategory === categoryStringValue;
+            const isSelected = selectedCategory === cat.id;
 
             return (
               <button
                 key={cat.id}
-                onClick={() => handleCategoryChange(cat.value)}
+                onClick={() => handleCategoryChange(cat.id)}
+                aria-pressed={isSelected}
                 className={`
                   flex items-center justify-between
                   px-3 py-2.5 sm:px-4 sm:py-3
@@ -349,7 +334,7 @@ const Products: React.FC = () => {
                     <span
                       className={`
                         block text-[9px] sm:text-[10px] mt-0.5
-                        ${isSelected ? 'text-white/70' : 'text-gray-400'}
+                        ${isSelected ? 'text-white/70' : 'text-gray-500'}
                       `}
                     >
                       {cat.description}
@@ -369,7 +354,7 @@ const Products: React.FC = () => {
         className="
           w-full text-center
           text-[10px] sm:text-xs
-          text-gray-400 hover:text-[#357A32]
+          text-gray-500 hover:text-[#357A32]
           transition-colors underline underline-offset-2
         "
       >
@@ -498,20 +483,31 @@ const Products: React.FC = () => {
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder="Rechercher un produit…"
               aria-label="Rechercher un produit"
-              className="w-full bg-transparent outline-none text-[10px] sm:text-sm font-bold text-[#4B2E05] pl-7 pr-2 py-1 placeholder:text-[#4B2E05]/50"
+              className="w-full bg-transparent outline-none text-[10px] sm:text-sm font-bold text-[#4B2E05] pl-7 pr-2 py-1 placeholder:text-[#4B2E05]/70"
             />
           </div>
 
-          <div className="h-5 w-px bg-gray-200" />
+        </div>
 
+        {/* P1-6 : le tri était `hidden lg:block`, donc INACCESSIBLE sur
+            téléphone. Il vit maintenant dans la barre mobile, avec un libellé
+            lisible par les lecteurs d'écran. */}
+        <div className="flex lg:hidden items-center gap-2 mb-4">
+          <label
+            htmlFor="tri-produits-mobile"
+            className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#4B2E05] shrink-0"
+          >
+            Trier
+          </label>
           <select
+            id="tri-produits-mobile"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             className="
-              bg-transparent outline-none
-              text-[10px] sm:text-sm
-              font-bold text-[#4B2E05]
-              max-w-[140px] sm:max-w-none
+              flex-1 bg-white border border-gray-200 rounded-lg
+              px-2 py-2
+              text-xs text-[#4B2E05] font-medium
+              focus-visible:border-[#357A32] focus-visible:ring-2 focus-visible:ring-[#357A32]/30
             "
           >
             {sortOptions.map((opt) => (
@@ -521,6 +517,38 @@ const Products: React.FC = () => {
             ))}
           </select>
         </div>
+
+        {/* P1-6 : récapitulatif des filtres actifs, retirables un par un.
+            Avant, rien n'indiquait pourquoi la liste était courte. */}
+        {activeFilters.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 mb-4" aria-label="Filtres actifs">
+            {activeFilters.map((filter) => (
+              <button
+                key={filter.key}
+                type="button"
+                onClick={filter.clear}
+                aria-label={`Retirer le filtre : ${filter.label}`}
+                className="
+                  inline-flex items-center gap-1.5
+                  px-2.5 py-1 rounded-full
+                  bg-[#357A32]/10 text-[#2d6a2a]
+                  text-[10px] sm:text-xs font-semibold
+                  hover:bg-[#357A32]/20 transition-colors
+                "
+              >
+                {filter.label}
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="text-[10px] sm:text-xs font-bold text-[#4B2E05] underline underline-offset-2 hover:text-[#357A32]"
+            >
+              Tout effacer
+            </button>
+          </div>
+        )}
 
         <div className="flex flex-col lg:flex-row gap-6 sm:gap-8 lg:gap-12">
 
@@ -616,8 +644,12 @@ const Products: React.FC = () => {
                 border-b border-gray-100
               "
             >
-              {/* Compteur de produits */}
-              <div className="text-xs sm:text-sm md:text-base">
+              {/* Compteur de produits — annoncé après chaque filtre */}
+              <div
+                role="status"
+                aria-live="polite"
+                className="text-xs sm:text-sm md:text-base"
+              >
                 <span className="text-[#4B2E05] font-seasons font-bold">
                   {processedProducts.length}
                 </span>{' '}
@@ -628,7 +660,11 @@ const Products: React.FC = () => {
 
               <div className="flex items-center gap-2 sm:gap-4">
                 {/* Tri desktop */}
+                <label htmlFor="tri-produits" className="sr-only">
+                  Trier les produits
+                </label>
                 <select
+                  id="tri-produits"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
                   className="
@@ -656,7 +692,7 @@ const Products: React.FC = () => {
                       p-1.5 sm:p-2 rounded-md sm:rounded-lg transition-all
                       ${viewMode === 'grid'
                         ? 'bg-white shadow-sm text-[#357A32]'
-                        : 'text-gray-400 hover:text-gray-600'
+                        : 'text-gray-500 hover:text-gray-600'
                       }
                     `}
                   >
@@ -668,7 +704,7 @@ const Products: React.FC = () => {
                       p-1.5 sm:p-2 rounded-md sm:rounded-lg transition-all
                       ${viewMode === 'list'
                         ? 'bg-white shadow-sm text-[#357A32]'
-                        : 'text-gray-400 hover:text-gray-600'
+                        : 'text-gray-500 hover:text-gray-600'
                       }
                     `}
                   >
@@ -693,7 +729,7 @@ const Products: React.FC = () => {
                   className="
                     h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12
                     mx-auto mb-3 sm:mb-4
-                    text-gray-300
+                    text-gray-500
                   "
                 />
                 <h3
@@ -705,7 +741,7 @@ const Products: React.FC = () => {
                 >
                   Aucun produit trouvé
                 </h3>
-                <p className="text-[10px] sm:text-xs text-gray-400 mb-4">
+                <p className="text-[10px] sm:text-xs text-gray-500 mb-4">
                   Essayez de modifier vos critères de recherche
                 </p>
                 <button

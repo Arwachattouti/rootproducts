@@ -347,7 +347,7 @@ const About: React.FC = () => {
           <div className="max-w-7xl mx-auto px-4 py-4">
             <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
               <div className="relative w-full sm:max-w-md group">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 group-focus-within:text-[#357A32]" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 group-focus-within:text-[#357A32]" />
                 <input
                   type="text"
                   placeholder="Rechercher une ville ou région..."
@@ -395,14 +395,14 @@ const About: React.FC = () => {
           `}
             >
               <div className="space-y-4 overflow-y-auto max-h-[80vh] pr-2 scrollbar-hide">
-                <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4 flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-[#357A32]" />{' '}
                   {locationStats.length} Localisations trouvées
                 </h3>
 
                 {locationStats.length === 0 ? (
                   <div className="text-center py-10 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
-                    <p className="text-sm text-gray-400 font-seasons">
+                    <p className="text-sm text-gray-500 font-seasons">
                       Aucune région trouvée
                     </p>
                   </div>

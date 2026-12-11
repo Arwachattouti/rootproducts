@@ -137,7 +137,7 @@ const Blog: React.FC = () => {
         <div className="flex flex-col lg:flex-row gap-4 sm:gap-5 md:gap-6 items-stretch lg:items-center justify-between mb-6 sm:mb-10 md:mb-16">
           {/* Barre de Recherche */}
           <div className="relative w-full lg:w-96 group">
-            <Search className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 group-focus-within:text-[#357A32] transition-colors" />
+            <Search className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 group-focus-within:text-[#357A32] transition-colors" />
             <input
               type="text"
               placeholder="Rechercher un article..."
@@ -174,7 +174,7 @@ const Blog: React.FC = () => {
         {/* Liste Articles */}
         {filteredPosts.length === 0 ? (
           <div className="text-center py-12 sm:py-16 md:py-20 bg-gray-50 rounded-xl sm:rounded-2xl md:rounded-[2rem] border border-dashed border-gray-200">
-            <AlertCircle className="w-8 h-8 sm:w-10 sm:h-10 text-gray-300 mx-auto mb-3 sm:mb-4" />
+            <AlertCircle className="w-8 h-8 sm:w-10 sm:h-10 text-gray-500 mx-auto mb-3 sm:mb-4" />
             <p className="text-gray-700 font-seasons text-sm sm:text-base px-4">
               Aucun article ne correspond à votre recherche.
             </p>

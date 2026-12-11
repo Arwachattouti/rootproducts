@@ -10,47 +10,52 @@ import Footer from '../components/Footer';
 import Breadcrumbs from '../components/Breadcrumbs';
 import GuestCartBridge from '../components/GuestCartBridge';
 
-// Pages
+/**
+ * P1-20 : le bundle public était monolithique (586 kB, toutes les pages
+ * importées statiquement). Seuls l'accueil, la boutique et la fiche produit
+ * — le parcours d'achat — restent chargés d'emblée. Tout le reste est
+ * découpé et chargé au moment où le visiteur y va : la carte (Leaflet),
+ * le journal, le compte, les pages légales et le tunnel.
+ */
+// Parcours d'achat : chargé tout de suite.
 import Home from '../pages/utilisateur/Home';
 import Products from '../pages/utilisateur/Products';
 import ProductDetail from '../pages/utilisateur/ProductDetail';
-import Panier from '../pages/utilisateur/Panier';
-import Paiement from '../pages/utilisateur/Paiement';
 
-import OrderSuccess from '../pages/utilisateur/OrderSuccess';
-import MesCommandes from '../pages/utilisateur/MesCommandes';
-import CommandeDetail from '../pages/utilisateur/CommandeDetail';
-import About from '../pages/utilisateur/About';
-import Contact from '../pages/utilisateur/Contact';
-
-
-import Carte from '../pages/utilisateur/Carte';
-import Producteurs from '../pages/utilisateur/Producteurs';
-import PortraitProducteur from '../pages/utilisateur/PortraitProducteur';
-import Ateliers from '../pages/utilisateur/Ateliers';
-import AtelierDetail from '../pages/utilisateur/AtelierDetail';
-import AtelierProducteurs from '../pages/utilisateur/AtelierProducteurs';
-
-import Blog from '../pages/utilisateur/Blog';
-import BlogDetail from '../pages/utilisateur/BlogDetail'; 
-import Account from '../pages/utilisateur/Account';
+// Tout le reste : chargé à la demande.
+const Panier = lazy(() => import('../pages/utilisateur/Panier'));
+const Paiement = lazy(() => import('../pages/utilisateur/Paiement'));
+const OrderSuccess = lazy(() => import('../pages/utilisateur/OrderSuccess'));
+const MesCommandes = lazy(() => import('../pages/utilisateur/MesCommandes'));
+const CommandeDetail = lazy(() => import('../pages/utilisateur/CommandeDetail'));
+const About = lazy(() => import('../pages/utilisateur/About'));
+const Contact = lazy(() => import('../pages/utilisateur/Contact'));
+const Carte = lazy(() => import('../pages/utilisateur/Carte'));
+const Producteurs = lazy(() => import('../pages/utilisateur/Producteurs'));
+const PortraitProducteur = lazy(() => import('../pages/utilisateur/PortraitProducteur'));
+const Ateliers = lazy(() => import('../pages/utilisateur/Ateliers'));
+const AtelierDetail = lazy(() => import('../pages/utilisateur/AtelierDetail'));
+const AtelierProducteurs = lazy(() => import('../pages/utilisateur/AtelierProducteurs'));
+const Blog = lazy(() => import('../pages/utilisateur/Blog'));
+const BlogDetail = lazy(() => import('../pages/utilisateur/BlogDetail'));
+const Account = lazy(() => import('../pages/utilisateur/Account'));
 // Pages légales et d'information : le pied de page les lie déjà depuis toutes
 // les pages. Elles étaient auparavant non montées (liens morts → 404) ; elles
 // sont désormais actives. Les informations d'entreprise non renseignées ne
 // s'affichent plus sous forme de « [À COMPLÉTER] » (voir config/company.ts).
-import FAQ from '../pages/utilisateur/FAQ';
-import DeliveryReturns from '../pages/utilisateur/DeliveryReturns';
-import Legal from '../pages/utilisateur/Legal';
-import Privacy from '../pages/utilisateur/Privacy';
-import Terms from '../pages/utilisateur/Terms';
-import PrivacyPreferences from '../pages/utilisateur/PrivacyPreferences';
-import SiteMapPage from '../pages/utilisateur/SiteMapPage';
-import NotFound from '../pages/utilisateur/NotFound';
+const FAQ = lazy(() => import('../pages/utilisateur/FAQ'));
+const DeliveryReturns = lazy(() => import('../pages/utilisateur/DeliveryReturns'));
+const Legal = lazy(() => import('../pages/utilisateur/Legal'));
+const Privacy = lazy(() => import('../pages/utilisateur/Privacy'));
+const Terms = lazy(() => import('../pages/utilisateur/Terms'));
+const PrivacyPreferences = lazy(() => import('../pages/utilisateur/PrivacyPreferences'));
+const SiteMapPage = lazy(() => import('../pages/utilisateur/SiteMapPage'));
+const NotFound = lazy(() => import('../pages/utilisateur/NotFound'));
 import RouteMetadata from '../components/RouteMetadata';
-import Login from '../pages/authentification/Login';
-import Register from '../pages/authentification/Register';
-import ForgotPassword from '../pages/authentification/ForgotPassword';
-import ResetPassword from '../pages/authentification/ResetPassword';
+const Login = lazy(() => import('../pages/authentification/Login'));
+const Register = lazy(() => import('../pages/authentification/Register'));
+const ForgotPassword = lazy(() => import('../pages/authentification/ForgotPassword'));
+const ResetPassword = lazy(() => import('../pages/authentification/ResetPassword'));
 const AdminProducts = lazy(() => import('../pages/admin/AdminProducts'));
 const AdminOrders = lazy(() => import('../pages/admin/AdminOrders'));
 const AdminCustomers = lazy(() => import('../pages/admin/AdminCustomers'));
@@ -105,11 +110,28 @@ const AppRoutes = () => {
         {/* Main site routes (Utilisateur) */}
         <Route path="/*" element={
           <div className="min-h-screen bg-white flex flex-col">
+            {/* P1-19 : un utilisateur clavier retraversait l'en-tête entier
+                (recherche, menus, compte) à chaque page. */}
+            <a
+              href="#contenu"
+              className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:left-2 focus:bg-white focus:text-[#4B2E05] focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:underline"
+            >
+              Aller au contenu
+            </a>
             {/* P0-3 : fusionne le panier du visiteur dans son compte après connexion. */}
             <GuestCartBridge />
             <Header />
             <Breadcrumbs />
-            <main className="flex-1">
+            <main id="contenu" tabIndex={-1} className="flex-1">
+              {/* P1-20 : un seul point de repli pour les pages chargées à la
+                  demande. P1-19 : `main` porte un id pour le lien d'évitement. */}
+              <Suspense
+                fallback={
+                  <div role="status" className="p-10 text-center text-[#4B2E05]">
+                    Chargement de la page…
+                  </div>
+                }
+              >
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/products" element={<Products />} />
@@ -162,6 +184,7 @@ const AppRoutes = () => {
                 } />
                 <Route path="*" element={<NotFound />} />
               </Routes>
+              </Suspense>
             </main>
             <Footer />
           </div>

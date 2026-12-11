@@ -502,7 +502,7 @@ const Checkout: React.FC = () => {
                 className={`text-[10px] sm:text-xs md:text-sm lg:text-lg mt-1.5 sm:mt-2 md:mt-4 uppercase tracking-[0.05em] sm:tracking-[0.1em] font-serif text-center leading-tight ${
                   currentStep >= step.id
                     ? 'text-[#4B2E05] font-bold'
-                    : 'text-gray-300'
+                    : 'text-gray-500'
                 }`}
               >
                 {step.name}

@@ -180,7 +180,7 @@ const ProductDetail: React.FC = () => {
         <p
           className="
             text-[9px] sm:text-xs
-            font-seasons uppercase tracking-widest text-gray-400
+            font-seasons uppercase tracking-widest text-gray-500
           "
         >
           Préparation de la fiche...
@@ -411,7 +411,7 @@ const ProductDetail: React.FC = () => {
             {Number(product.reviewCount) > 0 ? (
               <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
                 <div
-                  className="flex items-center text-[#B45309]"
+                  className="flex items-center text-[#A34A06]"
                   role="img"
                   aria-label={`Note moyenne ${Number(product.rating).toFixed(1)} sur 5, ${product.reviewCount} avis vérifiés`}
                 >
@@ -462,7 +462,7 @@ const ProductDetail: React.FC = () => {
                 currentOriginalPrice > currentPrice && (
                   <span
                     className="
-                      font-seasons text-gray-300 line-through
+                      font-seasons text-gray-500 line-through
                       text-sm sm:text-base md:text-lg
                     "
                   >
@@ -476,7 +476,7 @@ const ProductDetail: React.FC = () => {
             {/* Sélecteur de Variations */}
             {product.variations && product.variations.length > 1 && (
               <div className="mb-6 sm:mb-8">
-                <span className="block font-seasons uppercase tracking-widest text-gray-400 text-[9px] sm:text-[10px] md:text-xs mb-3">
+                <span className="block font-seasons uppercase tracking-widest text-gray-500 text-[9px] sm:text-[10px] md:text-xs mb-3">
                   Choisir le format
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -525,7 +525,7 @@ const ProductDetail: React.FC = () => {
                 <span
                   className="
                     block font-seasons uppercase tracking-widest
-                    text-gray-400
+                    text-gray-500
                     text-[9px] sm:text-[10px] md:text-xs
                     mb-0.5 sm:mb-1
                   "
@@ -545,7 +545,7 @@ const ProductDetail: React.FC = () => {
                 <span
                   className="
                     block font-seasons uppercase tracking-widest
-                    text-gray-400
+                    text-gray-500
                     text-[9px] sm:text-[10px] md:text-xs
                     mb-0.5 sm:mb-1
                   "
@@ -576,7 +576,7 @@ const ProductDetail: React.FC = () => {
                 <span
                   className="
                     block font-seasons uppercase tracking-widest
-                    text-gray-400
+                    text-gray-500
                     text-[9px] sm:text-[10px] md:text-xs
                     mb-1.5 sm:mb-2
                   "
@@ -666,7 +666,7 @@ const ProductDetail: React.FC = () => {
                     transition-all shadow-lg
                     ${isInStock
                       ? 'bg-[#4B2E05] text-white hover:bg-[#357A32] active:scale-[0.98]'
-                      : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                      : 'bg-gray-100 text-gray-500 cursor-not-allowed'
                     }
                   `}
                 >
@@ -684,7 +684,7 @@ const ProductDetail: React.FC = () => {
                     h-11 sm:h-[52px] px-3 sm:px-4
                     border border-gray-200
                     rounded-lg sm:rounded-xl
-                    text-gray-400
+                    text-gray-500
                     hover:text-red-400 hover:border-red-200
                     active:bg-gray-50
                     transition-all
@@ -792,7 +792,10 @@ const ProductDetail: React.FC = () => {
                         onClick={() => setRating(star)}
                         className="focus:outline-none"
                       >
-                        <Star className={`w-6 h-6 ${rating >= star ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} />
+                        <Star
+                          aria-hidden="true"
+                          className={`w-6 h-6 ${rating >= star ? 'fill-current text-[#A34A06]' : 'text-gray-300'}`}
+                        />
                       </button>
                     ))}
                   </div>
@@ -837,7 +840,7 @@ const ProductDetail: React.FC = () => {
                       </span>
                     </div>
                     <div
-                      className="flex text-[#B45309]"
+                      className="flex text-[#A34A06]"
                       role="img"
                       aria-label={`${review.rating} sur 5`}
                     >
@@ -923,7 +926,7 @@ const ProductDetail: React.FC = () => {
               transition-all
               ${isInStock
                 ? 'bg-[#4B2E05] text-white active:scale-[0.97]'
-                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                : 'bg-gray-100 text-gray-500 cursor-not-allowed'
               }
             `}
           >
@@ -944,7 +947,7 @@ const ProductDetail: React.FC = () => {
               flex items-center justify-center
               border border-gray-200
               rounded-lg
-              text-gray-400
+              text-gray-500
               active:text-red-400
             "
           >
