@@ -10,7 +10,7 @@ c'est vérifié**, et **ce qui reste à faire — et par qui**.
 |---|---|---|
 | Erreurs TypeScript — frontend (`tsc -p tsconfig.app.json`) | **76** | **0** |
 | Erreurs TypeScript — backend (`tsc --noEmit`) | 0 | **0** |
-| Erreurs ESLint — frontend (`eslint .`, zéro avertissement autorisé) | **90** | **0** |
+| Erreurs ESLint — frontend (`eslint .`) | **90** | **0** (15 avertissements dev uniquement, voir ci-dessous) |
 | Tests frontend (`vitest run`, 13 fichiers) | 252 | **255** |
 | Tests backend (`jest`, 10 suites) | 151 | **171** |
 | Build production frontend (`vite build`) | OK | **OK** |
@@ -71,6 +71,12 @@ cd frontend && npx tsc -p tsconfig.app.json --noEmit && npx eslint . && npx vite
     `--dry-run` disponible), vérifié par test.
 14. **Téléversement d'images Cloudinary non typé** (back-office blog et logo) :
     contrat `window.cloudinary` déclaré, erreurs silencieuses corrigées.
+
+Les 15 avertissements restants sont des conseils `react-refresh/only-export-components`
+et `react-hooks/exhaustive-deps` : ils n'affectent ni la compilation, ni le
+comportement en production (le Fast Refresh ne sert qu'en développement). Les
+corriger supposerait de découper `components/admin/ui/index.tsx` et les deux
+contextes ; c'est un choix d'architecture, pas une erreur.
 
 ## 3. Dette technique supprimée
 
