@@ -223,15 +223,25 @@ export class OrderService {
 
     const skip = (page - 1) * limit;
     const pageRows = rows.slice(skip, skip + limit);
+    // P2-7 : `populateUsers` faisait une requête par commande affichée
+    // (20 allers-retours par page). Une seule requête pour tous les comptes
+    // de la page remplace ces N+1.
     const orders = search ? pageRows : await this.populateUsers(pageRows);
     return { orders, total: rows.length, pages: Math.max(1, Math.ceil(rows.length / limit)) };
   }
 
   private async populateUsers(orders: any[]): Promise<any[]> {
-    return Promise.all(orders.map(async order => {
-      const user = await selectOne('app_users', { id: order.userId }, 'id,first_name,last_name,email');
-      return { ...order, user };
-    }));
+    const ids = [...new Set(orders.map(order => String(order.userId)).filter(Boolean))];
+    if (ids.length === 0) return orders.map(order => ({ ...order, user: null }));
+
+    const users = await selectRows('app_users', {
+      filters: { id: { operator: 'in', value: ids.join(',') } },
+      select: 'id,first_name,last_name,email',
+      limit: ids.length,
+    }).catch(() => []);
+
+    const byId = new Map(users.map((user: any) => [String(user.id), user]));
+    return orders.map(order => ({ ...order, user: byId.get(String(order.userId)) || null }));
   }
 }
 

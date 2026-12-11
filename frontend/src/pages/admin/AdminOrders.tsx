@@ -50,6 +50,20 @@ interface AdminOrder {
   trackingNumber?: string | null;
   user?: { firstName?: string; lastName?: string; email?: string } | null;
   items?: Array<{ name?: string; quantity?: number; price?: number }>;
+  // P2-6 : le téléphone, l'adresse et le mode de paiement existent en base
+  // (et sont renvoyés par l'API) mais la modale ne les affichait pas.
+  customerPhone?: string | null;
+  customerName?: string | null;
+  paymentMethod?: string | null;
+  shippingAddress?: {
+    street?: string;
+    city?: string;
+    postalCode?: string;
+    governorate?: string;
+    country?: string;
+    phone?: string;
+    recipientName?: string;
+  } | null;
 }
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
@@ -476,6 +490,39 @@ const AdminOrderDetail: React.FC<{
           </AdminField>
           <AdminField label="Suivi">
             <p className="text-sm font-semibold text-ink-900">{order.trackingNumber || '—'}</p>
+          </AdminField>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <AdminField label="Téléphone du destinataire">
+            <p className="text-sm font-semibold text-ink-900">
+              {order.customerPhone || order.shippingAddress?.phone || 'Non renseigné'}
+            </p>
+          </AdminField>
+          <AdminField label="Paiement">
+            <p className="text-sm font-semibold text-ink-900">
+              {order.paymentMethod === 'paymee' ? 'En ligne (Paymee)' : 'À la livraison'}
+            </p>
+          </AdminField>
+          <AdminField label="Adresse de livraison" className="sm:col-span-2">
+            {order.shippingAddress &&
+            (order.shippingAddress.street || order.shippingAddress.city) ? (
+              <p className="text-sm text-ink-800">
+                {order.customerName || order.shippingAddress.recipientName || ''}
+                {order.customerName || order.shippingAddress.recipientName ? <br /> : null}
+                {order.shippingAddress.street || ''}
+                {order.shippingAddress.street ? <br /> : null}
+                {[order.shippingAddress.postalCode, order.shippingAddress.city]
+                  .filter(Boolean)
+                  .join(' ')}
+                {order.shippingAddress.governorate
+                  ? ` · ${order.shippingAddress.governorate}`
+                  : ''}
+                {order.shippingAddress.country ? ` · ${order.shippingAddress.country}` : ''}
+              </p>
+            ) : (
+              <p className="text-sm text-ink-400">Adresse non enregistrée pour cette commande.</p>
+            )}
           </AdminField>
         </div>
 

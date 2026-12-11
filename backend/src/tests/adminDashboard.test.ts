@@ -84,6 +84,9 @@ describe('getAdminDashboardStats', () => {
         }
         expect(body.alerts).toHaveProperty('badRoas');
         expect(body.alerts).toHaveProperty('highAbandonment');
+        expect(body.alerts).toHaveProperty('highPendingOrders');
+        // P2-1 : les paniers réels remplacent les champs jamais renvoyés.
+        expect(Array.isArray(body.openCarts)).toBe(true);
     });
 
     it('plafonne le taux de conversion à 100 %', async () => {
@@ -126,7 +129,7 @@ describe('getAdminDashboardStats — robustesse (cas de la base presque vide)', 
         expect(body.conversionRate).toBe(0);
         expect(body.ltv).toBe(0);
         expect(body.salesHistory).toHaveLength(30);
-        expect(body.alerts).toEqual({ badRoas: false, highAbandonment: false });
+        expect(body.alerts).toEqual({ badRoas: false, highAbandonment: false, highPendingOrders: false });
     });
 
     it('survit à l’absence des tables secondaires (visites, produits, clients)', async () => {
@@ -173,6 +176,38 @@ describe('getAdminAnalytics', () => {
         expect(body.totalRevenue).toBe(74);
         expect(body.averageOrderValue).toBe(18.5);
         expect(body.topProducts[0]).toMatchObject({ name: 'Dattes', quantity: 3 });
+    });
+});
+
+describe('paniers en cours (P2-1)', () => {
+    it('calcule le contenu réel des paniers et écarte les paniers vides', async () => {
+        const old = new Date(Date.now() - 30 * 3600 * 1000).toISOString();
+        rows.carts = [
+            { id: 'c1', userId: 'u1', items: [{ product: 'p1', quantity: 2 }], updatedAt: old },
+            { id: 'c2', userId: 'u2', items: [{ product: 'p2', quantity: 1 }], updatedAt: iso(0) },
+            { id: 'c3', userId: 'u3', items: [], updatedAt: iso(0) },
+        ];
+        // Le prix est relu dans le catalogue : un panier n'en stocke aucun.
+        const { body } = await run(getAdminDashboardStats);
+        expect(body.openCarts).toHaveLength(2);
+        const saved = body.openCarts.find((cart: any) => cart.id === 'c1');
+        expect(saved.itemCount).toBe(2);
+        // Les comptes de la fixture n'ont ni prénom ni e-mail : on vérifie la
+        // forme du contrat, pas une valeur inventée.
+        expect(saved).toHaveProperty('user');
+        // Une seule ligne a plus de 24 h sans mouvement : l'alerte reste fausse
+        // (seuil à 3 paniers).
+        expect(body.alerts.highAbandonment).toBe(false);
+    });
+
+    it('signale les commandes à confirmer séparément des paniers', async () => {
+        rows.carts = [
+            { id: 'c1', userId: 'u1', items: [{ product: 'p1', quantity: 1 }], updatedAt: iso(0) },
+        ];
+        const { body } = await run(getAdminDashboardStats);
+        // 1 commande pending sur 5 = 20 % : sous le seuil de 50 %.
+        expect(body.pendingOrdersCount).toBe(1);
+        expect(body.alerts.highPendingOrders).toBe(false);
     });
 });
 

@@ -116,8 +116,13 @@ export const selectRows = async <T extends Record<string, any> = Record<string, 
   if (options.limit !== undefined) params.limit = String(options.limit);
   if (options.offset !== undefined) params.offset = String(options.offset);
   for (const [key, filter] of Object.entries(options.filters || {})) {
-    if (filter && typeof filter === 'object') params[toSnake(key)] = `${filter.operator}.${filter.value ?? 'null'}`;
-    else params[toSnake(key)] = filter === null ? 'is.null' : `eq.${filter}`;
+    if (filter && typeof filter === 'object') {
+      // L'opérateur `in` attend la liste entre parenthèses : `id=in.(a,b,c)`.
+      params[toSnake(key)] =
+        filter.operator === 'in'
+          ? `in.(${filter.value ?? ''})`
+          : `${filter.operator}.${filter.value ?? 'null'}`;
+    } else params[toSnake(key)] = filter === null ? 'is.null' : `eq.${filter}`;
   }
   const rows = await request<Record<string, any>[]>(table, params, {
     headers: { Prefer: 'count=exact' },

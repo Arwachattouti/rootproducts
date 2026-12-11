@@ -321,7 +321,10 @@ export interface AdminStats {
     };
   alerts: {
     badRoas: boolean;
+    /** Panier en cours non modifié depuis 24 h (au moins 3). */
     highAbandonment: boolean;
+    /** Plus de la moitié des commandes attendent une confirmation (au moins 3). */
+    highPendingOrders: boolean;
   };
   recentOrders: {
     id: string;
@@ -345,24 +348,26 @@ export interface AdminStats {
     value: number;
   }[];
   abandonmentRate: number;
-  undecidedCustomers: {
-    _id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    acquisitionSource: string;
-  }[];
-  abandonedCarts: {
+  /**
+   * P2-1 : paniers réellement en cours, lus dans la table `carts` (jamais
+   * renvoyés avant ce correctif : l'écran affichait « zéro panier abandonné »
+   * en permanence). `user` peut être `null` si le compte a été supprimé.
+   */
+  openCarts: {
     id: string;
+    userId: string;
+    updatedAt: string;
+    itemCount: number;
+    total: number;
     user: {
       firstName: string;
       lastName: string;
       email: string;
       phone: string;
-    };
-    total: number;
-    date: string;
+    } | null;
   }[];
+  /** Commandes en attente de confirmation (ce n'était pas des paniers). */
+  pendingOrdersCount: number;
 }
 
 export interface Settings {

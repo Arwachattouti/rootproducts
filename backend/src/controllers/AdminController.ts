@@ -1,6 +1,6 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/AuthMiddleware';
-import { selectRows } from '../db/supabaseRest';
+import { selectOne, selectRows } from '../db/supabaseRest';
 import { logger } from '../utils/logger';
 
 /**
@@ -155,6 +155,85 @@ export const getAdminDashboardStats = async (_req: AuthenticatedRequest, res: Re
       cr: asNumber(latest.conversionRate),
     };
 
+    // P2-1 (audit phase 1) : l'onglet « Mouvement clients » lisait deux champs
+    // que cette réponse ne contenait pas — les listes restaient donc vides avec
+    // un message rassurant. On calcule maintenant les vrais paniers en cours
+    // (table `carts`, dont chaque ligne a déjà un `updated_at`), et on retire
+    // `undecidedCustomers`, qui n'a jamais eu de source de données.
+    const openCarts = await selectRows('carts', {
+      limit: 200,
+      order: 'updated_at.desc',
+      select: 'id,user_id,items,updated_at',
+    }).catch(() => []);
+    const cartRows = openCarts
+      .map((cart) => {
+        const items = Array.isArray(cart.items) ? cart.items : [];
+        const lines = items.filter((item: any) => Number(item?.quantity) > 0);
+        return { cart, lines };
+      })
+      .filter(({ lines }) => lines.length > 0)
+      .slice(0, 20);
+
+    const cartUserIds = [...new Set(cartRows.map(({ cart }) => String(cart.userId)))];
+    const cartUsers = await Promise.all(
+      cartUserIds.map((id) =>
+        selectOne<Record<string, any>>('app_users', { id }, 'id,first_name,last_name,email,phone')
+          .catch(() => null),
+      ),
+    );
+    const usersById = new Map(cartUsers.filter(Boolean).map((user: any) => [String(user.id), user]));
+
+    // Les prix sont relus dans le catalogue : un panier n'en stocke aucun.
+    const cartProductIds = [...new Set(
+      cartRows.flatMap(({ lines }) => lines.map((item: any) => String(item.product))),
+    )];
+    const cartProducts = await Promise.all(
+      cartProductIds.map((id) =>
+        selectOne<Record<string, any>>('products', { id }, 'id,name,price,count_in_stock,variations')
+          .catch(() => null),
+      ),
+    );
+    const productsById = new Map(cartProducts.filter(Boolean).map((product: any) => [String(product.id), product]));
+
+    const openCartsList = cartRows.map(({ cart, lines }) => {
+      const user = usersById.get(String(cart.userId));
+      const total = lines.reduce((sum: number, item: any) => {
+        const product: any = productsById.get(String(item.product));
+        if (!product) return sum;
+        const variation = item.variationId
+          ? (product.variations || []).find((candidate: any) => String(candidate._id) === String(item.variationId))
+          : null;
+        const unitPrice = asNumber(variation?.price ?? product.price);
+        return sum + unitPrice * asNumber(item.quantity);
+      }, 0);
+      return {
+        id: cart.id,
+        userId: cart.userId,
+        updatedAt: cart.updatedAt,
+        updatedAtMs: new Date(String(cart.updatedAt)).getTime(),
+        itemCount: lines.reduce((sum: number, item: any) => sum + asNumber(item.quantity), 0),
+        total: round2(total),
+        user: user
+          ? {
+              firstName: user.firstName || '',
+              lastName: user.lastName || '',
+              email: user.email || '',
+              phone: user.phone || '',
+            }
+          : null,
+      };
+    });
+
+    // P2-2 : l'ancienne alerte comparait le ratio de commandes `pending` et
+    // s'affichait sous le libellé « paniers abandonnés ». Ce sont deux choses
+    // différentes : les commandes non confirmées sont calculées ici, les
+    // paniers en cours le sont depuis `carts`.
+    const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;
+    const pendingOrdersRate = orders.length ? pendingOrdersCount / orders.length : 0;
+    const staleCartsCount = openCartsList.filter(
+      ({ updatedAtMs }) => Number.isFinite(updatedAtMs) && Date.now() - updatedAtMs >= 24 * 3600 * 1000,
+    ).length;
+
     res.status(200).json({
       totalRevenue: round2(totalRevenue),
       revenueToday: round2(revenueToday),
@@ -180,8 +259,13 @@ export const getAdminDashboardStats = async (_req: AuthenticatedRequest, res: Re
       marketing,
       alerts: {
         badRoas: marketing.spend > 0 && marketing.roas > 0 && marketing.roas < 1.5,
-        highAbandonment: orders.length > 0 && validOrders.filter((o) => o.status === 'pending').length / orders.length > 0.5,
+        // Conservé pour les clients existants, mais avec le bon calcul : plus
+        // de la moitié des commandes attendent une confirmation.
+        highPendingOrders: pendingOrdersRate > 0.5 && pendingOrdersCount >= 3,
+        highAbandonment: staleCartsCount >= 3,
       },
+      pendingOrdersCount,
+      openCarts: openCartsList,
       // Chiffres utiles au reste du back-office
       pendingOrders: orders.filter((o) => o.status === 'pending').length,
       confirmedOrders: orders.filter((o) => o.status === 'confirmed').length,

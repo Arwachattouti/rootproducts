@@ -41,7 +41,7 @@ const UnifiedDashboard: React.FC = () => {
 
       {/* 2. ALERTES AUTOMATIQUES */}
       <AnimatePresence>
-        {(stats.alerts.badRoas || stats.alerts.highAbandonment) && (
+        {(stats.alerts.badRoas || stats.alerts.highAbandonment || stats.alerts.highPendingOrders) && (
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-3">
             {stats.alerts.badRoas && (
               <div className="bg-rose-50 border border-rose-200 p-4 rounded-[14px] flex items-center gap-4 text-rose-800">
@@ -49,10 +49,20 @@ const UnifiedDashboard: React.FC = () => {
                 <p className="text-sm font-semibold uppercase tracking-tight">Alerte ROAS : la rentabilité publicitaire est sous le seuil de 2,5.</p>
               </div>
             )}
+            {stats.alerts.highPendingOrders && (
+              <div className="bg-amber-50 border border-amber-200 p-4 rounded-[14px] flex items-center gap-4 text-amber-800">
+                <AlertCircle className="shrink-0" />
+                <p className="text-sm font-semibold uppercase tracking-tight">
+                  {stats.pendingOrdersCount} commandes attendent une confirmation (plus de la moitié du total).
+                </p>
+              </div>
+            )}
             {stats.alerts.highAbandonment && (
               <div className="bg-amber-50 border border-amber-200 p-4 rounded-[14px] flex items-center gap-4 text-amber-800">
                 <AlertCircle className="shrink-0" />
-                <p className="text-sm font-semibold uppercase tracking-tight">Alerte flux : plus de 5 paniers abandonnés sur la dernière heure.</p>
+                <p className="text-sm font-semibold uppercase tracking-tight">
+                  Plusieurs paniers en cours n’ont pas bougé depuis 24 h : ils peuvent être relancés.
+                </p>
               </div>
             )}
           </motion.div>
@@ -135,62 +145,97 @@ const PerformanceTab: React.FC<{ stats: AdminStats }> = ({ stats }) => (
   </div>
 );
 
-/* ─── MOVEMENT TAB ─── */
-const MovementTab: React.FC<{ stats: AdminStats }> = ({ stats }) => (
+/* ─── MOVEMENT TAB ───
+ * P2-1 : cet onglet affichait deux listes que l'API ne renvoyait jamais
+ * (« Zéro panier abandonné récent » en permanence) et un « comportement
+ * indécis » qui n'avait aucune source de données. Il présente désormais les
+ * paniers réellement en cours (table `carts`) et les commandes à confirmer.
+ */
+const MovementTab: React.FC<{ stats: AdminStats }> = ({ stats }) => {
+  const openCarts = stats.openCarts || [];
+  const staleThreshold = Date.now() - 24 * 3600 * 1000;
+  return (
   <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-    {/* Paniers Abandonnés */}
+    {/* Paniers en cours */}
     <div className="bg-white p-8 rounded-[14px] border border-ink-100 shadow-sm">
       <div className="flex justify-between items-center mb-8">
-        <h2 className="text-xl font-semibold text-ink-950">Paniers Abandonnés</h2>
-        <span className="px-3 py-1 bg-amber-50 text-amber-700 text-[10px] font-semibold uppercase rounded-lg">Priorité de relance</span>
+        <h2 className="text-xl font-semibold text-ink-950">Paniers en cours</h2>
+        <span className="px-3 py-1 bg-amber-50 text-amber-700 text-[10px] font-semibold uppercase rounded-lg">Relance possible</span>
       </div>
       <div className="space-y-4">
-        {stats.abandonedCarts?.map((cart) => (
-          <div key={cart.id} className="p-4 bg-ink-50 rounded-[14px] flex justify-between items-center group hover:bg-ink-100 transition-colors">
-            <div className="flex items-center gap-4">
-              <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center font-semibold text-ink-400">{cart.user?.firstName?.[0]}</div>
-              <div>
-                <p className="text-sm font-bold text-ink-950">{cart.user?.firstName} {cart.user?.lastName}</p>
-                <p className="text-[10px] text-ink-400 font-bold uppercase">{cart.user?.phone || 'Pas de tel.'}</p>
+        {openCarts.map((cart) => {
+          const updated = new Date(cart.updatedAt);
+          const stale = Number.isFinite(updated.getTime()) && updated.getTime() < staleThreshold;
+          return (
+            <div key={cart.id} className="p-4 bg-ink-50 rounded-[14px] flex justify-between items-center group hover:bg-ink-100 transition-colors">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center font-semibold text-ink-400">
+                  {cart.user?.firstName?.[0] || '?'}
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-ink-950">
+                    {cart.user ? `${cart.user.firstName} ${cart.user.lastName}`.trim() : 'Compte supprimé'}
+                  </p>
+                  <p className="text-[10px] text-ink-400 font-bold uppercase">
+                    {cart.user?.phone || cart.user?.email || 'Pas de contact'}
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-sm font-semibold text-ink-950">{cart.total.toFixed(1)} DT</p>
+                <p className={`text-[10px] font-bold ${stale ? 'text-amber-700' : 'text-ink-400'}`}>
+                  {cart.itemCount} article{cart.itemCount > 1 ? 's' : ''} ·{' '}
+                  {Number.isFinite(updated.getTime())
+                    ? `${updated.toLocaleDateString('fr-TN')} ${updated.toLocaleTimeString('fr-TN', { hour: '2-digit', minute: '2-digit' })}`
+                    : 'date inconnue'}
+                </p>
               </div>
             </div>
-            <div className="text-right">
-              <p className="text-sm font-semibold text-ink-950">{cart.total} DT</p>
-              <p className="text-[10px] text-ink-400 font-bold">{new Date(cart.date).toLocaleTimeString('fr-TN')}</p>
-            </div>
-          </div>
-        ))}
-        {(!stats.abandonedCarts || stats.abandonedCarts.length === 0) && <p className="text-center text-ink-400 py-10 font-bold">Zéro panier abandonné récent.</p>}
+          );
+        })}
+        {openCarts.length === 0 && (
+          <p className="text-center text-ink-400 py-10 font-bold">Aucun panier en cours.</p>
+        )}
       </div>
+      <p className="mt-6 text-xs text-ink-400">
+        Un panier est listé dès qu’il contient au moins un article. Les paniers sans
+        mouvement depuis 24 h apparaissent en ambre.
+      </p>
     </div>
 
-    {/* Clients Indécis (Navigation tracker) */}
+    {/* Commandes à confirmer */}
     <div className="bg-white p-8 rounded-[14px] border border-ink-100 shadow-sm transition-all">
       <div className="flex justify-between items-center mb-8">
-        <h2 className="text-xl font-semibold text-ink-950">Clients Indécis</h2>
-        <span className="px-3 py-1 bg-ink-100 text-ink-700 text-[10px] font-semibold uppercase rounded-lg">A vu {'>'} 2 fois un produit</span>
+        <h2 className="text-xl font-semibold text-ink-950">Commandes à confirmer</h2>
+        <span className="px-3 py-1 bg-ink-100 text-ink-700 text-[10px] font-semibold uppercase rounded-lg">Statut « en attente »</span>
       </div>
       <div className="space-y-4">
-        {stats.undecidedCustomers?.map((cust) => (
-          <div key={cust._id} className="p-4 border border-ink-100 rounded-[14px] flex justify-between items-center">
-             <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-full bg-ink-100 text-ink-700 flex items-center justify-center font-semibold text-xs">UTM</div>
-                <div>
-                   <p className="text-sm font-bold text-ink-950">{cust.firstName} {cust.lastName}</p>
-                   <p className="text-xs text-ink-500 font-bold italic">{cust.email}</p>
-                </div>
-             </div>
-             <div className="text-right">
-                <p className="text-[10px] font-semibold text-ink-400 uppercase tracking-widest">Origine</p>
-                <p className="text-xs font-semibold text-ink-950">{cust.acquisitionSource || 'Organique'}</p>
-             </div>
-          </div>
-        ))}
-        {(!stats.undecidedCustomers || stats.undecidedCustomers.length === 0) && <p className="text-center text-ink-400 py-10 font-bold">Pas de comportement indécis détecté.</p>}
+        {(stats.recentOrders || [])
+          .filter((order) => order.status === 'pending')
+          .slice(0, 10)
+          .map((order) => (
+            <div key={order.id} className="p-4 border border-ink-100 rounded-[14px] flex justify-between items-center">
+              <div>
+                <p className="text-sm font-bold text-ink-950">Commande {(order.id || '').slice(0, 8).toUpperCase()}</p>
+                <p className="text-xs text-ink-500">
+                  {new Date(order.createdAt).toLocaleDateString('fr-TN')}
+                </p>
+              </div>
+              <p className="text-sm font-semibold text-ink-950">{Number(order.total).toFixed(1)} DT</p>
+            </div>
+          ))}
+        <p className="text-center text-ink-400 py-6 font-bold">
+          {stats.pendingOrdersCount || 0} commande{stats.pendingOrdersCount > 1 ? 's' : ''} en attente au total.
+        </p>
       </div>
+      <p className="mt-6 text-xs text-ink-400">
+        Ces commandes sont enregistrées mais pas encore confirmées : elles apparaissent
+        ici tant que leur statut n’a pas changé.
+      </p>
     </div>
   </div>
-);
+  );
+};
 
 /**
  * Le contrat `AdminStats.marketing` ne déclare que les indicateurs calculés

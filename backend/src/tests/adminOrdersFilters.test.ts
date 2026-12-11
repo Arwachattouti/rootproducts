@@ -15,9 +15,16 @@ type Order = Record<string, any>;
 const rows: Record<string, Order[]> = {};
 
 jest.mock('../db/supabaseRest', () => ({
-  selectRows: jest.fn(async (table: string, options: any = {}) =>
-    (rows[table] || []).slice(0, options.limit || 1000),
-  ),
+  selectRows: jest.fn(async (table: string, options: any = {}) => {
+    // `populateUsers` résout désormais tous les comptes en une requête
+    // (opérateur `in`) au lieu d'un `selectOne` par commande — P2-7.
+    const filter = options.filters?.id;
+    if (table === 'app_users' && filter && typeof filter === 'object' && filter.operator === 'in') {
+      const ids = String(filter.value).split(',');
+      return (rows.app_users || []).filter((user) => ids.includes(String(user.id)));
+    }
+    return (rows[table] || []).slice(0, options.limit || 1000);
+  }),
   // `populateUsers` lit app_users via selectOne : on reproduit la résolution du compte.
   selectOne: jest.fn(async (table: string, filter: Record<string, any>) => {
     if (table === 'app_users') {
