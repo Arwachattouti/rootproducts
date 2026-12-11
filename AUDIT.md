@@ -1,5 +1,14 @@
 ﻿# Audit technique et produit — ROOT history
 
+> **⚠️ Audit du 24 novembre 2026 — partiellement périmé.**
+> Les corrections effectuées le 11 décembre 2026 sont détaillées dans
+> [`docs/RAPPORT-CORRECTIONS.md`](docs/RAPPORT-CORRECTIONS.md) : 76 → 0 erreur
+> TypeScript, 90 → 0 erreur ESLint, tunnel de commande réparé, couche Mongoose
+> morte supprimée, sitemap/robots et paiement Paymee rendus fonctionnels.
+> Les constats ci-dessous décrivent l'état du dépôt **avant** ces corrections ;
+> ils sont conservés comme historique.
+# Audit technique et produit — ROOT history
+
 **Date de l’audit : 24 novembre 2026**  
 **Périmètre :** dépôt local `rootproducts` (code, configuration, routes, pages, styles, assets et dépendances verrouillées). Audit statique ; aucune modification applicative n’a été faite. Les notes reflètent le code observé et ne valent pas validation juridique ni test en production.
 
