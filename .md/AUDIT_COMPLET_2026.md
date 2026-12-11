@@ -389,12 +389,12 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 #### 🔴 CRITIQUE: Secrets en clair dans le repository
 
-📍 Fichier: `backend/.env:1-4`  
+📍 Fichier: `backend/.env` (avant rotation)  
 🔴 **Criticité**: BLOCKER ABSOLU  
 ❌ **Problème**:
 ```
-JWT_SECRET=UnSecretTresTresLongEtAleatoirePourLaSecurite12345
-MONGO_URI="mongodb+srv://arwachattouti_db_user:chattouti123@rootproducts..."
+JWT_SECRET=<SECRET_RÉVOQUÉ_ET_ROTÉ>
+MONGO_URI="<SECRET_RÉVOQUÉ_ET_ROTÉ>"
 ```
 
 **Impact Réel**:
@@ -420,7 +420,7 @@ node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
 3. Configurer les secrets dans votre hébergement (Vercel)
 ```bash
 # Dans Vercel Dashboard > Settings > Environment Variables
-MONGO_URI = "mongodb+srv://NEW_USER:NEW_PASSWORD@..."
+MONGO_URI = "mongodb+srv://<UTILISATEUR>:<MOT_DE_PASSE>@<CLUSTER>.mongodb.net/<BASE>"
 JWT_SECRET = "abc123def456..."
 ```
 
@@ -2049,7 +2049,7 @@ npm install -D jest-axe
 ```bash
 # .env.example (à committer dans Git)
 # === DATABASE ===
-MONGO_URI=mongodb+srv://user:password@cluster.mongodb.net/dbname
+MONGO_URI=mongodb+srv://<UTILISATEUR>:<MOT_DE_PASSE>@<CLUSTER>.mongodb.net/<BASE>
 
 # === JWT ===
 JWT_SECRET=your-super-secret-key-generate-with-crypto
@@ -2123,7 +2123,7 @@ secure: process.env.NODE_ENV === 'production' // Plus strict
 ✅ **Solution**: Configurer les backups MongoDB
 ```bash
 # Backup quotidien
-0 2 * * * mongodump --uri="mongodb+srv://..." --out=/backups/$(date +\%Y\%m\%d)
+0 2 * * * mongodump --uri="mongodb+srv://<UTILISATEUR>:<MOT_DE_PASSE>@<CLUSTER>.mongodb.net/<BASE>" --out=/backups/$(date +\%Y\%m\%d)
 
 # Uploader les backups sur S3 ou Cloudinary
 0 3 * * * aws s3 sync /backups s3://backup-bucket/mongodb

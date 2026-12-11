@@ -59,13 +59,13 @@ ENCRYPTION_KEY=xxx
 5. Remplacer `<username>` et `<password>` par les identifiants créés
 6. Exemple:
 ```
-mongodb+srv://rootproducts_prod:PASSWORD@rootproducts.mongodb.net/rootproducts_db?retryWrites=true&w=majority
+mongodb+srv://<UTILISATEUR>:<MOT_DE_PASSE>@<CLUSTER>.mongodb.net/<BASE>
 ```
 
 ### 2.3 Tester la connexion
 ```bash
 node -e "
-const uri = 'mongodb+srv://rootproducts_prod:PASSWORD@...';
+const uri = 'mongodb+srv://<UTILISATEUR>:<MOT_DE_PASSE>@<CLUSTER>.mongodb.net/<BASE>';
 const mongoose = require('mongoose');
 mongoose.connect(uri).then(() => {
   console.log('✅ Connexion MongoDB OK');
@@ -148,7 +148,7 @@ cd backend
 cat > .env << EOF
 NODE_ENV=development
 PORT=5000
-MONGO_URI=mongodb+srv://arwachattouti_db_user:chattouti123@rootproducts.edahbuf.mongodb.net/rootproducts_db?retryWrites=true&w=majority
+MONGO_URI=mongodb+srv://<UTILISATEUR>:<MOT_DE_PASSE>@<CLUSTER>.mongodb.net/<BASE>
 JWT_SECRET=$(node -e "console.log(require('crypto').randomBytes(64).toString('hex'))")
 JWT_REFRESH_SECRET=$(node -e "console.log(require('crypto').randomBytes(64).toString('hex'))")
 ENCRYPTION_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
