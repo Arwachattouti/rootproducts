@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /**
@@ -89,20 +89,27 @@ describe('contraste : la palette réellement calculée', () => {
 describe('usage réel dans les pages publiques', () => {
   const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
 
+  const listTsx = (directory: string): string[] => {
+    const absolute = resolve(process.cwd(), directory);
+    return readdirSync(absolute, { withFileTypes: true }).flatMap((entry) => {
+      const relative = `${directory}/${entry.name}`;
+      if (entry.isDirectory()) return listTsx(relative);
+      if (entry.isFile() && entry.name.endsWith('.tsx') && !entry.name.endsWith('.test.tsx')) {
+        return [relative];
+      }
+      return [];
+    });
+  };
+
+  // Cover every routed public/auth screen and every shared non-admin component,
+  // rather than maintaining a short allowlist that can miss a newly added page.
   const PAGES = [
-    'src/pages/utilisateur/Home.tsx',
-    'src/pages/utilisateur/Products.tsx',
-    'src/pages/utilisateur/ProductDetail.tsx',
-    'src/pages/utilisateur/Panier.tsx',
-    'src/pages/utilisateur/Paiement.tsx',
-    'src/pages/utilisateur/About.tsx',
-    'src/pages/utilisateur/Contact.tsx',
-    'src/pages/utilisateur/FAQ.tsx',
-    'src/pages/utilisateur/DeliveryReturns.tsx',
-    'src/components/Header.tsx',
-    'src/components/Footer.tsx',
-    'src/components/ProductCard.tsx',
-  ];
+    ...listTsx('src/pages/utilisateur'),
+    ...listTsx('src/pages/authentification'),
+    ...listTsx('src/components').filter((path) =>
+      !path.includes('/admin/') && !/\/Admin[^/]*\.tsx$/.test(path),
+    ),
+  ].sort();
 
   /**
    * Classes de TEXTE trop claires (`text-gray-400`, `text-[#4B2E05]/50`…).
@@ -110,9 +117,12 @@ describe('usage réel dans les pages publiques', () => {
    * un repère non textuel, dont la forme est aussi donnée par le contour.
    */
   const tooLight = (source: string): string[] => {
+    const code = source
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
     const found: string[] = [];
-    for (const match of source.matchAll(/text-gray-400\b/g)) found.push(match[0]);
-    for (const match of source.matchAll(/text-\[#4B2E05\]\/([0-9]+)/g)) {
+    for (const match of code.matchAll(/text-gray-400\b/g)) found.push(match[0]);
+    for (const match of code.matchAll(/text-\[#4B2E05\]\/([0-9]+)/g)) {
       if (Number(match[1]) < 70) found.push(match[0]);
     }
     return found;
@@ -120,10 +130,7 @@ describe('usage réel dans les pages publiques', () => {
 
   it.each(PAGES)('%s n’utilise plus de gris sous le seuil AA en texte', (page) => {
     // Les cartes de produits (composant partagé) sont vérifiées aussi.
-    const offenders = [
-      ...tooLight(read(page)),
-      ...(page.endsWith('ProductCard.tsx') ? [] : []),
-    ];
+    const offenders = tooLight(read(page));
     expect(offenders, `classes de texte trop claires dans ${page}`).toEqual([]);
   });
 
