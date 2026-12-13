@@ -2,8 +2,8 @@
 
 Date : 6 décembre 2026
 Branche : `arena/9f150b80-rootproducts`
-Périmètre : P2-5 — partie « historique de statut ». Les actions groupées
-restent à faire et sont listées en § 6.
+Périmètre : P2-5 — historique de statut **et** actions groupées (commits
+`aef1837` puis `41012ac`).
 
 ---
 
@@ -107,11 +107,21 @@ enregistré » et le client « date non enregistrée ».
 - **L'auteur est un identifiant**, pas un e-mail : l'historique est aussi lisible
   par le client, et l'e-mail d'un administrateur n'a pas à y figurer.
 
-## 6. Reste
+## 6. Actions groupées (même lot, second commit)
 
-- **P2-5 (suite)** : actions groupées sur plusieurs commandes (sélection +
-  transitions en lot). L'historique étant en place, chaque ligne du lot sera
-  traçable.
+- Sélection par case à cocher dans le tableau des commandes, avec un en-tête
+  « tout sélectionner » limité à la page affichée.
+- La sélection est **vidée** à chaque changement de page, de statut ou de
+  recherche : on ne peut pas agir sur une commande qui n'est plus à l'écran.
+- Trois actions en lot (confirmer, expédier, annuler). Chaque commande est
+  envoyée séparément à l'API : mêmes règles de transition qu'à l'unité, même
+  journal, donc une commande expédiée ne peut pas être « annulée en lot ».
+- Le compte rendu est **exact** : « 7 mises à jour, 2 refusées (AB12CD34,
+  EF56GH78) ». Un échec partiel est annoncé en erreur, jamais arrondi à un
+  succès.
+
+## 7. Reste
+
 - **P2-7 (suite)** : pagination SQL réelle.
 - **P2-8** : SMS branché ou retiré du discours.
 - **Back-office** : allergènes/conservation/DDM, slug d'article, aperçu d'image.
