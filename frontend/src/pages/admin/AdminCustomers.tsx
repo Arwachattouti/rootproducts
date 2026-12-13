@@ -4,11 +4,13 @@ import { Download, Eye, Lock, Mail, MapPin, Search, Trash2, Unlock } from 'lucid
 import { toast } from 'react-hot-toast';
 import { useGetAllUsersQuery, useUpdateUserMutation, useDeleteUserMutation } from '../../state/apiService';
 import { User } from '../../types';
+import { csvFileName, downloadCsv, nextSort, sortRows, toCsv } from '../../utils/tableTools';
 import { AdminShell } from '../../components/AdminLayout';
 import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
 import {
   ADMIN_ROW,
   STUDIO_ROW_ACTION,
+  AdminSortableTh,
   StudioBadge,
   StudioButton,
   StudioHeader,
@@ -51,9 +53,13 @@ const AdminCustomers: React.FC = () => {
   const [selectedCustomer, setSelectedCustomer] = useState<User | null>(null);
   const [toDelete, setToDelete] = useState<User | null>(null);
 
+  // P2-4 : tri par colonne (nom, e-mail, inscription, état).
+  const [sort, setSort] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+  const handleSort = (column: string) => setSort((current) => nextSort(current, column));
+
   const filteredCustomers = useMemo(() => {
     const needle = searchTerm.trim().toLowerCase();
-    return customers.filter((customer) => {
+    const filtered = customers.filter((customer) => {
       const haystack = `${customer.firstName || ''} ${customer.lastName || ''} ${customer.email || ''}`.toLowerCase();
       const matchesSearch = !needle || haystack.includes(needle);
       const matchesStatus =
@@ -61,7 +67,12 @@ const AdminCustomers: React.FC = () => {
         (statusFilter === 'active' ? Boolean(customer.isActive) : !customer.isActive);
       return matchesSearch && matchesStatus;
     });
-  }, [customers, searchTerm, statusFilter]);
+    if (!sort) return filtered;
+    // Le nom est composé : on trie sur une clé calculée, sans dénaturer l'objet.
+    const key = sort.key === 'name' ? 'fullName' : sort.key;
+    const rows = filtered.map((customer) => ({ ...customer, fullName: fullName(customer) }));
+    return sortRows(rows, key, sort.direction);
+  }, [customers, searchTerm, statusFilter, sort]);
 
   /* Indicateurs calculés sur les données réellement chargées. */
   const activeCount = customers.filter((customer) => customer.isActive).length;
@@ -99,28 +110,18 @@ const AdminCustomers: React.FC = () => {
     }
   };
 
+  // P2-4 : export CSV de ce que l'admin voit (filtres et tri appliqués),
+  // via l'utilitaire partagé et testé — plus de code d'export par écran.
   const exportCustomers = () => {
-    const headers = ['ID', 'Nom complet', 'Email', 'Ville', 'Statut', 'Inscription'];
-    const rows = filteredCustomers.map((customer) => [
-      customer._id || customer.id || '',
-      fullName(customer),
-      customer.email || '',
-      customer.address?.city || '',
-      customer.isActive ? 'Actif' : 'Bloqué',
-      customer.createdAt ? new Date(customer.createdAt).toLocaleDateString('fr-FR') : '',
+    const csv = toCsv(filteredCustomers, [
+      { header: 'ID', value: (customer) => customer._id || customer.id || '' },
+      { header: 'Nom complet', value: (customer) => fullName(customer) },
+      { header: 'Email', value: (customer) => customer.email || '' },
+      { header: 'Ville', value: (customer) => customer.address?.city || '' },
+      { header: 'Statut', value: (customer) => (customer.isActive ? 'Actif' : 'Bloqué') },
+      { header: 'Inscription', value: (customer) => (customer.createdAt ? new Date(customer.createdAt).toLocaleDateString('fr-FR') : '') },
     ]);
-    // Le CSV est échappé : une virgule dans un nom ne décale plus les colonnes.
-    const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
-    const csv = [headers, ...rows].map((row) => row.map((cell) => escape(String(cell))).join(',')).join('\n');
-    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `clients_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    downloadCsv(csv, csvFileName('clients'));
   };
 
   const rowActions = (customer: User) => {
@@ -251,10 +252,10 @@ const AdminCustomers: React.FC = () => {
             <StudioTable aria-label="Annuaire clients" className="hidden lg:block">
               <StudioThead>
                 <tr>
-                  <StudioTh>Client</StudioTh>
-                  <StudioTh>Contact</StudioTh>
-                  <StudioTh>Inscription</StudioTh>
-                  <StudioTh>État</StudioTh>
+                  <AdminSortableTh column="name" sort={sort} onSort={handleSort}>Client</AdminSortableTh>
+                  <AdminSortableTh column="email" sort={sort} onSort={handleSort}>Contact</AdminSortableTh>
+                  <AdminSortableTh column="createdAt" sort={sort} onSort={handleSort}>Inscription</AdminSortableTh>
+                  <AdminSortableTh column="isActive" sort={sort} onSort={handleSort}>État</AdminSortableTh>
                   <StudioTh align="right">Actions</StudioTh>
                 </tr>
               </StudioThead>

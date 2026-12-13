@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  Download,
   ExternalLink,
   Eye,
   Receipt,
@@ -25,6 +26,7 @@ import {
   AdminStatGrid,
   AdminTable,
   AdminTd,
+  AdminSortableTh,
   AdminTh,
   AdminThead,
   AdminToolbar,
@@ -36,6 +38,7 @@ import {
 } from '../../components/admin/ui';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
 import { writeHeaders } from '../../utils/csrf';
+import { csvFileName, downloadCsv, nextSort, sortRows, toCsv } from '../../utils/tableTools';
 
 type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
 
@@ -112,6 +115,44 @@ const AdminOrders: React.FC = () => {
   const [notice, setNotice] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
   // Détail en modale : plus de navigation hors de l'écran pour consulter une commande.
   const [detail, setDetail] = useState<AdminOrder | null>(null);
+  // P2-4 : tri par colonne sur la page affichée. Le tri serveur n'est pas
+  // proposé ici : la pagination porte déjà sur le résultat filtré, et un tri
+  // local garde la manipulation instantanée sans nouvelle requête.
+  const [sort, setSort] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+  const handleSort = (column: string) => setSort((current) => nextSort(current, column));
+
+  const visibleOrders = useMemo(() => {
+    if (!sort) return orders;
+    if (sort.key === 'customer') {
+      const rows = orders.map((order) => ({
+        ...order,
+        customerName: order.user
+          ? `${order.user.firstName || ''} ${order.user.lastName || ''}`.trim()
+          : '',
+      }));
+      return sortRows(rows, 'customerName', sort.direction);
+    }
+    return sortRows(orders, sort.key, sort.direction);
+  }, [orders, sort]);
+
+  // P2-4 : export CSV de la page affichée (filtres serveur et tri compris).
+  const exportOrders = () => {
+    const csv = toCsv(visibleOrders, [
+      { header: 'Référence', value: (order) => orderId(order) },
+      { header: 'Date', value: (order) => (order.createdAt ? new Date(order.createdAt).toLocaleDateString('fr-FR') : '') },
+      { header: 'Client', value: (order) => (order.user ? `${order.user.firstName || ''} ${order.user.lastName || ''}`.trim() : '') },
+      { header: 'Email', value: (order) => order.user?.email || '' },
+      { header: 'Téléphone', value: (order) => order.customerPhone || order.shippingAddress?.phone || '' },
+      { header: 'Ville', value: (order) => order.shippingAddress?.city || '' },
+      { header: 'Gouvernorat', value: (order) => order.shippingAddress?.governorate || '' },
+      { header: 'Articles', value: (order) => units(order) },
+      { header: 'Total (TND)', value: (order) => Number(order.total || 0).toFixed(3) },
+      { header: 'Paiement', value: (order) => (order.isPaid ? 'Payée' : 'À encaisser') },
+      { header: 'Statut', value: (order) => STATUS_LABEL[order.status] || order.status },
+      { header: 'Suivi', value: (order) => order.trackingNumber || '' },
+    ]);
+    downloadCsv(csv, csvFileName('commandes'));
+  };
 
   const query = useMemo(() => {
     const params = new URLSearchParams({ page: String(page), limit: '20' });
@@ -252,13 +293,23 @@ const AdminOrders: React.FC = () => {
           title="Commandes"
           description="Suivi des commandes, du paiement et des expéditions."
           actions={
-            <AdminButton
-              variant="secondary"
-              onClick={fetchOrders}
-              icon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
-            >
-              Rafraîchir
-            </AdminButton>
+            <>
+              <AdminButton
+                variant="secondary"
+                onClick={exportOrders}
+                icon={<Download className="h-4 w-4" aria-hidden="true" />}
+                disabled={visibleOrders.length === 0}
+              >
+                Exporter en CSV
+              </AdminButton>
+              <AdminButton
+                variant="secondary"
+                onClick={fetchOrders}
+                icon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
+              >
+                Rafraîchir
+              </AdminButton>
+            </>
           }
         />
 
@@ -373,16 +424,16 @@ const AdminOrders: React.FC = () => {
               <AdminTable aria-label="Liste des commandes">
                 <AdminThead>
                   <tr>
-                    <AdminTh>Référence</AdminTh>
-                    <AdminTh>Client</AdminTh>
-                    <AdminTh>Articles</AdminTh>
-                    <AdminTh>Total</AdminTh>
-                    <AdminTh>Statut</AdminTh>
+                    <AdminSortableTh column="id" sort={sort} onSort={handleSort}>Référence</AdminSortableTh>
+                    <AdminSortableTh column="customer" sort={sort} onSort={handleSort}>Client</AdminSortableTh>
+                    <AdminSortableTh column="items" sort={sort} onSort={handleSort}>Articles</AdminSortableTh>
+                    <AdminSortableTh column="total" sort={sort} onSort={handleSort} align="right">Total</AdminSortableTh>
+                    <AdminSortableTh column="status" sort={sort} onSort={handleSort}>Statut</AdminSortableTh>
                     <AdminTh align="right">Actions</AdminTh>
                   </tr>
                 </AdminThead>
                 <tbody>
-                  {orders.map((order) => {
+                  {visibleOrders.map((order) => {
                     const id = orderId(order);
                     return (
                       <tr key={id} className={ADMIN_ROW}>

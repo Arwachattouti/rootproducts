@@ -1,4 +1,5 @@
 import React from 'react';
+import { ArrowUpDown } from 'lucide-react';
 
 /**
  * Système de design du back-office — palette noir / blanc / gris.
@@ -616,6 +617,47 @@ export const AdminTh: React.FC<{
     {children}
   </th>
 );
+
+/**
+ * P2-4 : en-tête de colonne triable. Le tableau reste triable au clavier
+ * (c'est un `<button>` dans le `<th>`) et le sens courant est annoncé aux
+ * lecteurs d'écran par `aria-sort`, pas seulement par une flèche visuelle.
+ */
+export const AdminSortableTh: React.FC<{
+  children: React.ReactNode;
+  column: string;
+  sort: { key: string; direction: 'asc' | 'desc' } | null;
+  onSort: (column: string) => void;
+  align?: 'left' | 'right';
+  className?: string;
+}> = ({ children, column, sort, onSort, align = 'left', className = '' }) => {
+  const active = sort?.key === column;
+  const ariaSort = active ? (sort?.direction === 'asc' ? 'ascending' : 'descending') : 'none';
+  return (
+    <th
+      scope="col"
+      aria-sort={ariaSort}
+      className={`${STUDIO_EYEBROW} px-4 py-3 sm:px-5 ${
+        align === 'right' ? 'text-right' : 'text-left'
+      } ${className}`}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(column)}
+        className={`inline-flex items-center gap-1.5 rounded transition-colors hover:text-ink-950 ${
+          active ? 'text-ink-950' : ''
+        } ${align === 'right' ? 'flex-row-reverse' : ''}`}
+        title={`Trier par ${String(children)}`}
+      >
+        <span>{children}</span>
+        <ArrowUpDown
+          className={`h-3 w-3 shrink-0 ${active ? 'opacity-100' : 'opacity-40'}`}
+          aria-hidden="true"
+        />
+      </button>
+    </th>
+  );
+};
 
 export const AdminTd: React.FC<{
   children?: React.ReactNode;
