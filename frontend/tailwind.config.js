@@ -74,9 +74,22 @@ export default {
         caption: ['0.75rem', { lineHeight: '1.15rem' }], // 12px
         body: ['0.875rem', { lineHeight: '1.4rem' }], // 14px
         lead: ['1rem', { lineHeight: '1.6rem' }], // 16px
+        // Ordered public UI scale from the design audit: text-site-12 … text-site-48.
+        'site-12': ['0.75rem', { lineHeight: '1.15rem' }],
+        'site-14': ['0.875rem', { lineHeight: '1.4rem' }],
+        'site-16': ['1rem', { lineHeight: '1.6rem' }],
+        'site-18': ['1.125rem', { lineHeight: '1.75rem' }],
+        'site-24': ['1.5rem', { lineHeight: '2rem' }],
+        'site-32': ['2rem', { lineHeight: '2.5rem' }],
+        'site-48': ['3rem', { lineHeight: '1.1' }],
       },
       borderRadius: {
-        // Rayons nommés, sur l'échelle réellement utilisée à l'écran.
+        // Small-to-large radius scale for public UI primitives.
+        'site-8': '0.5rem',
+        'site-12': '0.75rem',
+        'site-16': '1rem',
+        'site-24': '1.5rem',
+        // Existing expressive values remain available; no existing screen is restyled.
         card: '1.5rem', // 24px — ex. rounded-[1.5rem]
         panel: '2rem', // 32px — ex. rounded-[2rem]
         hero: '2.5rem', // 40px — ex. rounded-[2.5rem]

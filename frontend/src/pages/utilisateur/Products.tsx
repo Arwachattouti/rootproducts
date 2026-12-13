@@ -6,6 +6,7 @@ import {
   SlidersHorizontal, Check, X, Filter, Search
 } from 'lucide-react';
 import ProductCard from '../../components/ProductCard';
+import { Button, EmptyState } from '../../components/ui';
 import { useGetProductsQuery } from '../../state/apiService';
 import { Helmet } from 'react-helmet-async';
 import { getSiteUrl } from '../../config/company';
@@ -716,46 +717,17 @@ const Products: React.FC = () => {
 
             {/* Contenu : produits ou état vide */}
             {processedProducts.length === 0 ? (
-              <div
-                className="
-                  text-center
-                  py-12 sm:py-16 md:py-20
-                  px-4 sm:px-6
-                  bg-gray-50 rounded-2xl sm:rounded-3xl
-                  border-2 border-dashed border-gray-200
-                "
-              >
-                <AlertCircle
-                  className="
-                    h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12
-                    mx-auto mb-3 sm:mb-4
-                    text-gray-500
-                  "
-                />
-                <h3
-                  className="
-                    font-seasons text-cacao
-                    text-sm sm:text-base md:text-lg
-                    mb-1 sm:mb-2
-                  "
-                >
-                  Aucun produit trouvé
-                </h3>
-                <p className="text-[10px] sm:text-xs text-gray-500 mb-4">
-                  Essayez de modifier vos critères de recherche
-                </p>
-                <button type="button"
-                  onClick={handleResetFilters}
-                  className="
-                    text-olive font-bold
-                    text-[10px] sm:text-xs
-                    underline underline-offset-4
-                    hover:text-[#2d6a2a] transition-colors
-                  "
-                >
-                  RÉINITIALISER LES FILTRES
-                </button>
-              </div>
+              <EmptyState
+                className="py-12 sm:py-16 md:py-20"
+                icon={<AlertCircle className="h-9 w-9 sm:h-10 sm:w-10" />}
+                title="Aucun produit trouvé"
+                description="Essayez de modifier vos critères de recherche"
+                action={(
+                  <Button variant="outline" size="sm" onClick={handleResetFilters}>
+                    Réinitialiser les filtres
+                  </Button>
+                )}
+              />
             ) : (
               <div
                 className={`
