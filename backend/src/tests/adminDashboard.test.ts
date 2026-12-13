@@ -174,8 +174,28 @@ describe('getAdminAnalytics', () => {
         const { body } = await run(getAdminAnalytics, { query: { days: '30' } });
         expect(body.totalOrders).toBe(4);
         expect(body.totalRevenue).toBe(74);
+        expect(body.paidRevenue).toBe(22.2);
         expect(body.averageOrderValue).toBe(18.5);
         expect(body.topProducts[0]).toMatchObject({ name: 'Dattes', quantity: 3 });
+    });
+
+    it('donne le MÊME chiffre d’affaires que le tableau de bord (P2-3)', async () => {
+        // Avant ce correctif, les deux écrans utilisaient deux calculs : l'un
+        // comptait toutes les commandes valides, l'autre seulement les payées.
+        const analytics = await run(getAdminAnalytics, { query: { days: '30' } });
+        const dashboard = await run(getAdminDashboardStats);
+        expect(analytics.body.totalRevenue).toBe(dashboard.body.totalRevenue);
+    });
+
+    it('expose les pages les plus vues (jamais affichées avant P2-3)', async () => {
+        rows.visits = [
+            { id: 'v1', visitorId: 'a', path: '/products', visitedAt: iso(0) },
+            { id: 'v2', visitorId: 'b', path: '/products', visitedAt: iso(0) },
+            { id: 'v3', visitorId: 'a', path: '/', visitedAt: iso(1) },
+        ];
+        const { body } = await run(getAdminAnalytics, { query: { days: '30' } });
+        expect(body.topPages[0]).toMatchObject({ path: '/products', views: 2, visitors: 2 });
+        expect(body.graph.length).toBeGreaterThan(0);
     });
 });
 

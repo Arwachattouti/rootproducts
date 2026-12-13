@@ -18,12 +18,16 @@ import { writeHeaders } from '../../utils/csrf';
 
 interface Analytics {
   totalRevenue: number;
+  /** Part réellement encaissée (commandes payées). Exposée depuis P2-3. */
+  paidRevenue?: number;
   totalOrders: number;
   averageOrderValue: number;
   conversionRate: number;
   uniqueVisitors: number;
   topProducts: Array<{ name: string; quantity?: number; revenue: number }>;
   revenueByDay: Array<{ date: string; revenue: number; orders?: number }>;
+  /** Pages les plus vues : l'API les calculait sans qu'aucun écran ne les affiche. */
+  topPages?: Array<{ path: string; views: number; visitors: number }>;
 }
 
 /**
@@ -115,7 +119,11 @@ const AdminAnalytics: React.FC = () => {
               <AdminStatCard
                 label="Panier moyen"
                 value={`${Number(analytics.averageOrderValue || 0).toFixed(2)} TND`}
-                hint="CA ÷ nombre de commandes"
+                hint={
+                  analytics.paidRevenue === undefined
+                    ? 'CA ÷ nombre de commandes'
+                    : `Encaissé : ${money(analytics.paidRevenue)}`
+                }
                 icon={<TrendingUp className="h-4 w-4" aria-hidden="true" />}
               />
               <AdminStatCard
@@ -188,6 +196,33 @@ const AdminAnalytics: React.FC = () => {
                   <AdminEmpty
                     title="Aucune vente sur la période"
                     description="Le graphique s’affichera dès la première commande enregistrée."
+                  />
+                )}
+              </section>
+
+              <section className={`${SURFACE} p-5 sm:p-6`}>
+                <AdminSectionTitle
+                  title="Pages les plus vues"
+                  description={`Trafic mesuré sur ${days} jours.`}
+                />
+                {analytics.topPages?.length ? (
+                  <ul className="divide-y divide-gray-50">
+                    {analytics.topPages.map((page) => (
+                      <li key={page.path} className="flex items-center justify-between gap-3 py-3">
+                        <span className="min-w-0 truncate text-sm font-medium text-ink-900">
+                          {page.path}
+                        </span>
+                        <span className="shrink-0 text-xs font-semibold text-ink-500">
+                          {page.views} vue{page.views > 1 ? 's' : ''} · {page.visitors} visiteur
+                          {page.visitors > 1 ? 's' : ''}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <AdminEmpty
+                    title="Aucun trafic enregistré"
+                    description="Les pages s’afficheront dès les premières visites suivies."
                   />
                 )}
               </section>

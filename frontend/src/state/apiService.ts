@@ -1,7 +1,7 @@
 // frontend/src/state/apiService.ts
 
 import { createApi, fetchBaseQuery, type FetchArgs } from '@reduxjs/toolkit/query/react';
-import { Product, User, LoginCredentials, RegisterData, Order, Cart, BlogPost, AdminStats, Settings, Coupon, Message, Producer, ProducerPayload, Workshop, WorkshopPayload, WorkshopBooking, BookingPayload, MarketingMetrics, MarketingPayload, AnalyticsSummary, RealTimeVisitors, TopPage } from '../types';
+import { Product, User, LoginCredentials, RegisterData, Order, Cart, BlogPost, AdminStats, Settings, Coupon, Message, Producer, ProducerPayload, Workshop, WorkshopPayload, WorkshopBooking, BookingPayload, MarketingMetrics, MarketingPayload, AnalyticsSummary, TopPage } from '../types';
 
 const rawBaseQuery = fetchBaseQuery({
     baseUrl: '/api/',
@@ -356,16 +356,23 @@ export const apiService = createApi({
         }),
 
         // --- ANALYTICS ---
+        /*
+         * P2-3 : ces trois requêtes étaient déclarées et l'API les servait,
+         * mais AUCUN écran ne les utilisait — deux systèmes de calcul
+         * coexistaient donc. Le calcul est maintenant unique côté serveur
+         * (`AnalyticsService`) et l'écran Analyse consomme `getTopPages`.
+         * `getAnalyticsSummary` reste disponible pour un tableau de trafic
+         * détaillé ; `getRealTimeVisitors` n'était appelé nulle part et
+         * n'a plus de raison d'être exposé tant qu'aucun écran ne l'affiche.
+         */
         getAnalyticsSummary: builder.query<AnalyticsSummary, number | void>({
             query: (days = 30) => `analytics/summary?days=${days}`,
-            providesTags: ['Order', 'User', 'Product'], // Invalidate/update based on these changes
-        }),
-        getRealTimeVisitors: builder.query<RealTimeVisitors, void>({
-            query: () => 'analytics/realtime',
-            // Typically polling is used here without pure caching tags
+            providesTags: ['Order', 'User', 'Product'],
         }),
         getTopPages: builder.query<TopPage[], number | void>({
-            query: (days = 30) => `analytics/pages?days=${days}`,
+            query: (days = 30) => `analytics/pages?days=${days}&limit=8`,
+            transformResponse: (response: { pages?: TopPage[] } | TopPage[]) =>
+                Array.isArray(response) ? response : (response.pages ?? []),
         }),
         
         // --- SETTINGS ---
@@ -639,7 +646,6 @@ export const {
     useTrackPageMutation,
     useTrackVisitMutation,
     useGetAnalyticsSummaryQuery,
-    useGetRealTimeVisitorsQuery,
     useGetTopPagesQuery,
     useGetSettingsQuery,
     useGetShippingSettingsQuery,

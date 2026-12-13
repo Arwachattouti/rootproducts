@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/AuthMiddleware';
 import { selectOne, selectRows } from '../db/supabaseRest';
 import { logger } from '../utils/logger';
+import { analyticsSummary, analyticsTopPages } from '../services/AnalyticsService';
 
 /**
  * API d'administration — alimentée par les données réelles (Supabase).
@@ -295,37 +296,27 @@ export const getAdminDashboardStats = async (_req: AuthenticatedRequest, res: Re
 export const getAdminAnalytics = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const days = Math.min(Math.max(parseInt(String(req.query.days || '30'), 10) || 30, 1), 365);
-    const orders = await selectRows('orders', { limit: 2000 });
-    const visits = await selectRows('visits', { limit: 2000, order: 'visited_at.desc' }).catch(() => []);
-
-    const since = startOfDay(days).getTime();
-    const periodOrders = orders.filter((order) => new Date(String(order.createdAt)).getTime() >= since);
-    const validPeriod = periodOrders.filter((order) => order.status !== 'cancelled');
-    const totalRevenue = validPeriod.reduce((sum, order) => sum + asNumber(order.total), 0);
-
-    const uniqueVisitors = new Set(
-      visits
-        .filter((visit) => visitTimestamp(visit) >= since)
-        .map((visit) => String(visit.visitorId || visit.id)),
-    ).size;
-
-    const perDay = new Map<string, { revenue: number; orders: number }>();
-    for (const order of validPeriod) {
-      const date = dayKey(order.createdAt);
-      const current = perDay.get(date) || { revenue: 0, orders: 0 };
-      current.revenue += asNumber(order.total);
-      current.orders += 1;
-      perDay.set(date, current);
-    }
+    // P2-3 : un seul calcul pour tout le back-office (AnalyticsService).
+    // L'écran Analyse affiche en plus les pages les plus vues, qui existaient
+    // dans `/api/analytics/pages` sans qu'aucun écran ne les appelle.
+    const [summary, topPages] = await Promise.all([
+      analyticsSummary(days),
+      analyticsTopPages(days, 8),
+    ]);
 
     res.status(200).json({
-      totalRevenue: round2(totalRevenue),
-      totalOrders: validPeriod.length,
-      averageOrderValue: validPeriod.length ? round2(totalRevenue / validPeriod.length) : 0,
-      conversionRate: uniqueVisitors > 0 ? round2((validPeriod.length / uniqueVisitors) * 100) : 0,
-      uniqueVisitors,
-      topProducts: aggregateSoldProducts(orders, days).slice(0, 5),
-      revenueByDay: [...perDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ date, ...v, revenue: round2(v.revenue) })),
+      totalRevenue: summary.totalRevenue,
+      paidRevenue: summary.paidRevenue,
+      totalOrders: summary.totalOrders,
+      averageOrderValue: summary.averageOrderValue,
+      conversionRate: summary.conversionRate,
+      uniqueVisitors: summary.uniqueVisitors,
+      topProducts: summary.topProducts,
+      revenueByDay: summary.revenueByDay,
+      topPages,
+      // Le graphique de trafic existait dans l'API analytics mais n'était
+      // affiché nulle part : il est désormais fourni avec le reste.
+      graph: summary.graph,
     });
   } catch (error: any) {
     logger.error('Admin analytics failed', { error: error.message });
