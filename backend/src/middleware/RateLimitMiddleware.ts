@@ -3,53 +3,6 @@ import { Request, Response } from 'express';
 import { logger } from '../utils/logger';
 
 /**
- * Store pour persist les rate limits entre requêtes
- * En production, utiliser Redis pour shared state entre serveurs
- */
-const createStore = () => {
-  const store = new Map<string, { count: number; resetTime: number }>();
-
-  return {
-    incr: (key: string) => {
-      const now = Date.now();
-      let entry = store.get(key);
-
-      if (!entry || now > entry.resetTime) {
-        entry = { count: 0, resetTime: now + 15 * 60 * 1000 }; // 15 min window
-      }
-
-      entry.count++;
-      store.set(key, entry);
-      return entry.count;
-    },
-
-    decrement: (key: string) => {
-      const entry = store.get(key);
-      if (entry && entry.count > 0) {
-        entry.count--;
-      }
-    },
-
-    resetKey: (key: string) => {
-      store.delete(key);
-    },
-
-    // Cleanup every hour
-    cleanup: () => {
-      const now = Date.now();
-      for (const [key, entry] of store.entries()) {
-        if (now > entry.resetTime) {
-          store.delete(key);
-        }
-      }
-    },
-  };
-};
-
-const memoryStore = createStore();
-setInterval(() => memoryStore.cleanup(), 60 * 60 * 1000);
-
-/**
  * Clé de limitation par IP, **conforme IPv6**.
  *
  * `express-rate-limit` v7+ refuse un `keyGenerator` qui lit une IP sans passer
@@ -59,8 +12,11 @@ setInterval(() => memoryStore.cleanup(), 60 * 60 * 1000);
  * `x-forwarded-for` : les limiteurs de connexion, d'inscription et de mot de
  * passe étaient donc signalés en erreur par la bibliothèque.
  *
- * `req.ip` est fiable ici parce que le serveur déclare ses proxies de confiance
- * (`app.set('trust proxy', …)` dans `server.ts`).
+ * `req.ip` dépend de la configuration Express `trust proxy`. Le serveur ne
+ * configure actuellement pas cette option : par défaut, Express ignore donc
+ * `X-Forwarded-For` et utilise l'adresse du pair réseau. En production derrière
+ * un proxy, la politique `trust proxy` doit être définie selon la topologie
+ * réelle avant de considérer les IP clientes comme distinctes.
  */
 const ipKey = (req: Request): string => {
   const ip = req.ip || req.socket?.remoteAddress || 'unknown';
