@@ -1,4 +1,4 @@
-# Lot 11 — Back-office : mentions légales produit, slug d'article, tri/export du catalogue
+# Lot 11 — Back-office : mentions légales produit, slug d'article, tri/export catalogue, stock et retours
 
 Date : 6 décembre 2026
 Branche : `arena/9f150b80-rootproducts`
@@ -63,6 +63,27 @@ peut saisir une information, alors que la saisie est perdue ou absente.**
 - Bouton désactivé si la liste filtrée est vide (pas de fichier d'en-têtes
   seul).
 
+### 2.4 Tri et export sur Stock et Retours (P2-4, suite et fin)
+
+- **Stock / Inventaire** (`AdminInventory.tsx`) : tri par colonne sur Produit,
+  Stock, Seuil et Gravité ; export CSV de 5 colonnes (produit, état, stock
+  actuel, seuil, gravité). L'export porte sur les lignes **affichées** après
+  recherche, filtre de gravité et tri.
+- **Retours** (`AdminReturns.tsx`) : tri par Commande, Motif, Statut et
+  Remboursement ; export CSV de 6 colonnes.
+- **Point important** : le tri des retours passe par la projection `row()` qui
+  produit les **libellés affichés**. Trier la valeur brute de l'API trierait
+  `approved` avant `requested`, c'est-à-dire « Approuvé » avant « Demandé »
+  dans un ordre que l'admin ne peut pas expliquer. Une clé triée doit
+  correspondre à ce qui est écrit à l'écran.
+
+**Bug réel trouvé par les nouveaux tests** : `AdminReturns` appelait `row()`
+dans un `useMemo` déclaré **avant** la définition de `row` dans le composant
+(`ReferenceError: Cannot access 'row' before initialization`). L'écran plantait
+au premier tri. La projection a été sortie du composant — une fonction pure,
+sans état, n'a pas à y vivre. Ce défaut n'était détectable ni par `tsc` ni par
+`eslint` : seule l'exécution le révèle.
+
 ## 3. Vérifications exécutées (ce qui est **vérifié**)
 
 | Contrôle | Résultat |
@@ -71,8 +92,18 @@ peut saisir une information, alors que la saisie est perdue ou absente.**
 | Back `npx jest` | ✅ **249/249** (17 suites, +4 pour ce lot) |
 | Front `npx tsc -p tsconfig.app.json --noEmit` | ✅ 0 erreur |
 | Front `npx eslint .` | ✅ 0 erreur, 11 avertissements (inchangé) |
-| Front `npx vitest run` | ✅ **383/383** |
+| Front `npx vitest run` | ✅ **388/388** (+5 pour Stock et Retours) |
 | Front `npx vite build` | ✅ OK |
+
+Nouveaux tests front (`adminStockReturns.render.test.tsx`, jsdom, `fetch`
+simulé, téléchargement capturé) :
+
+- Stock : tri croissant puis décroissant par stock ;
+- Stock : le CSV contient exactement les lignes affichées, dans l'ordre trié ;
+- Retours : tri des remboursements dans les deux sens ;
+- Retours : le statut est trié sur le **libellé** (« Approuvé » avant
+  « Demandé »), pas sur la valeur d'API ;
+- Retours : export avec libellés lisibles et montant formaté.
 
 Nouveaux tests back (`productCatalog.test.ts`) :
 
@@ -105,11 +136,10 @@ séquencement, pas un bug du code.
   conséquence annoncée dans l'interface.
 - **Tri local, pas SQL** : le catalogue fait 23 produits et l'API renvoie la
   page complète. Le tri SQL (P2-7) reste à faire pour les volumes supérieurs.
+  L'inventaire et les retours sont aussi triés localement : ces deux écrans
+  chargent la totalité de leur liste.
 
 ## 6. Reste à faire dans le même axe
 
-- Tri/export sur **Stock** (`AdminInventory`) et **Retours** (`AdminReturns`) :
-  ces deux écrans utilisent les mêmes utilitaires et n'ont pas encore été
-  traités.
 - P2-7 (pagination/tri SQL), P2-8 (SMS), § 7 de l'audit (15 allégations santé à
   valider) : hors périmètre de ce lot.

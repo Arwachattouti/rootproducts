@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, RefreshCw, Search, Undo2, X } from 'lucide-react';
+import { Check, Download, RefreshCw, Search, Undo2, X } from 'lucide-react';
 import { AdminShell } from '../../components/AdminLayout';
 import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
 import {
@@ -10,6 +10,7 @@ import {
   AdminPageHeader,
   AdminSearch,
   AdminSelect,
+  AdminSortableTh,
   AdminStatCard,
   AdminStatGrid,
   AdminTable,
@@ -25,6 +26,7 @@ import {
 } from '../../components/admin/ui';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
 import { writeHeaders } from '../../utils/csrf';
+import { csvFileName, downloadCsv, nextSort, sortRows, toCsv } from '../../utils/tableTools';
 
 type ReturnStatus = 'requested' | 'approved' | 'rejected' | 'in_transit' | 'received' | 'completed';
 
@@ -72,6 +74,24 @@ const amount = (item: AdminReturn) => Number(item.refundAmount ?? item.refund?.a
 const money = (value: number) => `${value.toFixed(3)} TND`;
 const date = (value?: string) =>
   value ? new Date(value).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+
+/**
+ * Projection d'un retour vers les valeurs réellement affichées (référence
+ * courte, libellés, montant). Définie hors du composant : le tri la consomme
+ * dans un `useMemo`, elle doit donc exister avant le premier rendu.
+ */
+const row = (item: AdminReturn) => {
+  const id = item.id || item._id || '';
+  return {
+    key: id,
+    reference: item.orderNumber || id.slice(0, 8).toUpperCase(),
+    createdAt: date(item.createdAt),
+    reason: REASON_LABEL[item.reason] || item.reason,
+    notes: item.notes,
+    status: item.status,
+    amount: amount(item),
+  };
+};
 
 /**
  * Retours et remboursements.
@@ -180,6 +200,23 @@ const AdminReturns: React.FC = () => {
     );
   }, [returns, search]);
 
+  /**
+   * P2-4 (suite) : tri par colonne sur les retours affichés.
+   * Les clés triées sont les valeurs *normalisées* de `row()` — un statut trié
+   * brut trierait par identifiant technique (`requested`, `approved`…), pas
+   * par le libellé que l'admin a sous les yeux.
+   */
+  const [sort, setSort] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+  const handleSort = (column: string) => setSort((current) => nextSort(current, column));
+
+  const sorted = useMemo(() => {
+    if (!sort) return filtered;
+    // Une seule normalisation par ligne, puis tri sur la valeur calculée.
+    const enriched = filtered.map((item) => ({ item, view: row(item) }));
+    const ordered = sortRows(enriched, `view.${sort.key}`, sort.direction);
+    return ordered.map((entry) => entry.item);
+  }, [filtered, sort]);
+
   // Statistiques réelles sur les retours chargés.
   const pending = returns.filter((item) => item.status === 'requested').length;
   const approved = returns.filter((item) => item.status === 'approved').length;
@@ -223,19 +260,6 @@ const AdminReturns: React.FC = () => {
     );
   };
 
-  const row = (item: AdminReturn) => {
-    const id = item.id || item._id || '';
-    return {
-      key: id,
-      reference: item.orderNumber || id.slice(0, 8).toUpperCase(),
-      createdAt: date(item.createdAt),
-      reason: REASON_LABEL[item.reason] || item.reason,
-      notes: item.notes,
-      status: item.status,
-      amount: amount(item),
-    };
-  };
-
   return (
     <AdminShell>
       <div className="space-y-6">
@@ -243,13 +267,36 @@ const AdminReturns: React.FC = () => {
           title="Retours"
           description="Demandes de retour et remboursements, décidés au cas par cas."
           actions={
-            <AdminButton
-              variant="secondary"
-              onClick={fetchReturns}
-              icon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
-            >
-              Rafraîchir
-            </AdminButton>
+            <>
+              <AdminButton
+                variant="secondary"
+                onClick={() => {
+                  const csv = toCsv(sorted, [
+                    { header: 'Commande', value: (item) => row(item).reference },
+                    { header: 'Déposé le', value: (item) => row(item).createdAt },
+                    { header: 'Motif', value: (item) => row(item).reason },
+                    { header: 'Notes', value: (item) => row(item).notes || '' },
+                    { header: 'Statut', value: (item) => STATUS_LABEL[item.status] || item.status },
+                    {
+                      header: 'Remboursement (TND)',
+                      value: (item) => (row(item).amount > 0 ? row(item).amount.toFixed(3) : ''),
+                    },
+                  ]);
+                  downloadCsv(csv, csvFileName('retours'));
+                }}
+                disabled={sorted.length === 0}
+                icon={<Download className="h-4 w-4" aria-hidden="true" />}
+              >
+                Exporter en CSV
+              </AdminButton>
+              <AdminButton
+                variant="secondary"
+                onClick={fetchReturns}
+                icon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
+              >
+                Rafraîchir
+              </AdminButton>
+            </>
           }
         />
 
@@ -317,7 +364,7 @@ const AdminReturns: React.FC = () => {
         ) : (
           <>
             <div className="space-y-3 lg:hidden">
-              {filtered.map((item) => {
+              {sorted.map((item) => {
                 const data = row(item);
                 return (
                   <div key={data.key} className={`${SURFACE} p-4`}>
@@ -345,15 +392,15 @@ const AdminReturns: React.FC = () => {
               <AdminTable aria-label="Demandes de retour">
                 <AdminThead>
                   <tr>
-                    <AdminTh>Commande</AdminTh>
-                    <AdminTh>Motif</AdminTh>
-                    <AdminTh>Statut</AdminTh>
-                    <AdminTh>Remboursement</AdminTh>
+                    <AdminSortableTh column="reference" sort={sort} onSort={handleSort}>Commande</AdminSortableTh>
+                    <AdminSortableTh column="reason" sort={sort} onSort={handleSort}>Motif</AdminSortableTh>
+                    <AdminSortableTh column="status" sort={sort} onSort={handleSort}>Statut</AdminSortableTh>
+                    <AdminSortableTh column="amount" sort={sort} onSort={handleSort} align="right">Remboursement</AdminSortableTh>
                     <AdminTh align="right">Décision</AdminTh>
                   </tr>
                 </AdminThead>
                 <tbody>
-                  {filtered.map((item) => {
+                  {sorted.map((item) => {
                     const data = row(item);
                     return (
                       <tr key={data.key} className={ADMIN_ROW}>

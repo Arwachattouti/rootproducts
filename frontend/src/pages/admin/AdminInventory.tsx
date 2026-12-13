@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowUpRight, Boxes, Check, PackageX, RefreshCw, Search } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Boxes, Check, Download, PackageX, RefreshCw, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AdminShell } from '../../components/AdminLayout';
 import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
@@ -10,6 +10,7 @@ import {
   AdminPageHeader,
   AdminSearch,
   AdminSelect,
+  AdminSortableTh,
   AdminStatCard,
   AdminStatGrid,
   AdminTable,
@@ -24,6 +25,7 @@ import {
 } from '../../components/admin/ui';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
 import { writeHeaders } from '../../utils/csrf';
+import { csvFileName, downloadCsv, nextSort, sortRows, toCsv } from '../../utils/tableTools';
 
 type AlertType = 'low_stock' | 'out_of_stock';
 
@@ -115,6 +117,16 @@ const AdminInventory: React.FC = () => {
     });
   }, [visible, search, severityFilter]);
 
+  // P2-4 (suite) : tri par colonne. Tri local, sur la seule page d'alertes
+  // chargée — l'API ne pagine pas cet écran et n'offre pas de tri.
+  const [sort, setSort] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+  const handleSort = (column: string) => setSort((current) => nextSort(current, column));
+
+  const rows = useMemo(
+    () => (sort ? sortRows(filtered, sort.key, sort.direction) : filtered),
+    [filtered, sort],
+  );
+
   const hidden = alerts.length - visible.length;
   const outOfStock = visible.filter((alert) => alert.alertType === 'out_of_stock').length;
   const critical = visible.filter((alert) => alert.severity === 'high').length;
@@ -155,6 +167,24 @@ const AdminInventory: React.FC = () => {
               <Link to="/admin/products" className={adminButtonClass('secondary')}>
                 Catalogue
               </Link>
+              <AdminButton
+                variant="secondary"
+                onClick={() => {
+                  // Export de ce qui est à l'écran (filtres + tri compris).
+                  const csv = toCsv(rows, [
+                    { header: 'Produit', value: (alert) => alert.product },
+                    { header: 'État', value: (alert) => (alert.alertType === 'out_of_stock' ? 'Rupture' : 'Stock faible') },
+                    { header: 'Stock actuel', value: (alert) => alert.currentStock },
+                    { header: 'Seuil', value: (alert) => alert.alertThreshold },
+                    { header: 'Gravité', value: (alert) => SEVERITY_LABEL[alert.severity] },
+                  ]);
+                  downloadCsv(csv, csvFileName('alertes-stock'));
+                }}
+                disabled={rows.length === 0}
+                icon={<Download className="h-4 w-4" aria-hidden="true" />}
+              >
+                Exporter en CSV
+              </AdminButton>
               <AdminButton
                 variant="secondary"
                 onClick={fetchAlerts}
@@ -246,7 +276,7 @@ const AdminInventory: React.FC = () => {
         ) : (
           <>
             <div className="space-y-3 lg:hidden">
-              {filtered.map((alert) => (
+              {rows.map((alert) => (
                 <div key={alert.id} className={`${SURFACE} p-4`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -287,15 +317,15 @@ const AdminInventory: React.FC = () => {
               <AdminTable aria-label="Alertes de stock">
                 <AdminThead>
                   <tr>
-                    <AdminTh>Produit</AdminTh>
-                    <AdminTh>Stock</AdminTh>
-                    <AdminTh>Seuil</AdminTh>
-                    <AdminTh>Gravité</AdminTh>
+                    <AdminSortableTh column="product" sort={sort} onSort={handleSort}>Produit</AdminSortableTh>
+                    <AdminSortableTh column="currentStock" sort={sort} onSort={handleSort}>Stock</AdminSortableTh>
+                    <AdminSortableTh column="alertThreshold" sort={sort} onSort={handleSort}>Seuil</AdminSortableTh>
+                    <AdminSortableTh column="severity" sort={sort} onSort={handleSort}>Gravité</AdminSortableTh>
                     <AdminTh align="right">Actions</AdminTh>
                   </tr>
                 </AdminThead>
                 <tbody>
-                  {filtered.map((alert) => (
+                  {rows.map((alert) => (
                     <tr key={alert.id} className={ADMIN_ROW}>
                       <AdminTd>
                         <div className="flex items-center gap-3">
