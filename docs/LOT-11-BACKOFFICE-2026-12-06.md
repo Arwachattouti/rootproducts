@@ -150,6 +150,12 @@ paginait en mémoire. Deux défauts réels, pas théoriques :
 - La résolution des comptes reste une requête unique pour toute la page
   (acquis du lot précédent : N+1 supprimé).
 
+**Non vérifié ici** : la syntaxe `or=(id.ilike.*x*,user_id.in.(a,b))` est
+celle documentée par PostgREST (parenthèses imbriquées dans une arborescence
+logique), mais aucune instance PostgREST n'était joignable depuis ce sandbox.
+Le test vérifie la forme de l'URL émise, pas son interprétation par le serveur.
+Ici, tout est simulé : c'est à vérifier en recette sur une base réelle.
+
 **Limite assumée** : la recherche par nom de client ne peut pas être indexée
 par PostgreSQL sans une colonne dénormalisée ou une vue. La liste des comptes
 correspondants est bornée à 500 ; au-delà, la recherche reste correcte pour les
