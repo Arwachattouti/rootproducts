@@ -50,15 +50,42 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // 2. Sécurité et Limiteurs
+/**
+ * CSP de l'API.
+ *
+ * Cette politique ne concerne que les réponses servies par Express : en
+ * production, l'interface est servie par Vercel (build statique) avec sa propre
+ * configuration. La précédente version laissait `connectSrc` limité à Stripe —
+ * un prestataire **jamais utilisé** — alors que le site appelle `api.paymee.tn`
+ * (paiement) et `www.googletagmanager.com` (mesure d'audience, après
+ * consentement). Une politique fausse est pire qu'aucune : elle donne
+ * l'illusion d'une restriction.
+ *
+ * Les origines listées sont celles réellement interrogées par le code, plus
+ * celles documentées par Paymee. Aucune autre n'est autorisée.
+ */
+const paymeeHosts = ['https://app.paymee.tn', 'https://sandbox.paymee.tn'];
+
 app.use(helmet({
     contentSecurityPolicy: {
         directives: {
             defaultSrc: ["'self'"],
+            // Les styles inline restent nécessaires : React pose `style` sur des
+            // nœuds et Tailwind produit des classes utilitaires en ligne.
             styleSrc: ["'self'", "'unsafe-inline'", "fonts.googleapis.com"],
             scriptSrc: ["'self'"],
             imgSrc: ["'self'", "data:", "https:"],
-            connectSrc: ["'self'", "api.stripe.com"],
-            fontSrc: ["'self'", "fonts.gstatic.com"],
+            connectSrc: [
+                "'self'",
+                ...paymeeHosts,
+                'https://www.googletagmanager.com',
+                'https://www.google-analytics.com',
+            ],
+            fontSrc: ["'self'", "fonts.gstatic.com", "data:"],
+            frameSrc: paymeeHosts,
+            objectSrc: ["'none'"],
+            baseUri: ["'self'"],
+            formAction: ["'self'"],
         },
     },
     hsts: {
@@ -74,7 +101,7 @@ app.use(helmet({
 // Rate limiting global (moins strict que les limiteurs spécifiques)
 const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: process.env.NODE_ENV === 'production' ? 100 : 1000,
+    limit: process.env.NODE_ENV === 'production' ? 100 : 1000,
     message: 'Trop de requêtes depuis cette IP, veuillez réessayer après 15 minutes.',
     standardHeaders: true,
     legacyHeaders: false,

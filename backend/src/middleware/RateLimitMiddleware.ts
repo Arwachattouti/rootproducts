@@ -1,4 +1,4 @@
-import rateLimit, { Options } from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { Request, Response } from 'express';
 import { logger } from '../utils/logger';
 
@@ -49,11 +49,22 @@ const createStore = () => {
 const memoryStore = createStore();
 setInterval(() => memoryStore.cleanup(), 60 * 60 * 1000);
 
-// Helper pour extraire une IP fiable sans référencer `req.ip` (évite l'erreur ERR_ERL_KEY_GEN_IPV6)
-const getRequestIp = (req: Request) => {
-  const forwarded = (req.headers['x-forwarded-for'] as string) || (req.headers['x-real-ip'] as string);
-  if (forwarded) return forwarded.split(',')[0].trim();
-  return req.socket?.remoteAddress || (req as any).connection?.remoteAddress || 'unknown';
+/**
+ * Clé de limitation par IP, **conforme IPv6**.
+ *
+ * `express-rate-limit` v7+ refuse un `keyGenerator` qui lit une IP sans passer
+ * par `ipKeyGenerator` : sans regroupement par sous-réseau IPv6 (/56), un
+ * client disposant d'un bloc d'adresses contourne la limite en changeant
+ * d'adresse à chaque requête. La version précédente lisait directement
+ * `x-forwarded-for` : les limiteurs de connexion, d'inscription et de mot de
+ * passe étaient donc signalés en erreur par la bibliothèque.
+ *
+ * `req.ip` est fiable ici parce que le serveur déclare ses proxies de confiance
+ * (`app.set('trust proxy', …)` dans `server.ts`).
+ */
+const ipKey = (req: Request): string => {
+  const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+  return ipKeyGenerator(ip);
 };
 
 // ============================================
@@ -66,7 +77,7 @@ const getRequestIp = (req: Request) => {
  */
 export const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5, // 5 requêtes maximum
+  limit: 5, // 5 requêtes maximum
   message: 'Trop de tentatives de connexion. Réessayez dans 15 minutes.',
   statusCode: 429,
   standardHeaders: true,
@@ -78,7 +89,7 @@ export const loginLimiter = rateLimit({
   keyGenerator: (req: Request) => {
     // Limiter par IP + email pour éviter les faux positifs
     const email = req.body?.email || '';
-    const ip = getRequestIp(req);
+    const ip = ipKey(req);
     return `login:${ip}:${email}`;
   },
   handler: (req: Request, res: Response) => {
@@ -97,13 +108,13 @@ export const loginLimiter = rateLimit({
  */
 export const registerLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 heure
-  max: 3, // 3 inscriptions max par heure
+  limit: 3, // 3 inscriptions max par heure
   message: 'Trop d\'inscriptions depuis cette adresse. Réessayez dans 1 heure.',
   statusCode: 429,
   standardHeaders: true,
   skipSuccessfulRequests: true, // Ne pas compter les inscriptions réussies
   keyGenerator: (req: Request) => {
-    const ip = getRequestIp(req);
+    const ip = ipKey(req);
     return `register:${ip}`;
   },
 });
@@ -114,12 +125,12 @@ export const registerLimiter = rateLimit({
  */
 export const forgotPasswordLimiter = rateLimit({
   windowMs: 30 * 60 * 1000, // 30 minutes
-  max: 3,
+  limit: 3,
   message: 'Trop de demandes de réinitialisation. Réessayez dans 30 minutes.',
   statusCode: 429,
   keyGenerator: (req: Request) => {
     const email = req.body?.email || '';
-    const ip = getRequestIp(req);
+    const ip = ipKey(req);
     return `forgot:${ip}:${email}`;
   },
 });
@@ -130,13 +141,13 @@ export const forgotPasswordLimiter = rateLimit({
  */
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // 100 requêtes par IP
+  limit: 100, // 100 requêtes par IP
   message: 'Trop de requêtes. Veuillez réessayer plus tard.',
   statusCode: 429,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req: Request) => {
-    const ip = getRequestIp(req);
+    const ip = ipKey(req);
     return `api:${ip}`;
   },
 });
@@ -147,11 +158,11 @@ export const apiLimiter = rateLimit({
  */
 export const sensitiveOperationLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 heure
-  max: 3,
+  limit: 3,
   message: 'Trop de tentatives. Veuillez réessayer dans 1 heure.',
   statusCode: 429,
   keyGenerator: (req: Request) => {
-    const userId = (req as any).user?._id || getRequestIp(req) || 'unknown';
+    const userId = (req as any).user?._id || ipKey(req);
     return `sensitive:${userId}`;
   },
 });
@@ -162,12 +173,12 @@ export const sensitiveOperationLimiter = rateLimit({
  */
 export const searchLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
-  max: 50,
+  limit: 50,
   message: 'Trop de recherches. Ralentissez.',
   statusCode: 429,
   skipSuccessfulRequests: false,
   keyGenerator: (req: Request) => {
-    const ip = getRequestIp(req);
+    const ip = ipKey(req);
     return `search:${ip}`;
   },
 });
@@ -175,14 +186,14 @@ export const searchLimiter = rateLimit({
 /**
  * Créer un limiter personnalisé pour admin operations
  */
-export const createAdminLimiter = (action: string, max: number = 30) => {
+export const createAdminLimiter = (action: string, limit: number = 30) => {
   return rateLimit({
     windowMs: 15 * 60 * 1000,
-    max,
+    limit,
     message: `Trop de ${action}. Réessayez plus tard.`,
     statusCode: 429,
     keyGenerator: (req: Request) => {
-      const adminId = (req as any).user?._id || getRequestIp(req) || 'unknown';
+      const adminId = (req as any).user?._id || ipKey(req);
       return `admin:${action}:${adminId}`;
     },
   });
@@ -196,5 +207,5 @@ export const rateLimiters = {
   api: apiLimiter,
   sensitiveOperation: sensitiveOperationLimiter,
   search: searchLimiter,
-  admin: (action: string, max?: number) => createAdminLimiter(action, max),
+  admin: (action: string, limit?: number) => createAdminLimiter(action, limit),
 };
