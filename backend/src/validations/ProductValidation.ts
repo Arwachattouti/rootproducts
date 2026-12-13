@@ -11,6 +11,13 @@ export const productSchema = z.object({
   // silence et le SKU saisi dans le back-office n'était jamais enregistré.
   sku: z.string().trim().max(60).optional(),
   weight: z.string().optional(),
+  // P1-7 : mentions légales facultatives (migration 202612060003). Nullables :
+  // `null` signifie explicitement « non déclaré par le producteur », et la
+  // fiche produit n'affiche alors rien. Sans ces trois lignes, zod SUPPRIMAIT
+  // les valeurs en silence — le même piège que le SKU.
+  allergens: z.string().trim().max(500).nullable().optional(),
+  storage: z.string().trim().max(500).nullable().optional(),
+  bestBefore: z.string().trim().max(200).nullable().optional(),
   ingredients: z.array(z.string()).optional(),
   benefits: z.array(z.string()).optional(),
   origin: z.string().optional(),

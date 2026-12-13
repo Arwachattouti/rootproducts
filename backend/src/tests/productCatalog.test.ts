@@ -95,6 +95,37 @@ describe('Validation produit', () => {
     const result = validateProduct({ ...payload, images: [] });
     expect(result.success).toBe(false);
   });
+
+  /**
+   * P1-7 : les trois mentions légales (migration 202612060003) sont
+   * facultatives et nullables. Le risque exact à couvrir est celui du SKU :
+   * un champ absent du schéma est supprimé par zod sans erreur, et la saisie
+   * de l'admin n'arrive jamais en base.
+   */
+  it('conserve les mentions légales saisies', () => {
+    const result = validateProduct({
+      ...payload,
+      allergens: 'Contient des fruits à coque',
+      storage: 'À l’abri de la lumière',
+      bestBefore: '12 mois après production',
+    });
+    expect(result.success).toBe(true);
+    expect(result.success && result.data.allergens).toBe('Contient des fruits à coque');
+    expect(result.success && result.data.storage).toBe('À l’abri de la lumière');
+    expect(result.success && result.data.bestBefore).toBe('12 mois après production');
+  });
+
+  it('accepte null comme « non déclaré » et ne fabrique aucune valeur', () => {
+    const result = validateProduct({ ...payload, allergens: null, storage: null, bestBefore: null });
+    expect(result.success).toBe(true);
+    expect(result.success && result.data.allergens).toBeNull();
+  });
+
+  it('accepte une fiche sans aucune mention légale', () => {
+    const result = validateProduct(payload);
+    expect(result.success).toBe(true);
+    expect(result.success && result.data.allergens).toBeUndefined();
+  });
 });
 
 describe('Création dans le catalogue', () => {
@@ -113,6 +144,13 @@ describe('Création dans le catalogue', () => {
     const validated = validateProduct({ ...payload, sku: 'MIEL-ROM-500' });
     const created = await productService.createProduct(validated.success ? validated.data : payload);
     expect(created.sku).toBe('MIEL-ROM-500');
+  });
+
+  it('enregistre les mentions légales en base', async () => {
+    const validated = validateProduct({ ...payload, allergens: 'Sésame', bestBefore: '9 mois' });
+    const created = await productService.createProduct(validated.success ? validated.data : payload);
+    expect(created.allergens).toBe('Sésame');
+    expect(created.bestBefore).toBe('9 mois');
   });
 
   it('apparaît immédiatement dans la liste publique', async () => {

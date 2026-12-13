@@ -32,7 +32,7 @@ const CATEGORIES = ['Nutrition', 'Culture', 'Jardinage', 'Cuisine', 'Technique']
 const EMPTY_FORM: Partial<BlogPost> = {
   title: '',
   category: 'Nutrition',
-  author: 'Admin RootProducts',
+  author: 'ROOT history',
   content: '',
   excerpt: '',
   image: '',
@@ -344,6 +344,28 @@ const AdminBlog: React.FC = () => {
               onChange={(event) => setFormData({ ...formData, author: event.target.value })}
               className={INPUT}
             />
+          </AdminField>
+
+          {/*
+            P1-22 : le slug décide de l'URL publique (`/blog/<slug>`). Il est
+            enregistré par le serveur à la création s'il est laissé vide, et
+            n'est JAMAIS modifié automatiquement ensuite — changer le slug d'un
+            article déjà partagé casserait les liens.
+          */}
+          <AdminField
+            label="Identifiant d’URL (slug)"
+            hint="Laisser vide à la création : le serveur le génère depuis le titre. Une fois publié, le changer change l’adresse de l’article."
+            className="sm:col-span-2"
+          >
+            <div className="flex items-center gap-2">
+              <span className="shrink-0 text-xs font-semibold text-ink-400">/blog/</span>
+              <input
+                value={formData.slug || ''}
+                onChange={(event) => setFormData({ ...formData, slug: event.target.value })}
+                placeholder="recolte-des-olives"
+                className={INPUT}
+              />
+            </div>
           </AdminField>
 
           <AdminField

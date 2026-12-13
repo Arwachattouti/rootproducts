@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { AdminShell } from '../../components/AdminLayout';
 import { AdminEmpty } from '../../components/admin/AdminState';
 import {
@@ -13,6 +13,7 @@ import {
   AdminSelect,
   AdminStatCard,
   AdminStatGrid,
+  AdminSortableTh,
   AdminTable,
   AdminTd,
   AdminTh,
@@ -32,6 +33,7 @@ import {
 import { writeHeaders } from '../../utils/csrf';
 import type { Product } from '../../types';
 import { messageFromApiError } from '../../utils/apiError';
+import { csvFileName, downloadCsv, nextSort, sortRows, toCsv } from '../../utils/tableTools';
 
 /**
  * Gestion du catalogue réel.
@@ -39,7 +41,8 @@ import { messageFromApiError } from '../../utils/apiError';
  * La publication et la visibilité des produits démo sont décidées par l'API
  * (seuls les produits non démo sortent de `GET /api/products`). Cet écran
  * crée, modifie et supprime les vraies fiches : nom, prix, stock, catégorie,
- * images, description, poids, ingrédients et bienfaits.
+ * images, description, poids, origine, ingrédients, « à savoir » et les trois
+ * mentions légales facultatives (allergènes, conservation, durabilité).
  *
  * Les champs envoyés correspondent exactement au schéma de validation du
  * backend (`validateProduct`) : une fiche incomplète est refusée des deux
@@ -59,6 +62,10 @@ type ProductForm = {
   benefits: string;
   origin: string;
   sku: string;
+  /** P1-7 : informations légales, nullables en base (vide = non renseigné). */
+  allergens: string;
+  storage: string;
+  bestBefore: string;
 };
 
 const EMPTY: ProductForm = {
@@ -73,6 +80,9 @@ const EMPTY: ProductForm = {
   benefits: '',
   origin: '',
   sku: '',
+  allergens: '',
+  storage: '',
+  bestBefore: '',
 };
 
 const splitList = (value: string) =>
@@ -93,6 +103,9 @@ const toForm = (product: Product): ProductForm => ({
   benefits: (product.benefits || []).join(', '),
   origin: product.origin || '',
   sku: product.sku || '',
+  allergens: product.allergens || '',
+  storage: product.storage || '',
+  bestBefore: product.bestBefore || '',
 });
 
 const money = (value: unknown) => `${Number(value || 0).toFixed(3)} TND`;
@@ -140,6 +153,15 @@ const AdminProducts: React.FC = () => {
     });
   }, [products, search, categoryFilter]);
 
+  // P2-4 (suite) : tri par colonne sur le catalogue affiché.
+  const [sort, setSort] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+  const handleSort = (column: string) => setSort((current) => nextSort(current, column));
+
+  const visibleProducts = useMemo(
+    () => (sort ? sortRows(filtered, sort.key, sort.direction) : filtered),
+    [filtered, sort],
+  );
+
   const openNew = () => {
     setForm(EMPTY);
     setProducerId('');
@@ -182,6 +204,11 @@ const AdminProducts: React.FC = () => {
       benefits: splitList(form.benefits),
       origin: form.origin.trim() || undefined,
       sku: form.sku.trim() || undefined,
+      // Chaîne vide → null : c'est ce qui distingue « non renseigné » de
+      // « déclaré sans allergène ». Le front n'affiche alors rien du tout.
+      allergens: form.allergens.trim() || null,
+      storage: form.storage.trim() || null,
+      bestBefore: form.bestBefore.trim() || null,
     };
     try {
       const response = await fetch(isNew ? '/api/products' : `/api/products/${editing}`, {
@@ -260,9 +287,33 @@ const AdminProducts: React.FC = () => {
           title="Catalogue"
           description="Créer, modifier et retirer les fiches produits réelles. Les produits démo restent masqués."
           actions={
-            <AdminButton onClick={openNew} icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
-              Nouveau produit
-            </AdminButton>
+            <>
+              <AdminButton
+                variant="secondary"
+                onClick={() => {
+                  const csv = toCsv(visibleProducts, [
+                    { header: 'Produit', value: (product) => product.name },
+                    { header: 'Référence', value: (product) => product.sku || '' },
+                    { header: 'Catégorie', value: (product) => product.category || '' },
+                    { header: 'Prix (TND)', value: (product) => Number(product.price || 0).toFixed(3) },
+                    { header: 'Stock', value: (product) => product.countInStock ?? 0 },
+                    { header: 'Format', value: (product) => product.weight || '' },
+                    { header: 'Origine', value: (product) => product.origin || '' },
+                    { header: 'Allergènes', value: (product) => product.allergens || 'non déclaré' },
+                    { header: 'Conservation', value: (product) => product.storage || 'non déclaré' },
+                    { header: 'Durabilité', value: (product) => product.bestBefore || 'non déclaré' },
+                  ]);
+                  downloadCsv(csv, csvFileName('produits'));
+                }}
+                disabled={visibleProducts.length === 0}
+                icon={<Download className="h-4 w-4" aria-hidden="true" />}
+              >
+                Exporter en CSV
+              </AdminButton>
+              <AdminButton onClick={openNew} icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+                Nouveau produit
+              </AdminButton>
+            </>
           }
         />
 
@@ -386,15 +437,15 @@ const AdminProducts: React.FC = () => {
               <AdminTable aria-label="Catalogue produits">
                 <AdminThead>
                   <tr>
-                    <AdminTh>Produit</AdminTh>
-                    <AdminTh>Catégorie</AdminTh>
-                    <AdminTh>Prix</AdminTh>
-                    <AdminTh>Stock</AdminTh>
+                    <AdminSortableTh column="name" sort={sort} onSort={handleSort}>Produit</AdminSortableTh>
+                    <AdminSortableTh column="category" sort={sort} onSort={handleSort}>Catégorie</AdminSortableTh>
+                    <AdminSortableTh column="price" sort={sort} onSort={handleSort} align="right">Prix</AdminSortableTh>
+                    <AdminSortableTh column="countInStock" sort={sort} onSort={handleSort}>Stock</AdminSortableTh>
                     <AdminTh align="right">Actions</AdminTh>
                   </tr>
                 </AdminThead>
                 <tbody>
-                  {filtered.map((product) => (
+                  {visibleProducts.map((product) => (
                     <tr key={product._id} className={ADMIN_ROW}>
                       <AdminTd>
                         <div className="flex items-center gap-3">
@@ -563,6 +614,41 @@ const AdminProducts: React.FC = () => {
             <input
               value={form.benefits}
               onChange={(event) => setForm({ ...form, benefits: event.target.value })}
+              className={INPUT}
+            />
+          </AdminField>
+
+          {/*
+            P1-7 : ces trois informations sont affichées sur la fiche produit
+            UNIQUEMENT si elles sont renseignées. Laisser vide est donc un choix
+            assumé (« non déclaré »), pas un oubli : le champ est présenté comme
+            facultatif et aucune valeur par défaut n'est proposée.
+          */}
+          <AdminField
+            label="Allergènes (facultatif)"
+            hint="Laisser vide = non déclaré. Ne jamais écrire « sans allergène » sans certitude."
+            className="sm:col-span-2"
+          >
+            <input
+              value={form.allergens}
+              onChange={(event) => setForm({ ...form, allergens: event.target.value })}
+              placeholder="Ex. contient des fruits à coque"
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Conservation (facultatif)" hint="Laisser vide = non déclaré.">
+            <input
+              value={form.storage}
+              onChange={(event) => setForm({ ...form, storage: event.target.value })}
+              placeholder="Ex. à l’abri de la lumière, au sec"
+              className={INPUT}
+            />
+          </AdminField>
+          <AdminField label="Date de durabilité (facultatif)" hint="Laisser vide = non déclaré.">
+            <input
+              value={form.bestBefore}
+              onChange={(event) => setForm({ ...form, bestBefore: event.target.value })}
+              placeholder="Ex. 12 mois après production"
               className={INPUT}
             />
           </AdminField>
