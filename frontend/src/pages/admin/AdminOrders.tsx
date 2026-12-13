@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  Copy,
   Download,
   ExternalLink,
   Eye,
@@ -678,6 +679,56 @@ const AdminOrders: React.FC = () => {
   );
 };
 
+/**
+ * P2-6 : « Copier l'adresse » pour préparer un colis sans recopier à la main.
+ *
+ * `navigator.clipboard` n'existe qu'en contexte sécurisé et peut être refusé :
+ * l'échec est affiché, jamais silencieux, et le texte reste sélectionnable à
+ * l'écran. Aucun repli `document.execCommand` (obsolète).
+ */
+const CopyAddressButton: React.FC<{ order: AdminOrder }> = ({ order }) => {
+  const [state, setState] = useState<'idle' | 'ok' | 'error'>('idle');
+
+  const copy = async () => {
+    const address = order.shippingAddress;
+    const lines = [
+      order.customerName || address?.recipientName || '',
+      address?.street || '',
+      [address?.postalCode, address?.city].filter(Boolean).join(' '),
+      address?.governorate || '',
+      address?.country || '',
+      order.customerPhone || address?.phone || '',
+    ]
+      .map((line) => String(line).trim())
+      .filter(Boolean);
+
+    if (lines.length === 0) {
+      setState('error');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setState('ok');
+    } catch {
+      setState('error');
+    }
+  };
+
+  return (
+    <span className="inline-flex items-center gap-2">
+      <AdminButton size="sm" variant="secondary" onClick={copy} icon={<Copy className="h-3.5 w-3.5" aria-hidden="true" />}>
+        Copier l’adresse
+      </AdminButton>
+      {state === 'ok' && <span role="status" className="text-xs text-ink-500">Adresse copiée.</span>}
+      {state === 'error' && (
+        <span role="alert" className="text-xs text-rose-700">
+          Copie impossible : sélectionnez le texte à la main.
+        </span>
+      )}
+    </span>
+  );
+};
+
 /** Modale de détail : utilise le composant commun comme tous les autres écrans. */
 const AdminOrderDetail: React.FC<{
   order: AdminOrder | null;
@@ -749,6 +800,9 @@ const AdminOrderDetail: React.FC<{
             </p>
           </AdminField>
           <AdminField label="Adresse de livraison" className="sm:col-span-2">
+            <div className="mb-2">
+              <CopyAddressButton order={order} />
+            </div>
             {order.shippingAddress &&
             (order.shippingAddress.street || order.shippingAddress.city) ? (
               <p className="text-sm text-ink-800">

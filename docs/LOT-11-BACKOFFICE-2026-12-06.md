@@ -2,8 +2,8 @@
 
 Date : 6 décembre 2026
 Branche : `arena/9f150b80-rootproducts`
-Périmètre : P1-7 (volet back-office), P1-22 (volet éditeur), P2-4 (suite :
-produits).
+Périmètre : P1-7 (volet back-office), P1-22 (volet éditeur), P2-4 (produits,
+stock, retours), P2-6 (copie d'adresse), P2-8 (état réel des notifications).
 
 ---
 
@@ -84,15 +84,46 @@ au premier tri. La projection a été sortie du composant — une fonction pure,
 sans état, n'a pas à y vivre. Ce défaut n'était détectable ni par `tsc` ni par
 `eslint` : seule l'exécution le révèle.
 
+### 2.5 Préparation du colis (P2-6)
+
+La modale de commande affichait déjà destinataire, téléphone, paiement et
+adresse (livré au lot 10). Il manquait le geste : **« Copier l'adresse »**
+copie, dans l'ordre d'une étiquette, nom → rue → code postal/ville →
+gouvernorat → pays → téléphone, et confirme par un message. `navigator.clipboard`
+peut être refusé (contexte non sécurisé, permission) : l'échec est **affiché**
+(« Copie impossible : sélectionnez le texte à la main »), jamais silencieux. Pas
+de repli `document.execCommand`, obsolète.
+
+### 2.6 Notifications : état réel au lieu d'interrupteurs mensongers (P2-8)
+
+L'onglet Notifications proposait quatre interrupteurs. **Aucun service ne lit**
+`emailNotifications`, `orderNotifications`, `stockAlerts` : un admin qui les
+coupait croyait arrêter des envois qui partaient quand même, et un admin qui les
+laissait actifs croyait que les e-mails partaient alors que sans `SMTP_*`
+`sendEmail` journalise et s'arrête.
+
+- Nouveau service `NotificationStatusService` + route
+  `GET /api/settings/notifications` (admin) : pour chaque canal, `configured`,
+  les **noms** des variables manquantes et une phrase décrivant le comportement
+  réel. Aucune valeur de configuration, aucune adresse, aucune clé ne sort.
+- Le SMS est **toujours** annoncé « non configuré », même si `TWILIO_*` est
+  présent : `sendSMS` journalise sans envoyer (le SDK n'est pas branché).
+  C'est vérifié par un test, précisément pour empêcher d'annoncer un envoi
+  qui n'existe pas.
+- Les trois interrupteurs inopérants sont **retirés** de l'écran (et rendus
+  facultatifs dans le type `Settings`). La newsletter reste : elle a un effet
+  réel. Les colonnes restent en base — un retrait de colonne serait une
+  migration destructrice sans bénéfice.
+
 ## 3. Vérifications exécutées (ce qui est **vérifié**)
 
 | Contrôle | Résultat |
 | --- | --- |
 | Back `npx tsc --noEmit` | ✅ 0 erreur |
-| Back `npx jest` | ✅ **249/249** (17 suites, +4 pour ce lot) |
+| Back `npx jest` | ✅ **255/255** (18 suites : +4 catalogue, +5 notifications) |
 | Front `npx tsc -p tsconfig.app.json --noEmit` | ✅ 0 erreur |
 | Front `npx eslint .` | ✅ 0 erreur, 11 avertissements (inchangé) |
-| Front `npx vitest run` | ✅ **388/388** (+5 pour Stock et Retours) |
+| Front `npx vitest run` | ✅ **395/395** (+5 Stock/Retours, +3 commande, +4 réglages) |
 | Front `npx vite build` | ✅ OK |
 
 Nouveaux tests front (`adminStockReturns.render.test.tsx`, jsdom, `fetch`
@@ -105,12 +136,34 @@ simulé, téléchargement capturé) :
   « Demandé »), pas sur la valeur d'API ;
 - Retours : export avec libellés lisibles et montant formaté.
 
-Nouveaux tests back (`productCatalog.test.ts`) :
+Nouveaux tests back :
+
+- `notificationStatus.test.ts` (5) : absence de configuration, e-mail configuré
+  **sans aucune valeur exposée**, SMS non annoncé comme actif malgré des
+  identifiants, `togglesEffective` constant, contrat de la route ;
+- `productCatalog.test.ts` (+4) : voir ci-dessous.
+
+Nouveaux tests front, en plus de Stock/Retours :
+
+- `adminOrderDetail.render.test.tsx` (3) : destinataire et adresse affichés,
+  copie dans l'ordre d'étiquette, échec de copie annoncé ;
+- `adminSettingsNotifications.render.test.tsx` (4) : plus d'interrupteurs sans
+  effet, état réel des deux canaux, variables manquantes listées, panne de
+  lecture affichée.
+
+Nouveaux tests back catalogue (`productCatalog.test.ts`) :
 
 1. les trois mentions saisies sont **conservées** par la validation ;
 2. `null` est accepté et reste `null` (« non déclaré »), rien n'est inventé ;
 3. une fiche sans aucune mention passe la validation (champs `undefined`) ;
 4. les mentions sont **réellement enregistrées** dans le catalogue créé.
+
+Un défaut de test a été corrigé au passage : le premier jet du test de
+réglages renvoyait un objet `data` recréé à chaque rendu, ce qui faisait boucler
+`AdminSettings` (il recopie `data` dans son état). Le mock renvoie désormais un
+objet stable. Le piège reste réel côté code : `useEffect` sur `serverSettings`
+ne doit dépendre que de l'identité renvoyée par RTK Query, ce qui est le cas en
+production (mise en cache).
 
 Non vérifié ici : rendu navigateur (Chromium ne démarre pas dans ce sandbox),
 ouverture réelle du CSV dans un tableur, et l'application des migrations
@@ -141,5 +194,9 @@ séquencement, pas un bug du code.
 
 ## 6. Reste à faire dans le même axe
 
-- P2-7 (pagination/tri SQL), P2-8 (SMS), § 7 de l'audit (15 allégations santé à
-  valider) : hors périmètre de ce lot.
+- P2-7 (pagination SQL des commandes) : reste ouvert. `getAllOrders` charge
+  toujours 1 000 commandes puis pagine en mémoire ; la résolution des comptes
+  est en revanche déjà passée de N+1 à une seule requête.
+- Brancher réellement un fournisseur SMS, puis remplacer la constante
+  `configured: false` par l'état du SDK.
+- § 7 de l'audit (15 allégations santé à valider) : hors périmètre.

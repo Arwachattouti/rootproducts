@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { insertRow, selectOne, updateRows } from '../db/supabaseRest';
+import { notificationStatus } from '../services/NotificationStatusService';
 
 // @desc    Get global settings
 // @route   GET /api/settings
@@ -37,6 +38,18 @@ export const getShippingSettings = async (_req: Request, res: Response): Promise
   } catch (error: any) {
     res.status(500).json({ message: 'Impossible de récupérer les frais de livraison', error: error.message });
   }
+};
+
+/**
+ * @desc    État réel des canaux e-mail et SMS
+ * @route   GET /api/settings/notifications
+ * @access  Private/Admin
+ *
+ * Renvoie uniquement des booléens et les NOMS des variables manquantes. Aucune
+ * clé, aucun identifiant, aucune adresse n'est transmise au navigateur.
+ */
+export const getNotificationStatus = (_req: Request, res: Response): void => {
+  res.json(notificationStatus());
 };
 
 // @desc    Update global settings

@@ -377,9 +377,15 @@ export interface Settings {
   contactEmail: string;
   contactPhone: string;
   address: string;
-  emailNotifications: boolean;
-  orderNotifications: boolean;
-  stockAlerts: boolean;
+  /**
+   * P2-8 : ces trois réglages existent en base mais ne sont lus par aucun
+   * service d'envoi. L'écran de réglages ne les affiche plus comme des
+   * interrupteurs : il montre l'état réel renvoyé par
+   * `GET /api/settings/notifications`.
+   */
+  emailNotifications?: boolean;
+  orderNotifications?: boolean;
+  stockAlerts?: boolean;
   newsletterEnabled: boolean;
   freeShippingThreshold: number;
   standardShippingCost: number;

@@ -19,11 +19,31 @@ import { AdminShell } from '../../components/AdminLayout';
 import { AdminLoading } from '../../components/admin/AdminState';
 import { AdminButton, AdminPageHeader } from '../../components/admin/ui';
 
+/**
+ * P2-8 : état réel des canaux d'envoi, tel que le serveur le constate.
+ * L'écran n'affiche plus d'interrupteurs pour l'e-mail, les commandes ou les
+ * alertes de stock : aucun service ne les lit. Les remplacer par un état
+ * observable est la seule version honnête.
+ */
+interface NotificationChannelStatus {
+  configured: boolean;
+  missing: string[];
+  behaviour: string;
+}
+
+interface NotificationStatusResponse {
+  email: NotificationChannelStatus;
+  sms: NotificationChannelStatus;
+  togglesEffective: boolean;
+}
+
 const AdminSettings: React.FC = () => {
   const [activeTab, setActiveTab] = useState('general');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
   const { data: serverSettings, isLoading } = useGetSettingsQuery();
+  const [notifications, setNotifications] = useState<NotificationStatusResponse | null>(null);
+  const [notificationsError, setNotificationsError] = useState<string | null>(null);
   const [updateSettings, { isLoading: isUpdating }] = useUpdateSettingsMutation();
 
   const [settings, setSettings] = useState<Settings>({
@@ -34,10 +54,7 @@ const AdminSettings: React.FC = () => {
     contactPhone: company.contactPhone,
     address: company.address,
 
-    // Notifications
-    emailNotifications: true,
-    orderNotifications: true,
-    stockAlerts: true,
+    // Notifications (l'état réel des canaux est lu sur le serveur, P2-8)
     newsletterEnabled: true,
 
     // Shipping
@@ -67,6 +84,31 @@ const AdminSettings: React.FC = () => {
       setSettings(serverSettings);
     }
   }, [serverSettings]);
+
+  // État des canaux, chargé à l'ouverture de l'onglet Notifications.
+  useEffect(() => {
+    if (activeTab !== 'notifications' || notifications) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch('/api/settings/notifications', { credentials: 'include' });
+        if (!response.ok) {
+          if (!cancelled) setNotificationsError('État des notifications indisponible.');
+          return;
+        }
+        const body = (await response.json()) as NotificationStatusResponse;
+        if (!cancelled) {
+          setNotifications(body);
+          setNotificationsError(null);
+        }
+      } catch {
+        if (!cancelled) setNotificationsError('État des notifications indisponible.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, notifications]);
 
   // Load Cloudinary widget script
   useEffect(() => {
@@ -349,87 +391,74 @@ const AdminSettings: React.FC = () => {
                 </div>
               )}
 
-              {/* Notifications */}
+              {/* Notifications — état réel, aucun interrupteur inopérant (P2-8) */}
               {activeTab === 'notifications' && (
                 <div>
-                  <h2 className="text-lg sm:text-xl font-semibold text-ink-950 mb-4 sm:mb-6">
+                  <h2 className="text-lg sm:text-xl font-semibold text-ink-950 mb-2">
                     Notifications
                   </h2>
-                  <div className="space-y-4 sm:space-y-6">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="text-xs sm:text-sm font-medium text-ink-950">
-                          Notifications par email
-                        </h3>
-                        <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
-                          Recevoir les notifications importantes par email
-                        </p>
-                      </div>
-                      <ToggleSwitch
-                        checked={settings.emailNotifications}
-                        onChange={(val) =>
-                          handleInputChange('emailNotifications', val)
-                        }
-                      />
+                  <p className="text-xs sm:text-sm text-ink-500 mb-4 sm:mb-6">
+                    Ces états sont lus sur le serveur, pas déclarés ici. Les anciens
+                    interrupteurs « e-mail », « commandes » et « alertes de stock »
+                    n’étaient lus par aucun service : ils sont retirés plutôt que
+                    laissés en place avec un effet inexistant.
+                  </p>
+
+                  {notificationsError ? (
+                    <p role="alert" className="text-xs sm:text-sm text-rose-700">
+                      {notificationsError} Rechargez la page pour réessayer.
+                    </p>
+                  ) : !notifications ? (
+                    <div className="flex items-center gap-2 text-xs sm:text-sm text-ink-500">
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      Lecture de l’état des canaux…
                     </div>
+                  ) : (
+                    <div className="space-y-4 sm:space-y-6">
+                      {([
+                        { key: 'email', label: 'E-mail transactionnel', channel: notifications.email },
+                        { key: 'sms', label: 'SMS', channel: notifications.sms },
+                      ] as const).map(({ key, label, channel }) => (
+                        <div key={key} className="border-t border-ink-100 pt-4 first:border-t-0 first:pt-0">
+                          <div className="flex items-center justify-between gap-3">
+                            <h3 className="text-xs sm:text-sm font-medium text-ink-950">{label}</h3>
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                                channel.configured
+                                  ? 'bg-emerald-50 text-emerald-800'
+                                  : 'bg-amber-50 text-amber-800'
+                              }`}
+                            >
+                              {channel.configured ? 'Configuré' : 'Non configuré'}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs sm:text-sm text-ink-500">{channel.behaviour}</p>
+                          {channel.missing.length > 0 && (
+                            <p className="mt-1 text-[11px] text-ink-400">
+                              Variables serveur manquantes : {channel.missing.join(', ')}
+                            </p>
+                          )}
+                        </div>
+                      ))}
 
-                    <div className="border-t border-ink-100"></div>
-
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="text-xs sm:text-sm font-medium text-ink-950">
-                          Notifications de commandes
-                        </h3>
-                        <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
-                          Être notifié des nouvelles commandes
-                        </p>
+                      <div className="border-t border-ink-100 pt-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <h3 className="text-xs sm:text-sm font-medium text-ink-950">
+                              Newsletter
+                            </h3>
+                            <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
+                              Permettre les inscriptions à la newsletter
+                            </p>
+                          </div>
+                          <ToggleSwitch
+                            checked={settings.newsletterEnabled}
+                            onChange={(val) => handleInputChange('newsletterEnabled', val)}
+                          />
+                        </div>
                       </div>
-                      <ToggleSwitch
-                        checked={settings.orderNotifications}
-                        onChange={(val) =>
-                          handleInputChange('orderNotifications', val)
-                        }
-                      />
                     </div>
-
-                    <div className="border-t border-ink-100"></div>
-
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="text-xs sm:text-sm font-medium text-ink-950">
-                          Alertes de stock
-                        </h3>
-                        <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
-                          Être alerté quand les stocks sont bas
-                        </p>
-                      </div>
-                      <ToggleSwitch
-                        checked={settings.stockAlerts}
-                        onChange={(val) =>
-                          handleInputChange('stockAlerts', val)
-                        }
-                      />
-                    </div>
-
-                    <div className="border-t border-ink-100"></div>
-
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="text-xs sm:text-sm font-medium text-ink-950">
-                          Newsletter
-                        </h3>
-                        <p className="text-xs sm:text-sm text-ink-500 mt-0.5">
-                          Permettre les inscriptions à la newsletter
-                        </p>
-                      </div>
-                      <ToggleSwitch
-                        checked={settings.newsletterEnabled}
-                        onChange={(val) =>
-                          handleInputChange('newsletterEnabled', val)
-                        }
-                      />
-                    </div>
-                  </div>
+                  )}
                 </div>
               )}
 
