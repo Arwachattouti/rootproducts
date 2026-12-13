@@ -193,11 +193,18 @@ export interface User {
   isActive: boolean;
   createdAt: Date;
   lastLogin?: Date;
+  /**
+   * Adresse du carnet de commandes (une seule par compte aujourd'hui).
+   * `governorate` a été ajouté au lot 12 : sans lui, le tunnel ne pouvait pas
+   * préremplir le gouvernorat exigé depuis P0-2, donc l'adresse enregistrée
+   * n'était jamais réutilisable d'une commande à l'autre.
+   */
   address?: {
     street: string;
     city: string;
     postalCode: string;
     country: string;
+    governorate?: string;
   };
 }
 

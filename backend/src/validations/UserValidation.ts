@@ -121,6 +121,13 @@ export const updateProfileSchema = z.object({
     country: z.string()
       .max(50, 'Le pays ne doit pas dépasser 50 caractères')
       .optional(),
+
+    // P1-11 : le gouvernorat est obligatoire au tunnel (P0-2) et la liste est
+    // fermée. Sans ce champ, l'adresse du compte ne pouvait jamais être
+    // réutilisée : le tunnel redemandait le gouvernorat à chaque commande.
+    governorate: z.string()
+      .max(50, 'Le gouvernorat ne doit pas dépasser 50 caractères')
+      .optional(),
   }).optional().or(z.object({})),
 }).strict(); // Rejeter les propriétés supplémentaires
 

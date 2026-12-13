@@ -22,6 +22,7 @@ import {
   useGetShippingSettingsQuery,
   useRegisterMutation,
   useUpdateCartMutation,
+  useGetProfileQuery,
 } from '../../state/apiService';
 import {
   getLineUnitPrice,
@@ -171,6 +172,11 @@ const Checkout: React.FC = () => {
   // Identité connue (session en cours) : on la préremplit une seule fois pour
   // ne jamais écraser une saisie. `user._id` sert de repère de changement.
   const prefilledFor = useRef<string | null>(null);
+  // P1-11 : l'adresse enregistrée dans le compte est lue ici pour être
+  // proposée. La session (`user`) ne la porte pas : seule `/api/users/profile`
+  // la renvoie. Sans cet appel, le client ressaisissait son adresse à chaque
+  // commande — c'était exactement le constat de l'audit.
+  const { data: profile } = useGetProfileQuery(undefined, { skip: !isAuthenticated });
   useEffect(() => {
     if (!isAuthenticated || !user?._id || prefilledFor.current === user._id) return;
     prefilledFor.current = user._id;
@@ -182,6 +188,35 @@ const Checkout: React.FC = () => {
       phone: prev.phone || user.phone || '',
     }));
   }, [isAuthenticated, user]);
+
+  /**
+   * Préremplissage de l'adresse de livraison depuis le carnet du compte.
+   *
+   * Règles : on ne remplit que les champs **encore vides** (une saisie en
+   * cours ne doit jamais être écrasée), on ne remplit jamais pour un visiteur,
+   * et le gouvernorat n'est repris que s'il fait partie de la liste fermée —
+   * une valeur héritée ou fautive laisserait le tunnel bloqué à l'étape 2.
+   */
+  const addressPrefilledFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isAuthenticated || (!profile?._id && !profile?.id)) return;
+    const accountId = String(profile?._id || profile?.id);
+    if (addressPrefilledFor.current === accountId) return;
+    const saved = profile?.address;
+    if (!saved) return;
+    addressPrefilledFor.current = accountId;
+
+    const governorate = saved.governorate && (GOVERNORATES as readonly string[]).includes(saved.governorate)
+      ? saved.governorate
+      : '';
+    setFormData((prev) => ({
+      ...prev,
+      address: prev.address || saved.street || '',
+      city: prev.city || saved.city || '',
+      postalCode: prev.postalCode || saved.postalCode || '',
+      governorate: prev.governorate || governorate,
+    }));
+  }, [isAuthenticated, profile]);
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
