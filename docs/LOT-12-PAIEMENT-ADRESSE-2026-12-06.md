@@ -13,7 +13,7 @@ manquant du tunnel).
 
 `backend/src/__tests__/payments/paymee.test.ts` importe `models/OrderModel`.
 Ce dossier **n'existe plus** : MongoDB a été retiré du projet, le paiement passe
-par PostgREST (`backend/src/controllers/paymentController.ts`)..
+par PostgREST (`backend/src/controllers/paymentController.ts`).
 
 Conséquence en chaîne :
 
