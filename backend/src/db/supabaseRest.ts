@@ -52,7 +52,16 @@ const toDatabaseRow = (row: Record<string, any>) => {
   return result;
 };
 
-const request = async <T>(table: string, params: Record<string, string> = {}, init: RequestInit = {}): Promise<T> => {
+export interface ResponseMeta {
+  /** Nombre total de lignes correspondant aux filtres, lu dans `Content-Range`. */
+  total?: number;
+}
+
+const requestWithMeta = async <T>(
+  table: string,
+  params: Record<string, string> = {},
+  init: RequestInit = {},
+): Promise<{ body: T; meta: ResponseMeta }> => {
   const { baseUrl, key } = getConfig();
   const resourcePath = table.startsWith('rpc/')
     ? `rpc/${encodeURIComponent(table.slice(4))}`
@@ -104,19 +113,50 @@ const request = async <T>(table: string, params: Record<string, string> = {}, in
       body?.code
     );
   }
-  return body as T;
+  // PostgREST renvoie « 0-19/137 » quand `Prefer: count=exact` est demandé :
+  // le total est disponible sans seconde requête (P2-7).
+  const range = response.headers.get('content-range') || '';
+  const totalPart = range.split('/')[1];
+  const total = totalPart && totalPart !== '*' ? Number(totalPart) : undefined;
+
+  return { body: body as T, meta: { total: Number.isFinite(total) ? total : undefined } };
 };
 
-export const selectRows = async <T extends Record<string, any> = Record<string, any>>(
+const request = async <T>(table: string, params: Record<string, string> = {}, init: RequestInit = {}): Promise<T> =>
+  (await requestWithMeta<T>(table, params, init)).body;
+
+/**
+ * Page de résultats dont le total est compté par PostgreSQL (en-tête
+ * `Content-Range`), et non par la longueur d'un tableau chargé entièrement.
+ *
+ * Utilisé par la liste des commandes du back-office (P2-7) : `getAllOrders`
+ * rapatriait jusqu'à 1 000 commandes pour n'en afficher 20, et le compteur
+ * « 137 commandes » était calculé sur cette tranche.
+ */
+export const selectPage = async <T extends Record<string, any> = Record<string, any>>(
   table: string,
   options: SelectOptions = {}
-): Promise<T[]> => {
+): Promise<{ rows: T[]; total: number }> => {
+  const { body, meta } = await requestWithMeta<Record<string, any>[]>(table, buildParams(options), {
+    headers: { Prefer: 'count=exact' },
+  });
+  const rows = (body || []).map(row => toApiRow<T>(row));
+  return { rows, total: meta.total ?? rows.length };
+};
+
+const buildParams = (options: SelectOptions): Record<string, string> => {
   const params: Record<string, string> = { select: options.select || '*' };
   if (options.order) params.order = options.order;
   if (options.limit !== undefined) params.limit = String(options.limit);
   if (options.offset !== undefined) params.offset = String(options.offset);
   for (const [key, filter] of Object.entries(options.filters || {})) {
     if (filter && typeof filter === 'object') {
+      // `or` est le seul opérateur dont le nom est le paramètre lui-même :
+      // PostgREST attend `or=(colonne.op.valeur,...)`, sans clé de colonne.
+      if (filter.operator === 'or') {
+        params.or = String(filter.value ?? '');
+        continue;
+      }
       // L'opérateur `in` attend la liste entre parenthèses : `id=in.(a,b,c)`.
       params[toSnake(key)] =
         filter.operator === 'in'
@@ -124,7 +164,14 @@ export const selectRows = async <T extends Record<string, any> = Record<string, 
           : `${filter.operator}.${filter.value ?? 'null'}`;
     } else params[toSnake(key)] = filter === null ? 'is.null' : `eq.${filter}`;
   }
-  const rows = await request<Record<string, any>[]>(table, params, {
+  return params;
+};
+
+export const selectRows = async <T extends Record<string, any> = Record<string, any>>(
+  table: string,
+  options: SelectOptions = {}
+): Promise<T[]> => {
+  const rows = await request<Record<string, any>[]>(table, buildParams(options), {
     headers: { Prefer: 'count=exact' },
   });
   return rows.map(row => toApiRow<T>(row));

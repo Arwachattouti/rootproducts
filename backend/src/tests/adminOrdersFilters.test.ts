@@ -14,10 +14,57 @@ type Order = Record<string, any>;
 
 const rows: Record<string, Order[]> = {};
 
+type Filters = Record<string, any>;
+
+/** Filtres PostgREST utilisés par `getAllOrders` : eq, in, or/ilike. */
+const matches = (row: Record<string, any>, filters: Filters = {}): boolean => {
+  for (const [key, filter] of Object.entries(filters)) {
+    const value = row[key] ?? row[key.replace(/[A-Z]/g, (l) => `_${l.toLowerCase()}`)];
+    if (filter && typeof filter === 'object') {
+      if (filter.operator === 'in') {
+        const list = String(filter.value).split(',');
+        if (!list.includes(String(value))) return false;
+      } else if (filter.operator === 'ilike') {
+        const needle = String(filter.value).replace(/\*/g, '').toLowerCase();
+        if (!String(value ?? '').toLowerCase().includes(needle)) return false;
+      } else if (filter.operator === 'or') {
+        // `(id.ilike.*x*,user_id.in.(u1,u2))`
+        const parts = String(filter.value).replace(/^\(|\)$/g, '').split(',');
+        const ok = parts.some((part) => {
+          const inMatch = part.match(/^(\w+)\.in\.\((.+)\)$/);
+          if (inMatch) {
+            const [, column, list] = inMatch;
+            const actual = row[column] ?? row[column.replace(/_(\w)/g, (_, l: string) => l.toUpperCase())];
+            return list.split(',').includes(String(actual));
+          }
+          const likeMatch = part.match(/^(\w+)\.ilike\.(.*)$/);
+          if (likeMatch) {
+            const [, column, pattern] = likeMatch;
+            const actual = row[column] ?? row[column.replace(/_(\w)/g, (_, l: string) => l.toUpperCase())];
+            const needle = pattern.replace(/\*/g, '').toLowerCase();
+            return String(actual ?? '').toLowerCase().includes(needle);
+          }
+          return false;
+        });
+        if (!ok) return false;
+      }
+    } else if (String(value) !== String(filter)) {
+      return false;
+    }
+  }
+  return true;
+};
+
 jest.mock('../db/supabaseRest', () => ({
+  // P2-7 : la liste des commandes est paginée par PostgreSQL. Le double simule
+  // le même contrat : quelques lignes + le total compté sur l'ensemble filtré.
+  selectPage: jest.fn(async (table: string, options: any = {}) => {
+    const all = (rows[table] || []).filter((row) => matches(row, options.filters));
+    const offset = options.offset || 0;
+    const limit = options.limit ?? all.length;
+    return { rows: all.slice(offset, offset + limit), total: all.length };
+  }),
   selectRows: jest.fn(async (table: string, options: any = {}) => {
-    // `populateUsers` résout désormais tous les comptes en une requête
-    // (opérateur `in`) au lieu d'un `selectOne` par commande — P2-7.
     const filter = options.filters?.id;
     if (table === 'app_users' && filter && typeof filter === 'object' && filter.operator === 'in') {
       const ids = String(filter.value).split(',');
@@ -25,7 +72,6 @@ jest.mock('../db/supabaseRest', () => ({
     }
     return (rows[table] || []).slice(0, options.limit || 1000);
   }),
-  // `populateUsers` lit app_users via selectOne : on reproduit la résolution du compte.
   selectOne: jest.fn(async (table: string, filter: Record<string, any>) => {
     if (table === 'app_users') {
       return (rows.app_users || []).find((user) => user.id === filter.id) || null;
@@ -39,7 +85,7 @@ jest.mock('../db/supabaseRest', () => ({
   healthCheck: jest.fn(async () => ({})),
 }));
 
-import { getAllOrders } from '../controllers/OrderController';
+import { getAllOrders, getUserOrders } from '../controllers/OrderController';
 
 const run = async (query: Record<string, string>) =>
   new Promise<{ status: number; body: any }>((resolve) => {
@@ -137,5 +183,33 @@ describe('GET /api/orders — filtres du back-office', () => {
     expect(status).toBe(200);
     expect(body.data).toEqual([]);
     expect(body.pagination.total).toBe(0);
+  });
+});
+
+describe('GET /api/orders/my — pagination SQL (P2-7)', () => {
+  it('ne renvoie que la page demandée, avec le total réel du compte', async () => {
+    rows.orders = [
+      order('o1', 'pending', 'u1'),
+      order('o2', 'pending', 'u1'),
+      order('o3', 'pending', 'u1'),
+      order('o4', 'pending', 'u2'),
+    ];
+    const { body } = await new Promise<any>((resolve) => {
+      const res = {
+        statusCode: 200,
+        status(code: number) {
+          this.statusCode = code;
+          return this;
+        },
+        json(body: any) {
+          resolve({ status: this.statusCode, body });
+        },
+      };
+      (getUserOrders as any)({ user: { _id: 'u1' }, query: { page: '2', limit: '2' } }, res);
+    });
+    expect(body.data).toHaveLength(1);
+    expect(body.data[0].id).toBe('o3');
+    expect(body.pagination.total).toBe(3);
+    expect(body.pagination.pages).toBe(2);
   });
 });

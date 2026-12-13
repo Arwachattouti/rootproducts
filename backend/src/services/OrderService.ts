@@ -1,4 +1,4 @@
-import { callRpc, insertRow, selectOne, selectRows, updateRows, toApiRow } from '../db/supabaseRest';
+import { callRpc, insertRow, selectOne, selectPage, selectRows, updateRows, toApiRow } from '../db/supabaseRest';
 import { logger } from '../utils/logger';
 import { generateAndSaveInvoicePDF, generateInvoiceNumber } from '../utils/invoiceService';
 import { sendOrderConfirmationEmail, sendOrderStatusEmail } from '../utils/emailService';
@@ -238,11 +238,20 @@ export class OrderService {
     await updateRows('orders', { id: order._id }, { smsNotificationsSent: sent });
   }
 
+  /**
+   * P2-7 : page et total comptés par PostgreSQL (index `orders_user_created_idx`).
+   * Avant, les 1 000 dernières commandes du compte étaient chargées pour n'en
+   * afficher 10, et le total annoncé était celui de cette tranche.
+   */
   async getUserOrders(userId: string, page = 1, limit = 10): Promise<{ orders: any[]; total: number; pages: number }> {
-    const all = await selectRows('orders', { filters: { userId }, order: 'created_at.desc', limit: 1000 });
-    const skip = (page - 1) * limit;
-    const orders = await this.populateUsers(all.slice(skip, skip + limit));
-    return { orders, total: all.length, pages: Math.ceil(all.length / limit) };
+    const { rows, total } = await selectPage('orders', {
+      filters: { userId },
+      order: 'created_at.desc',
+      limit,
+      offset: (page - 1) * limit,
+    });
+    const orders = await this.populateUsers(rows);
+    return { orders, total, pages: Math.max(1, Math.ceil(total / limit)) };
   }
 
   /**
@@ -258,39 +267,66 @@ export class OrderService {
     limit = 20,
     filters: { status?: string; search?: string } = {}
   ): Promise<{ orders: any[]; total: number; pages: number }> {
-    const all = await selectRows('orders', { order: 'created_at.desc', limit: 1000 });
-    let rows = all;
+    // P2-7 : les filtres, le tri, la page ET le total sont faits par
+    // PostgreSQL. Avant, 1 000 commandes étaient rapatriées puis filtrées et
+    // paginées en mémoire : coût croissant avec l'historique, et compteur
+    // faux dès que la base dépassait la tranche chargée.
+    const statusFilter: Record<string, string> = filters.status ? { status: filters.status } : {};
+    const offset = (page - 1) * limit;
+    // Terme nettoyé : les virgules et parenthèses casseraient la syntaxe
+    // `or=(…)` de PostgREST, et `*` y est un joker.
+    const search = (filters.search || '').trim().toLowerCase().replace(/[,()*:]/g, ' ').trim();
 
-    if (filters.status) {
-      rows = rows.filter(order => String(order.status) === filters.status);
-    }
-
-    const search = (filters.search || '').trim().toLowerCase();
-    if (search) {
-      const withUsers = await this.populateUsers(rows);
-      rows = withUsers.filter(order => {
-        const reference = String(order.id || order._id || '').toLowerCase();
-        const haystack = [
-          reference,
-          order.orderNumber,
-          order.user?.firstName,
-          order.user?.lastName,
-          order.user?.email,
-        ]
-          .filter(Boolean)
-          .map((value: unknown) => String(value).toLowerCase())
-          .join(' ');
-        return haystack.includes(search);
+    if (!search) {
+      const { rows, total } = await selectPage('orders', {
+        filters: statusFilter,
+        order: 'created_at.desc',
+        limit,
+        offset,
       });
+      return {
+        orders: await this.populateUsers(rows),
+        total,
+        pages: Math.max(1, Math.ceil(total / limit)),
+      };
     }
 
-    const skip = (page - 1) * limit;
-    const pageRows = rows.slice(skip, skip + limit);
-    // P2-7 : `populateUsers` faisait une requête par commande affichée
-    // (20 allers-retours par page). Une seule requête pour tous les comptes
-    // de la page remplace ces N+1.
-    const orders = search ? pageRows : await this.populateUsers(pageRows);
-    return { orders, total: rows.length, pages: Math.max(1, Math.ceil(rows.length / limit)) };
+    // La recherche porte sur la référence de commande (colonne de `orders`) et
+    // sur le prénom/nom/e-mail du client (table `app_users`). Pour garder une
+    // union exacte **et** une pagination SQL, les comptes correspondants sont
+    // résolus d'abord, puis une seule requête filtre `id` OU `user_id`.
+    const matchingUsers = await selectPage('app_users', {
+      select: 'id',
+      filters: {
+        or: {
+          operator: 'or',
+          value: `(first_name.ilike.*${search}*,last_name.ilike.*${search}*,email.ilike.*${search}*)`,
+        },
+      },
+      limit: 500,
+    }).catch((error: any) => {
+      logger.warn('Recherche de comptes indisponible, recherche par référence seule', {
+        error: error?.message,
+      });
+      return { rows: [] as any[], total: 0 };
+    });
+
+    const userIds = matchingUsers.rows.map((user: any) => String(user.id));
+    const orParts = [`id.ilike.*${search}*`];
+    if (userIds.length > 0) orParts.push(`user_id.in.(${userIds.join(',')})`);
+
+    const { rows, total } = await selectPage('orders', {
+      filters: { ...statusFilter, or: { operator: 'or', value: `(${orParts.join(',')})` } },
+      order: 'created_at.desc',
+      limit,
+      offset,
+    });
+
+    return {
+      orders: await this.populateUsers(rows),
+      total,
+      pages: Math.max(1, Math.ceil(total / limit)),
+    };
   }
 
   private async populateUsers(orders: any[]): Promise<any[]> {

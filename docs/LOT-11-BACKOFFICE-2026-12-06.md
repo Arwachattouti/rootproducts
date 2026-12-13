@@ -3,7 +3,8 @@
 Date : 6 décembre 2026
 Branche : `arena/9f150b80-rootproducts`
 Périmètre : P1-7 (volet back-office), P1-22 (volet éditeur), P2-4 (produits,
-stock, retours), P2-6 (copie d'adresse), P2-8 (état réel des notifications).
+stock, retours), P2-6 (copie d'adresse), P2-7 (pagination SQL des commandes),
+P2-8 (état réel des notifications).
 
 ---
 
@@ -115,12 +116,52 @@ laissait actifs croyait que les e-mails partaient alors que sans `SMTP_*`
   réel. Les colonnes restent en base — un retrait de colonne serait une
   migration destructrice sans bénéfice.
 
+### 2.7 Pagination SQL des commandes (P2-7)
+
+**Avant** : `getAllOrders` rapatriait jusqu'à 1 000 commandes, puis filtrait et
+paginait en mémoire. Deux défauts réels, pas théoriques :
+
+1. le coût augmentait avec l'historique (une page de 20 commandes coûtait le
+   transfert de 1 000 lignes) ;
+2. **le compteur mentait** : au-delà de 1 000 commandes, « 1 000 commandes »
+   était affiché quel que soit le total réel.
+
+**Après** :
+
+- `supabaseRest.selectPage()` lit le total dans l'en-tête `Content-Range`
+  renvoyé par PostgREST (`0-19/137`) : une seule requête, page **et** total.
+  Si l'en-tête est absent, on retombe sur la taille de la page — on ne prétend
+  pas connaître un total qu'on n'a pas reçu.
+- `selectRows` reste identique (aucun autre appelant modifié) ; les paramètres
+  de requête sont construits par une fonction partagée, donc `selectPage` et
+  `selectRows` ne peuvent pas diverger.
+- Nouvel opérateur de filtre `or` : PostgREST attend `or=(col.op.valeur,…)`,
+  **sans clé de colonne** — c'était le piège à éviter.
+- `getAllOrders` : statut, page, tri et total en SQL. La recherche est une
+  **union exacte** : identifiant de commande (colonne `orders.id`) OU commandes
+  des comptes dont le prénom, le nom ou l'e-mail contient la saisie. Les comptes
+  sont résolus d'abord (une requête bornée à 500 identifiants), puis une seule
+  requête paginée filtre `id` OU `user_id`. Résultat : la pagination reste
+  exacte, y compris quand la recherche porte sur le client.
+- `getUserOrders` (espace client) passe aussi en SQL : le total annoncé est
+  celui du compte, plus celui des 1 000 dernières commandes chargées.
+- Le terme de recherche est nettoyé des caractères qui casseraient la syntaxe
+  `or=(…)` de PostgREST (virgules, parenthèses, `*`, `:`).
+- La résolution des comptes reste une requête unique pour toute la page
+  (acquis du lot précédent : N+1 supprimé).
+
+**Limite assumée** : la recherche par nom de client ne peut pas être indexée
+par PostgreSQL sans une colonne dénormalisée ou une vue. La liste des comptes
+correspondants est bornée à 500 ; au-delà, la recherche reste correcte pour les
+500 premiers comptes correspondants, ce qui n'est pas la même chose qu'un
+résultat exhaustif. Ce point est noté ici plutôt que masqué.
+
 ## 3. Vérifications exécutées (ce qui est **vérifié**)
 
 | Contrôle | Résultat |
 | --- | --- |
 | Back `npx tsc --noEmit` | ✅ 0 erreur |
-| Back `npx jest` | ✅ **255/255** (18 suites : +4 catalogue, +5 notifications) |
+| Back `npx jest` | ✅ **261/261** (18 suites : +4 catalogue, +5 notifications, +6 pagination, +1 commandes client) |
 | Front `npx tsc -p tsconfig.app.json --noEmit` | ✅ 0 erreur |
 | Front `npx eslint .` | ✅ 0 erreur, 11 avertissements (inchangé) |
 | Front `npx vitest run` | ✅ **395/395** (+5 Stock/Retours, +3 commande, +4 réglages) |
@@ -138,6 +179,12 @@ simulé, téléchargement capturé) :
 
 Nouveaux tests back :
 
+- `selectPage.test.ts` (6) : total lu dans `Content-Range` et non dans la
+  taille de la page, camelCase, en-tête `Prefer: count=exact`, sérialisation
+  du filtre `or` sans clé de colonne, repli honnête sans en-tête, non-régression
+  de `selectRows` ;
+- `adminOrdersFilters.test.ts` (+1) : `GET /api/orders/my` ne renvoie que la
+  page demandée avec le total réel du compte ;
 - `notificationStatus.test.ts` (5) : absence de configuration, e-mail configuré
   **sans aucune valeur exposée**, SMS non annoncé comme actif malgré des
   identifiants, `togglesEffective` constant, contrat de la route ;
@@ -194,9 +241,8 @@ séquencement, pas un bug du code.
 
 ## 6. Reste à faire dans le même axe
 
-- P2-7 (pagination SQL des commandes) : reste ouvert. `getAllOrders` charge
-  toujours 1 000 commandes puis pagine en mémoire ; la résolution des comptes
-  est en revanche déjà passée de N+1 à une seule requête.
+- Recherche par nom de client au-delà de 500 comptes correspondants (voir la
+  limite assumée en 2.7) : nécessiterait une colonne ou une vue dénormalisée.
 - Brancher réellement un fournisseur SMS, puis remplacer la constante
   `configured: false` par l'état du SDK.
 - § 7 de l'audit (15 allégations santé à valider) : hors périmètre.
