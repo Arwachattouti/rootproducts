@@ -132,6 +132,11 @@ const AdminOrders: React.FC = () => {
   // P2-5 : journal des statuts, chargé à l'ouverture du détail.
   const [history, setHistory] = useState<StatusHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  // P2-5 (suite) : actions groupées. La sélection ne survit pas à un changement
+  // de page ni de filtre — on ne peut jamais agir « à l'aveugle » sur des
+  // commandes qui ne sont plus affichées.
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkPending, setBulkPending] = useState(false);
   const handleSort = (column: string) => setSort((current) => nextSort(current, column));
 
   const visibleOrders = useMemo(() => {
@@ -226,6 +231,69 @@ const AdminOrders: React.FC = () => {
     const timer = setTimeout(() => setNotice(null), 5000);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    setSelected(new Set());
+  }, [page, status, search]);
+
+  const toggleSelected = (id: string) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAllOnPage = () => {
+    setSelected((current) => {
+      const ids = visibleOrders.map(orderId).filter(Boolean);
+      const allSelected = ids.length > 0 && ids.every((id) => current.has(id));
+      return allSelected ? new Set() : new Set(ids);
+    });
+  };
+
+  /**
+   * Transition groupée : chaque commande est traitée séparément côté serveur
+   * (mêmes règles de transition, même journal). On rapporte honnêtement
+   * combien ont réussi et combien ont été refusées, sans masquer les échecs.
+   */
+  const bulkChangeStatus = async (next: OrderStatus) => {
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    setBulkPending(true);
+    let updated = 0;
+    const failures: string[] = [];
+    for (const id of ids) {
+      try {
+        const response = await fetch(`/api/orders/${id}/status`, {
+          method: 'PUT',
+          credentials: 'include',
+          headers: await writeHeaders(),
+          body: JSON.stringify({ status: next }),
+        });
+        if (response.ok) updated += 1;
+        else failures.push(id.slice(0, 8).toUpperCase());
+      } catch {
+        failures.push(id.slice(0, 8).toUpperCase());
+      }
+    }
+    if (updated > 0) {
+      const done = new Set(ids.filter((id) => !failures.includes(id.slice(0, 8).toUpperCase())));
+      setOrders((current) =>
+        current.map((row) => (done.has(orderId(row)) ? { ...row, status: next } : row)),
+      );
+    }
+    setNotice({
+      type: failures.length === 0 ? 'ok' : 'error',
+      text:
+        failures.length === 0
+          ? `${updated} commande${updated > 1 ? 's' : ''} passée${updated > 1 ? 's' : ''} en « ${STATUS_LABEL[next]} ».`
+          : `${updated} mise${updated > 1 ? 's' : ''} à jour, ${failures.length} refusée${failures.length > 1 ? 's' : ''} (${failures.join(', ')}).`,
+    });
+    setSelected(new Set());
+    setBulkPending(false);
+  };
 
   const changeStatus = async (order: AdminOrder, next: OrderStatus) => {
     const id = order.id || order._id;
@@ -436,9 +504,58 @@ const AdminOrders: React.FC = () => {
           </AdminCard>
         ) : (
           <>
+            {/* P2-5 (suite) : actions groupées sur la sélection. */}
+            {selected.size > 0 && (
+              <div
+                role="region"
+                aria-label="Actions groupées"
+                className={`${SURFACE} flex flex-wrap items-center gap-3 p-4`}
+              >
+                <p className="text-sm font-semibold text-ink-900">
+                  {selected.size} commande{selected.size > 1 ? 's' : ''} sélectionnée
+                  {selected.size > 1 ? 's' : ''}
+                </p>
+                <AdminButton
+                  size="sm"
+                  variant="secondary"
+                  disabled={bulkPending}
+                  onClick={() => bulkChangeStatus('confirmed')}
+                >
+                  Marquer confirmées
+                </AdminButton>
+                <AdminButton
+                  size="sm"
+                  variant="secondary"
+                  disabled={bulkPending}
+                  onClick={() => bulkChangeStatus('shipped')}
+                >
+                  Marquer expédiées
+                </AdminButton>
+                <AdminButton
+                  size="sm"
+                  variant="danger"
+                  disabled={bulkPending}
+                  onClick={() => bulkChangeStatus('cancelled')}
+                >
+                  Annuler
+                </AdminButton>
+                <button
+                  type="button"
+                  className="ml-auto text-xs font-semibold text-ink-500 underline"
+                  onClick={() => setSelected(new Set())}
+                >
+                  Vider la sélection
+                </button>
+                <p className="w-full text-xs text-ink-400">
+                  Chaque commande est vérifiée séparément : une transition impossible
+                  est refusée et signalée, les autres sont appliquées.
+                </p>
+              </div>
+            )}
+
             {/* Mobile */}
             <div className="space-y-3 lg:hidden">
-              {orders.map((order) => {
+              {visibleOrders.map((order) => {
                 const id = orderId(order);
                 return (
                   <div key={id} className={`${SURFACE} p-4`}>
@@ -472,6 +589,17 @@ const AdminOrders: React.FC = () => {
               <AdminTable aria-label="Liste des commandes">
                 <AdminThead>
                   <tr>
+                    <AdminTh className="w-10">
+                      <input
+                        type="checkbox"
+                        aria-label="Sélectionner toutes les commandes de la page"
+                        checked={
+                          visibleOrders.length > 0 &&
+                          visibleOrders.every((order) => selected.has(orderId(order)))
+                        }
+                        onChange={toggleAllOnPage}
+                      />
+                    </AdminTh>
                     <AdminSortableTh column="id" sort={sort} onSort={handleSort}>Référence</AdminSortableTh>
                     <AdminSortableTh column="customer" sort={sort} onSort={handleSort}>Client</AdminSortableTh>
                     <AdminSortableTh column="items" sort={sort} onSort={handleSort}>Articles</AdminSortableTh>
@@ -485,6 +613,14 @@ const AdminOrders: React.FC = () => {
                     const id = orderId(order);
                     return (
                       <tr key={id} className={ADMIN_ROW}>
+                        <AdminTd>
+                          <input
+                            type="checkbox"
+                            aria-label={`Sélectionner la commande ${id.slice(0, 8).toUpperCase()}`}
+                            checked={selected.has(id)}
+                            onChange={() => toggleSelected(id)}
+                          />
+                        </AdminTd>
                         <AdminTd>
                           <p className="font-bold text-ink-950">{id.slice(0, 8).toUpperCase()}</p>
                           <p className="text-xs text-ink-400">{date(order.createdAt)}</p>
