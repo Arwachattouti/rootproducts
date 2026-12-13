@@ -1,0 +1,89 @@
+name: CI
+
+# Constat (audit du 6 décembre 2026) : le dépôt n'avait **aucune** intégration
+# continue. Les vérifications existaient (`tsc`, `eslint`, `vitest`, `jest`,
+# `vite build`) mais rien ne les exécutait automatiquement. Deux conséquences
+# observées pendant les lots 12 à 14 :
+#
+#   * une suite de tests entière (`src/__tests__/payments/paymee.test.ts`)
+#     était cassée à la compilation sans que personne ne le voie ;
+#   * les options dépréciées d'`express-rate-limit` (`max`, `keyGenerator`
+#     lisant l'IP) sont passées en production sans être signalées.
+#
+# Cette CI n'ajoute pas de règle : elle exécute ce qui était déjà écrit.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+
+# Une seule exécution par branche : un nouveau push annule la précédente.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (types, lint, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Types
+        run: npm run typecheck
+
+      # `eslint` échoue sur les erreurs ; les 11 avertissements documentés
+      # restent visibles dans le journal sans bloquer la CI.
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Build de production
+        run: npm run build
+
+  backend:
+    name: Backend (types, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Types
+        run: npx tsc --noEmit
+
+      # `npm test` = `jest`, limité à `src/tests/**` (contrats déployés,
+      # Supabase simulé). Aucune base de données n'est requise.
+      - name: Tests
+        run: npm test
+
+  # Les suites de `src/__tests__` sont volontairement hors CI : elles importent
+  # des modèles MongoDB supprimés et ne peuvent pas compiler (voir
+  # `docs/LOT-12-PAIEMENT-ADRESSE-2026-12-06.md`, § 3). Les réactiver sans les
+  # réécrire ferait échouer la CI pour une raison connue, ce qui la rendrait
+  # inutile.
