@@ -1,4 +1,4 @@
-import { callRpc, selectOne, selectRows, updateRows, toApiRow } from '../db/supabaseRest';
+import { callRpc, insertRow, selectOne, selectRows, updateRows, toApiRow } from '../db/supabaseRest';
 import { logger } from '../utils/logger';
 import { generateAndSaveInvoicePDF, generateInvoiceNumber } from '../utils/invoiceService';
 import { sendOrderConfirmationEmail, sendOrderStatusEmail } from '../utils/emailService';
@@ -63,6 +63,9 @@ export class OrderService {
       throw error;
     }
 
+    // P2-5 : première ligne du journal. Volontairement non bloquant : une
+    // commande créée ne doit pas échouer parce que l'historique est en retard.
+    this.recordCreation(order._id).catch(error => logger.warn('Historique non initialisé', { orderId: order._id, error: error?.message }));
     this.generateInvoiceAsync(order).catch(error => logger.error('Invoice generation failed', { orderId: order._id, error: error.message }));
     this.sendConfirmationEmailAsync(order, userId).catch(error => logger.error('Order email failed', { orderId: order._id, error: error.message }));
     if (order.customerPhone) {
@@ -107,12 +110,70 @@ export class OrderService {
     }
   }
 
+  /** P2-5 : première ligne d'historique, à la création de la commande. */
+  async recordCreation(orderId: string): Promise<void> {
+    await this.recordStatusChange(orderId, null, 'pending', 'system', 'Commande créée.');
+  }
+
   private async sendConfirmationEmailAsync(order: any, userId: string): Promise<void> {
     const user = await selectOne('app_users', { id: userId }, 'id,email,first_name,last_name,phone');
     if (user) await sendOrderConfirmationEmail(order, user);
   }
 
-  async updateOrderStatus(orderId: string, newStatus: string, notes?: string): Promise<any> {
+  /**
+   * P2-5 : journalise un changement de statut dans `order_status_history`.
+   *
+   * La table peut ne pas exister (migration 202612060006 non appliquée) : on
+   * journalise l'incident et on continue — le statut de la commande, lui, a
+   * bien été mis à jour. Faire échouer la transition parce que l'historique
+   * n'est pas disponible bloquerait une opération métier réelle.
+   */
+  private async recordStatusChange(
+    orderId: string,
+    fromStatus: string | null,
+    toStatus: string,
+    changedBy: string,
+    note?: string,
+  ): Promise<void> {
+    try {
+      await insertRow('order_status_history', {
+        orderId,
+        fromStatus,
+        toStatus,
+        changedBy,
+        note: note || null,
+      });
+    } catch (error: any) {
+      logger.warn('Statut non journalisé (migration 202612060006 ?)', {
+        orderId,
+        error: error?.message,
+      });
+    }
+  }
+
+  /** Historique d'une commande, du plus récent au plus ancien. */
+  async getStatusHistory(orderId: string): Promise<any[]> {
+    try {
+      return await selectRows('order_status_history', {
+        filters: { orderId },
+        order: 'created_at.desc',
+        limit: 100,
+      });
+    } catch (error: any) {
+      logger.warn('Historique indisponible (migration 202612060006 ?)', {
+        orderId,
+        error: error?.message,
+      });
+      return [];
+    }
+  }
+
+  async updateOrderStatus(
+    orderId: string,
+    newStatus: string,
+    notes?: string,
+    changedBy = 'system',
+  ): Promise<any> {
     const order = await selectOne('orders', { id: orderId });
     if (!order) throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
     const transitions: Record<string, string[]> = {
@@ -133,6 +194,7 @@ export class OrderService {
       try {
         const cancelled = await callRpc<Record<string, any>>('cancel_order', { p_order_id: orderId });
         const updated = toApiRow(cancelled);
+        await this.recordStatusChange(orderId, order.status, 'cancelled', changedBy, notes);
         this.sendStatusUpdateEmailAsync(updated).catch(error => logger.error('Order status email failed', { orderId, error }));
         this.sendStatusUpdateSMSAsync(updated).catch(error => logger.error('Order status SMS failed', { orderId, error }));
         return updated;
@@ -151,6 +213,7 @@ export class OrderService {
       ...(notes ? { notes } : {}),
     }))[0];
     if (!updated) throw errors.conflict('La commande a été modifiée entre-temps.', 'ORDER_CONFLICT');
+    await this.recordStatusChange(orderId, order.status, newStatus, changedBy, notes);
     this.sendStatusUpdateEmailAsync(updated).catch(error => logger.error('Order status email failed', { orderId, error }));
     this.sendStatusUpdateSMSAsync(updated).catch(error => logger.error('Order status SMS failed', { orderId, error }));
     return updated;

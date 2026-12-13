@@ -42,6 +42,16 @@ import { csvFileName, downloadCsv, nextSort, sortRows, toCsv } from '../../utils
 
 type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
 
+/** Ligne de `order_status_history` (P2-5). */
+interface StatusHistoryEntry {
+  id: string;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  changedBy: string;
+  note?: string | null;
+  createdAt: string;
+}
+
 interface AdminOrder {
   _id?: string;
   id?: string;
@@ -119,6 +129,9 @@ const AdminOrders: React.FC = () => {
   // proposé ici : la pagination porte déjà sur le résultat filtré, et un tri
   // local garde la manipulation instantanée sans nouvelle requête.
   const [sort, setSort] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+  // P2-5 : journal des statuts, chargé à l'ouverture du détail.
+  const [history, setHistory] = useState<StatusHistoryEntry[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const handleSort = (column: string) => setSort((current) => nextSort(current, column));
 
   const visibleOrders = useMemo(() => {
@@ -242,6 +255,41 @@ const AdminOrders: React.FC = () => {
     }
   };
 
+  const loadHistory = useCallback(async (id: string) => {
+    setHistoryLoading(true);
+    try {
+      const response = await fetch(`/api/orders/${id}/history`, {
+        credentials: 'include',
+        headers: await writeHeaders(),
+      });
+      if (!response.ok) {
+        setHistory([]);
+        return;
+      }
+      const payload = await response.json();
+      setHistory(Array.isArray(payload?.data) ? payload.data : []);
+    } catch {
+      // L'historique est une information secondaire : son absence ne casse pas
+      // la modale, on affiche simplement « aucun mouvement enregistré ».
+      setHistory([]);
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  const openDetail = (order: AdminOrder) => {
+    setDetail(order);
+    setHistory([]);
+    const id = order.id || order._id;
+    if (id) loadHistory(id);
+  };
+
+  // Après un changement de statut, le journal doit refléter le mouvement.
+  useEffect(() => {
+    const id = detail?.id || detail?._id;
+    if (id && pendingId === null) loadHistory(id);
+  }, [detail, pendingId, loadHistory]);
+
   const units = (order: AdminOrder) =>
     (order.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0);
 
@@ -256,7 +304,7 @@ const AdminOrders: React.FC = () => {
     const id = orderId(order);
     return (
       <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={() => setDetail(order)} className={ADMIN_ICON_BUTTON} aria-label="Voir le détail">
+        <button type="button" onClick={() => openDetail(order)} className={ADMIN_ICON_BUTTON} aria-label="Voir le détail">
           <Eye className="h-4 w-4" aria-hidden="true" />
         </button>
         {NEXT_STATUS[order.status]?.map((next) => (
@@ -482,7 +530,14 @@ const AdminOrders: React.FC = () => {
       </div>
 
       {/* 5. Détail en modale */}
-      <AdminOrderDetail order={detail} onClose={() => setDetail(null)} onStatus={changeStatus} pendingId={pendingId} />
+      <AdminOrderDetail
+        order={detail}
+        history={history}
+        historyLoading={historyLoading}
+        onClose={() => setDetail(null)}
+        onStatus={changeStatus}
+        pendingId={pendingId}
+      />
     </AdminShell>
   );
 };
@@ -490,10 +545,12 @@ const AdminOrders: React.FC = () => {
 /** Modale de détail : utilise le composant commun comme tous les autres écrans. */
 const AdminOrderDetail: React.FC<{
   order: AdminOrder | null;
+  history: StatusHistoryEntry[];
+  historyLoading: boolean;
   onClose: () => void;
   onStatus: (order: AdminOrder, next: OrderStatus) => void;
   pendingId: string | null;
-}> = ({ order, onClose, onStatus, pendingId }) => (
+}> = ({ order, history, historyLoading, onClose, onStatus, pendingId }) => (
   <AdminModal
     open={Boolean(order)}
     onClose={onClose}
@@ -575,6 +632,55 @@ const AdminOrderDetail: React.FC<{
               <p className="text-sm text-ink-400">Adresse non enregistrée pour cette commande.</p>
             )}
           </AdminField>
+        </div>
+
+        {/* P2-5 : journal des statuts, du plus récent au plus ancien. */}
+        <div>
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-ink-400">
+            Historique des statuts
+          </p>
+          {historyLoading ? (
+            <p className="text-sm text-ink-400">Chargement de l’historique…</p>
+          ) : history.length === 0 ? (
+            <p className="text-sm text-ink-400">
+              Aucun mouvement enregistré pour cette commande.
+            </p>
+          ) : (
+            <ol className="space-y-2 rounded-[10px] border border-ink-100 p-4">
+              {history.map((entry) => (
+                <li key={entry.id} className="flex items-start justify-between gap-3 text-sm">
+                  <span className="min-w-0">
+                    <span className="font-semibold text-ink-900">
+                      {entry.fromStatus
+                        ? `${STATUS_LABEL[entry.fromStatus] || entry.fromStatus} → ${
+                            STATUS_LABEL[entry.toStatus] || entry.toStatus
+                          }`
+                        : `Créée · ${STATUS_LABEL[entry.toStatus] || entry.toStatus}`}
+                    </span>
+                    {entry.note && (
+                      <span className="block text-xs text-ink-500">{entry.note}</span>
+                    )}
+                    <span className="block text-xs text-ink-400">
+                      {entry.changedBy === 'system' || !entry.changedBy
+                        ? 'Système'
+                        : `Administrateur ${entry.changedBy.slice(0, 8)}`}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs text-ink-400">
+                    {entry.createdAt
+                      ? new Date(entry.createdAt).toLocaleString('fr-FR', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : '—'}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
 
         <div>

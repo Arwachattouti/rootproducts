@@ -67,8 +67,28 @@ export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response
         res.status(400).json({ success: false, message: 'Données invalides', errors: validation.error.issues });
         return;
     }
-    const order = await orderService.updateOrderStatus(id, validation.data.status, validation.data.notes);
+    // P2-5 : l'auteur du changement est journalisé (identifiant admin, jamais
+    // l'e-mail ni le nom).
+    const changedBy = (req as any).user?._id || (req as any).user?.id || 'admin';
+    const order = await orderService.updateOrderStatus(
+      id,
+      validation.data.status,
+      validation.data.notes,
+      String(changedBy),
+    );
     res.status(200).json({ success: true, message: 'Statut mis à jour', data: order });
+};
+
+/**
+ * GET /api/orders/:id/history — journal des changements de statut.
+ * P2-5 : renvoie une liste vide si la migration n'est pas appliquée.
+ */
+export const getOrderStatusHistory = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    const id = getRouteParam(req, 'id');
+    const order = await selectOne('orders', { id });
+    if (!order) throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
+    const history = await orderService.getStatusHistory(id);
+    res.status(200).json({ success: true, data: history });
 };
 
 export const deleteOrder = async (req: AuthenticatedRequest, res: Response): Promise<void> => {

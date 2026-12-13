@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGetOrderByIdQuery } from '../../state/apiService';
 import { formatTunisianPhone } from '../../utils/phone';
@@ -13,6 +13,16 @@ import {
   Loader2,
 } from 'lucide-react';
 
+/** Ligne du journal de statut renvoyée par `/api/orders/:id/history` (P2-5). */
+interface StatusHistoryEntry {
+  id: string;
+  fromStatus: string | null;
+  toStatus: string;
+  changedBy?: string;
+  note?: string | null;
+  createdAt: string;
+}
+
 const CommandeDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -21,6 +31,45 @@ const CommandeDetail: React.FC = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  /**
+   * P2-5 : dates réelles de chaque étape, quand le serveur les a enregistrées.
+   * Les hooks restent avant les retours anticipés (règles des hooks React).
+   */
+  const [history, setHistory] = useState<StatusHistoryEntry[]>([]);
+  const orderId = order?._id || order?.id || '';
+
+  useEffect(() => {
+    if (!orderId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { writeHeaders } = await import('../../utils/csrf');
+        const response = await fetch(`/api/orders/${orderId}/history`, {
+          credentials: 'include',
+          headers: await writeHeaders(),
+        });
+        if (!response.ok || cancelled) return;
+        const payload = await response.json();
+        if (!cancelled) setHistory(Array.isArray(payload?.data) ? payload.data : []);
+      } catch {
+        // Historique indisponible : la frise s'affiche sans dates.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [orderId]);
+
+  /** Date enregistrée pour un statut, si elle existe. */
+  const reachedAt = (status: string) => {
+    const entry = [...history].reverse().find((item) => item.toStatus === status);
+    if (!entry?.createdAt) return null;
+    const parsed = new Date(entry.createdAt);
+    return Number.isNaN(parsed.getTime())
+      ? null
+      : parsed.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+  };
 
   // Sous-total tel que le serveur l'a facturé : le total inclut la livraison,
   // donc on ne peut plus le déduire comme avant.
@@ -148,6 +197,11 @@ const CommandeDetail: React.FC = () => {
                 <p className="text-xs sm:text-sm font-semibold text-center text-gray-700">
                   {getStatusLabel(status)}
                 </p>
+                {currentStatusIndex >= index && (
+                  <p className="mt-1 text-[11px] text-center text-gray-500">
+                    {reachedAt(status) ?? 'date non enregistrée'}
+                  </p>
+                )}
               </div>
             ))}
           </div>

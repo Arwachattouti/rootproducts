@@ -5,6 +5,7 @@ import {
     getOrderById,
     getAllOrders,
     updateOrderStatus,
+    getOrderStatusHistory,
     deleteOrder,
     getOrderInvoice,
 } from '../controllers/OrderController';
@@ -55,6 +56,8 @@ router.get('/:id', protect, asyncHandler(getOrderById));
 
 // Mettre à jour le statut (admin)
 router.put('/:id/status', protect, admin, asyncHandler(updateOrderStatus));
+// P2-5 : journal des changements de statut d'une commande.
+router.get('/:id/history', protect, asyncHandler(getOrderStatusHistory));
 
 // Récupérer la facture
 router.get('/:id/invoice', protect, asyncHandler(getOrderInvoice));
