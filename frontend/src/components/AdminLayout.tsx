@@ -171,7 +171,7 @@ const AdminLayout: React.FC = () => {
         {/* top header bar */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-ink-100 bg-white/95 px-4 backdrop-blur lg:h-[72px] lg:px-8">
           <div className="flex items-center gap-4 flex-1">
-            <button 
+            <button type="button" 
               onClick={() => setSidebarOpen(true)}
               className="rounded-lg p-2 text-ink-500 transition-colors hover:bg-ink-50 hover:text-ink-900 lg:hidden"
             >

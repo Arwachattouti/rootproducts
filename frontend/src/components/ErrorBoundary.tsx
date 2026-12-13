@@ -37,7 +37,7 @@ class ErrorBoundary extends Component<Props, State> {
             </p>
             
             <div className="flex flex-col gap-4">
-              <button
+              <button type="button"
                 onClick={() => window.location.reload()}
                 className="flex items-center justify-center gap-2 bg-cacao text-white py-4 rounded-xl font-seasons hover:bg-olive transition-colors"
               >

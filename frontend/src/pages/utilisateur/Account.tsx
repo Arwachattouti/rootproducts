@@ -175,7 +175,7 @@ const Account: React.FC = () => {
         <div className="flex overflow-x-auto px-3 sm:px-4 py-3 sm:py-4 gap-2 sm:gap-3 no-scrollbar">
           <style>{`.no-scrollbar::-webkit-scrollbar { display: none; }`}</style>
           {tabs.map((tab) => (
-            <button
+            <button type="button"
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`flex-shrink-0 flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest transition-all duration-200 ${activeTab === tab.id
@@ -187,7 +187,7 @@ const Account: React.FC = () => {
               <span className="whitespace-nowrap">{tab.label}</span>
             </button>
           ))}
-          <button onClick={handleLogout} className="flex-shrink-0 flex items-center gap-1.5 px-4 sm:px-5 py-2.5 sm:py-3 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-red-50 text-red-500 border border-red-200 active:bg-red-100">
+          <button type="button" onClick={handleLogout} className="flex-shrink-0 flex items-center gap-1.5 px-4 sm:px-5 py-2.5 sm:py-3 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-red-50 text-red-500 border border-red-200 active:bg-red-100">
             <LogOut size={14} strokeWidth={2.5} />
             <span className="hidden xs:inline">Quitter</span>
           </button>
@@ -203,7 +203,7 @@ const Account: React.FC = () => {
             <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 xl:p-8 sticky top-8">
               <nav className="space-y-2">
                 {tabs.map((tab) => (
-                  <button
+                  <button type="button"
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
                     className={`w-full flex items-center px-5 py-3.5 text-[11px] font-black uppercase tracking-[0.12em] rounded-xl transition-all duration-200 ${activeTab === tab.id
@@ -216,7 +216,7 @@ const Account: React.FC = () => {
                   </button>
                 ))}
                 <div className="pt-4 mt-4 border-t border-gray-100">
-                  <button onClick={handleLogout} className="w-full flex items-center px-5 py-3.5 text-[11px] font-black uppercase tracking-[0.12em] text-red-500 hover:bg-red-50 rounded-xl transition-colors">
+                  <button type="button" onClick={handleLogout} className="w-full flex items-center px-5 py-3.5 text-[11px] font-black uppercase tracking-[0.12em] text-red-500 hover:bg-red-50 rounded-xl transition-colors">
                     <LogOut className="h-4 w-4 mr-3 flex-shrink-0" strokeWidth={2.5} />
                     Quitter
                   </button>
@@ -233,7 +233,7 @@ const Account: React.FC = () => {
                 <div className={`mb-6 sm:mb-8 p-4 sm:p-5 rounded-xl sm:rounded-2xl text-sm font-semibold border flex items-center gap-3 animate-in fade-in slide-in-from-top-2 duration-300 ${updateMessage.type === 'success' ? 'bg-green-50 border-green-200 text-green-700' : 'bg-red-50 border-red-200 text-red-700'}`}>
                   {updateMessage.type === 'success' ? <CheckCircle2 size={18} className="flex-shrink-0" /> : <AlertTriangle size={18} className="flex-shrink-0" />}
                   <span className="flex-1">{updateMessage.text}</span>
-                  <button onClick={() => setUpdateMessage(null)} className="p-1"><X size={16} /></button>
+                  <button type="button" onClick={() => setUpdateMessage(null)} className="p-1"><X size={16} /></button>
                 </div>
               )}
 
@@ -242,7 +242,7 @@ const Account: React.FC = () => {
                 <div className="space-y-8 sm:space-y-10 animate-in fade-in duration-300">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <h2 className="text-xl sm:text-2xl lg:text-3xl font-serif italic text-[#000000]">Mon Profil</h2>
-                    <button onClick={() => setIsEditing(!isEditing)} className={`w-full sm:w-auto font-bold text-[11px] uppercase tracking-wider px-6 sm:px-8 py-3 rounded-full transition-all duration-200 border-2 ${isEditing ? 'border-red-300 text-red-500 bg-red-50 hover:bg-red-100' : 'bg-olive text-white border-olive hover:bg-[#2d6829]'}`}>
+                    <button type="button" onClick={() => setIsEditing(!isEditing)} className={`w-full sm:w-auto font-bold text-[11px] uppercase tracking-wider px-6 sm:px-8 py-3 rounded-full transition-all duration-200 border-2 ${isEditing ? 'border-red-300 text-red-500 bg-red-50 hover:bg-red-100' : 'bg-olive text-white border-olive hover:bg-[#2d6829]'}`}>
                       {isEditing ? 'Annuler' : 'Modifier'}
                     </button>
                   </div>
@@ -271,7 +271,7 @@ const Account: React.FC = () => {
 
                   {isEditing && (
                     <div className="pt-4 sm:pt-6">
-                      <button onClick={handleSave} disabled={isUpdating} className="w-full sm:w-auto bg-[#000000] text-white px-8 sm:px-12 py-4 sm:py-5 rounded-xl sm:rounded-2xl font-bold uppercase tracking-widest text-xs hover:bg-olive transition-all duration-300 flex items-center justify-center gap-3 shadow-lg disabled:opacity-50">
+                      <button type="button" onClick={handleSave} disabled={isUpdating} className="w-full sm:w-auto bg-[#000000] text-white px-8 sm:px-12 py-4 sm:py-5 rounded-xl sm:rounded-2xl font-bold uppercase tracking-widest text-xs hover:bg-olive transition-all duration-300 flex items-center justify-center gap-3 shadow-lg disabled:opacity-50">
                         {isUpdating ? <><Loader2 className="animate-spin h-5 w-5" /><span>Enregistrement...</span></> : 'Sauvegarder'}
                       </button>
                     </div>
@@ -286,7 +286,7 @@ const Account: React.FC = () => {
                     <h2 className="text-xl sm:text-2xl lg:text-3xl font-serif italic text-[#000000]">
                       Historique des commandes
                     </h2>
-                    <button
+                    <button type="button"
                       onClick={() => navigate('/mes-commandes')}
                       className="bg-olive text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors font-semibold text-sm whitespace-nowrap"
                     >
@@ -340,7 +340,7 @@ const Account: React.FC = () => {
                                 </span>
                               </div>
 
-                              <button
+                              <button type="button"
                                 className={`h-8 w-8 sm:h-10 sm:w-10 rounded-full flex items-center justify-center transition-all duration-300 flex-shrink-0 ${expandedOrder === order._id && !!order._id
                                     ? 'bg-gray-100 text-gray-900'
                                     : 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50'
@@ -431,7 +431,7 @@ const Account: React.FC = () => {
                       </div>
                       <h3 className="text-lg font-serif italic text-gray-900 mb-2">Aucune commande</h3>
                       <p className="text-sm text-gray-500">Vous n'avez pas encore passé de commande sur notre boutique.</p>
-                      <button onClick={() => navigate('/products')} className="mt-6 px-6 py-3 bg-olive text-white rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-[#2d6829] transition-colors">
+                      <button type="button" onClick={() => navigate('/products')} className="mt-6 px-6 py-3 bg-olive text-white rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-[#2d6829] transition-colors">
                         Découvrir nos produits
                       </button>
                     </div>
@@ -453,7 +453,7 @@ const Account: React.FC = () => {
                           <p className="text-gray-500 text-xs sm:text-sm">Protégez l'accès à votre compte</p>
                         </div>
                       </div>
-                      <button onClick={() => setShowPwdForm(!showPwdForm)} className="w-full sm:w-auto bg-[#000000] text-white px-6 py-3 rounded-xl font-bold uppercase text-[10px] hover:bg-olive transition-colors">
+                      <button type="button" onClick={() => setShowPwdForm(!showPwdForm)} className="w-full sm:w-auto bg-[#000000] text-white px-6 py-3 rounded-xl font-bold uppercase text-[10px] hover:bg-olive transition-colors">
                         {showPwdForm ? 'Annuler' : 'Modifier'}
                       </button>
                     </div>
@@ -486,7 +486,7 @@ const Account: React.FC = () => {
 
                   <div className="pt-6 sm:pt-8 border-t border-gray-100">
                     <h3 className="text-sm font-bold text-red-500 uppercase tracking-wider mb-4">Zone de danger</h3>
-                    <button onClick={handleDeleteAccount} className="w-full sm:w-auto border-2 border-red-200 text-red-500 px-6 py-3 rounded-xl font-bold uppercase text-[10px] hover:bg-red-50 transition-colors">
+                    <button type="button" onClick={handleDeleteAccount} className="w-full sm:w-auto border-2 border-red-200 text-red-500 px-6 py-3 rounded-xl font-bold uppercase text-[10px] hover:bg-red-50 transition-colors">
                       Supprimer mon compte définitivement
                     </button>
                   </div>

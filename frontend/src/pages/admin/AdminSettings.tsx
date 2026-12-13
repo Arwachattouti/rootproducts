@@ -224,7 +224,7 @@ const AdminSettings: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
           {/* Mobile Tab Selector (visible < lg) */}
           <div className="lg:hidden">
-            <button
+            <button type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="w-full flex items-center justify-between bg-white rounded-[14px] border border-ink-100 shadow-sm px-4 py-3 text-left"
             >
@@ -247,7 +247,7 @@ const AdminSettings: React.FC = () => {
             {mobileMenuOpen && (
               <div className="mt-2 bg-white rounded-[14px] shadow-lg overflow-hidden border border-ink-100">
                 {tabs.map((tab) => (
-                  <button
+                  <button type="button"
                     key={tab.id}
                     onClick={() => handleTabChange(tab.id)}
                     className={`w-full flex items-center px-4 py-3 text-left text-sm sm:text-base transition-colors ${
@@ -269,7 +269,7 @@ const AdminSettings: React.FC = () => {
             <div className="bg-white rounded-[14px] border border-ink-100 shadow-sm p-4 xl:p-6 sticky top-8">
               <nav className="space-y-1.5">
                 {tabs.map((tab) => (
-                  <button
+                  <button type="button"
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
                     className={`w-full flex items-center px-3 xl:px-4 py-2.5 xl:py-3 text-left rounded-lg transition-colors text-sm xl:text-base ${
@@ -363,7 +363,7 @@ const AdminSettings: React.FC = () => {
                               R
                             </span>
                           </div>
-                          <button
+                          <button type="button"
                             onClick={openCloudinaryWidget}
                             className="flex items-center px-3 sm:px-4 py-2 border border-ink-300 rounded-lg hover:bg-ink-50 text-sm sm:text-base transition-colors"
                           >

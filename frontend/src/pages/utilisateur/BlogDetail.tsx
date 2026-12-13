@@ -79,7 +79,7 @@ const BlogDetail: React.FC = () => {
           <p className="text-sm sm:text-base text-gray-600 mb-6 font-seasons">
             Désolé, cet article n'existe pas ou a été supprimé.
           </p>
-          <button
+          <button type="button"
             onClick={() => navigate('/blog')}
             className="w-full sm:w-auto bg-olive text-white px-6 sm:px-8 py-3 rounded-full hover:bg-cacao transition-all font-bold font-seasons text-xs sm:text-sm uppercase tracking-widest active:scale-95"
           >
@@ -119,7 +119,7 @@ const BlogDetail: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 md:h-20 flex items-center justify-between">
           
           {/* Bouton Retour */}
-          <button
+          <button type="button"
             onClick={() => navigate(-1)}
             className="group flex items-center text-cacao font-seasons text-xs sm:text-sm uppercase tracking-wider hover:text-olive transition-colors"
           >
@@ -136,7 +136,7 @@ const BlogDetail: React.FC = () => {
 
           {/* Bouton Partager */}
           <div className="relative">
-            <button 
+            <button type="button" 
               onClick={() => setShowShareMenu(!showShareMenu)}
               className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-creme rounded-full text-cacao border border-gray-100 font-seasons text-[10px] sm:text-xs uppercase tracking-wider hover:border-olive transition-colors active:scale-95"
             >
@@ -152,21 +152,21 @@ const BlogDetail: React.FC = () => {
                   onClick={() => setShowShareMenu(false)}
                 />
                 <div className="absolute right-0 mt-2 w-48 sm:w-56 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 animate-in fade-in slide-in-from-top-2">
-                  <button
+                  <button type="button"
                     onClick={() => handleShare('facebook')}
                     className="w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50 transition-colors"
                   >
                     <Facebook size={18} className="text-blue-600" />
                     <span className="text-sm font-seasons">Facebook</span>
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => handleShare('twitter')}
                     className="w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50 transition-colors"
                   >
                     <Twitter size={18} className="text-sky-500" />
                     <span className="text-sm font-seasons">Twitter</span>
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => handleShare('linkedin')}
                     className="w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50 transition-colors"
                   >
@@ -174,7 +174,7 @@ const BlogDetail: React.FC = () => {
                     <span className="text-sm font-seasons">LinkedIn</span>
                   </button>
                   <hr className="my-2 border-gray-100" />
-                  <button
+                  <button type="button"
                     onClick={handleCopyLink}
                     className="w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50 transition-colors"
                   >
@@ -306,21 +306,21 @@ const BlogDetail: React.FC = () => {
                     Partagez cet article
                   </h3>
                   <div className="flex gap-3">
-                    <button 
+                    <button type="button" 
                       onClick={() => handleShare('facebook')}
                       className="flex-1 flex items-center justify-center gap-2 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors active:scale-95"
                     >
                       <Facebook size={18} />
                       <span className="text-xs font-seasons hidden xs:inline">Facebook</span>
                     </button>
-                    <button 
+                    <button type="button" 
                       onClick={() => handleShare('twitter')}
                       className="flex-1 flex items-center justify-center gap-2 py-3 bg-sky-500 text-white rounded-xl hover:bg-sky-600 transition-colors active:scale-95"
                     >
                       <Twitter size={18} />
                       <span className="text-xs font-seasons hidden xs:inline">Twitter</span>
                     </button>
-                    <button 
+                    <button type="button" 
                       onClick={handleCopyLink}
                       className="flex-1 flex items-center justify-center gap-2 py-3 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition-colors active:scale-95"
                     >
@@ -400,7 +400,7 @@ const BlogDetail: React.FC = () => {
               <p className="text-sm opacity-90 mb-5 font-seasons leading-relaxed">
                 Recevez nos derniers articles et conseils directement dans votre boîte mail.
               </p>
-              <button className="w-full bg-white text-olive py-3 rounded-full font-seasons text-sm uppercase tracking-wider hover:bg-creme transition-colors active:scale-95">
+              <button type="button" className="w-full bg-white text-olive py-3 rounded-full font-seasons text-sm uppercase tracking-wider hover:bg-creme transition-colors active:scale-95">
                 S'abonner
               </button>
             </div>
@@ -412,7 +412,7 @@ const BlogDetail: React.FC = () => {
           <h3 className="text-lg sm:text-xl font-seasons text-cacao mb-6">
             Continuer la lecture
           </h3>
-          <button
+          <button type="button"
             onClick={() => navigate('/blog')}
             className="w-full bg-olive text-white py-4 rounded-2xl font-seasons uppercase tracking-wider text-sm hover:bg-cacao transition-colors active:scale-[0.98]"
           >
@@ -423,7 +423,7 @@ const BlogDetail: React.FC = () => {
 
       {/* ==================== BOUTON FLOTTANT (Mobile) ==================== */}
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-white via-white to-transparent lg:hidden z-20">
-        <button
+        <button type="button"
           onClick={() => navigate('/blog')}
           className="w-full bg-cacao text-white py-4 rounded-2xl font-seasons uppercase tracking-wider text-sm shadow-xl flex items-center justify-center gap-2 active:scale-[0.98]"
         >

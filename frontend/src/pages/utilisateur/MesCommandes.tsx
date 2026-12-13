@@ -113,7 +113,7 @@ const MesCommandes: React.FC = () => {
             <Package className="w-16 h-16 text-gray-500 mx-auto mb-4" />
             <h3 className="text-xl font-semibold text-gray-700 mb-2">Aucune commande</h3>
             <p className="text-gray-600 mb-6">Vous n'avez pas encore passé de commande.</p>
-            <button
+            <button type="button"
               onClick={() => navigate('/products')}
               className="inline-block bg-olive text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors"
             >
@@ -169,14 +169,14 @@ const MesCommandes: React.FC = () => {
 
                   {/* Right Side - Actions */}
                   <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-                    <button
+                    <button type="button"
                       onClick={() => navigate(`/commande/${order._id}`)}
                       className="flex items-center justify-center gap-2 bg-olive text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors whitespace-nowrap font-seasons uppercase text-sm tracking-wide"
                     >
                       Détails
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </button>
-                    <button
+                    <button type="button"
                       onClick={() => reorder(order)}
                       disabled={reorderingId === (order._id || order.id)}
                       className="flex items-center justify-center gap-2 border border-cacao text-cacao px-5 py-3 rounded-lg hover:bg-paille transition-colors whitespace-nowrap font-seasons uppercase text-sm tracking-wide disabled:opacity-60"
@@ -192,7 +192,7 @@ const MesCommandes: React.FC = () => {
                         bouton n'apparaît donc que dans ce cas (le serveur
                         refuserait de toute façon). */}
                     {order.status === 'delivered' && (
-                      <button
+                      <button type="button"
                         onClick={() =>
                           setReturnOrderId(
                             returnOrderId === (order._id || order.id) ? null : (order._id || order.id || null),

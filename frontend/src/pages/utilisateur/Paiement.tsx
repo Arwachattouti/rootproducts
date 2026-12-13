@@ -504,7 +504,7 @@ const Checkout: React.FC = () => {
             Validation de la commande
           </h1>
           <div className="flex justify-center">
-            <button
+            <button type="button"
               onClick={() => navigate(-1)}
               className="flex items-center text-xs sm:text-sm md:text-base font-seasons uppercase tracking-[0.15em] sm:tracking-[0.2em] hover:text-olive transition-all group"
             >

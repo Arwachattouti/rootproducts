@@ -94,7 +94,7 @@ const CommandeDetail: React.FC = () => {
           <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
           <h2 className="text-2xl font-semibold text-gray-900 mb-2">Commande non trouvée</h2>
           <p className="text-gray-600 mb-6">Impossible de charger les détails de votre commande.</p>
-          <button
+          <button type="button"
             onClick={() => navigate('/mes-commandes')}
             className="bg-olive text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors inline-flex items-center gap-2"
           >
@@ -145,7 +145,7 @@ const CommandeDetail: React.FC = () => {
     <div className="min-h-screen bg-white py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
         {/* Header with Back Button */}
-        <button
+        <button type="button"
           onClick={() => navigate('/mes-commandes')}
           className="flex items-center gap-2 text-olive hover:text-[#2a5c24] mb-8 font-semibold transition-colors"
         >
@@ -340,7 +340,7 @@ const CommandeDetail: React.FC = () => {
             {/* Need Help */}
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
               <p className="text-sm text-gray-700 mb-4">Vous avez une question sur votre commande ?</p>
-              <button className="w-full bg-olive text-white py-2 rounded-lg hover:bg-[#2a5c24] transition-colors text-sm font-semibold">
+              <button type="button" className="w-full bg-olive text-white py-2 rounded-lg hover:bg-[#2a5c24] transition-colors text-sm font-semibold">
                 Contacter le support
               </button>
             </div>

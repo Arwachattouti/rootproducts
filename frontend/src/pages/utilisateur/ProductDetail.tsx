@@ -230,7 +230,7 @@ const ProductDetail: React.FC = () => {
           >
             Produit introuvable
           </h2>
-          <button
+          <button type="button"
             onClick={() => navigate('/products')}
             className="
               bg-cacao text-white
@@ -275,7 +275,7 @@ const ProductDetail: React.FC = () => {
         "
       >
         {/* ── Bouton Retour ── */}
-        <button
+        <button type="button"
           onClick={() => navigate(-1)}
           className="
             group flex items-center
@@ -360,7 +360,7 @@ const ProductDetail: React.FC = () => {
                 "
               >
                 {product.images.map((image, index) => (
-                  <button
+                  <button type="button"
                     key={index}
                     onClick={() => setSelectedImageIndex(index)}
                     className={`
@@ -503,7 +503,7 @@ const ProductDetail: React.FC = () => {
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {product.variations.map((v, idx) => (
-                    <button
+                    <button type="button"
                       key={idx}
                       onClick={() => setSelectedVariationIndex(idx)}
                       className={`
@@ -670,7 +670,7 @@ const ProductDetail: React.FC = () => {
                     shadow-sm
                   "
                 >
-                  <button
+                  <button type="button"
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
                     className="
                       p-1.5 sm:p-2
@@ -690,7 +690,7 @@ const ProductDetail: React.FC = () => {
                   >
                     {quantity}
                   </span>
-                  <button
+                  <button type="button"
                     onClick={() =>
                       setQuantity(
                         Math.min(currentVariation ? currentVariation.countInStock : (product.countInStock || 0), quantity + 1)
@@ -708,7 +708,7 @@ const ProductDetail: React.FC = () => {
                 </div>
 
                 {/* Ajouter au panier */}
-                <button
+                <button type="button"
                   onClick={handleAddToCart}
                   disabled={!isInStock || isAdding}
                   className={`
@@ -734,7 +734,7 @@ const ProductDetail: React.FC = () => {
                 </button>
 
                 {/* Favori 
-                <button
+                <button type="button"
                   className="
                     h-11 sm:h-[52px] px-3 sm:px-4
                     border border-gray-200
@@ -821,7 +821,7 @@ const ProductDetail: React.FC = () => {
             </p>
             {!isAuthenticated ? (
               <div className="text-sm text-gray-600 bg-gray-50 p-4 rounded-xl text-center">
-                Veuillez vous <button onClick={() => navigate('/login')} className="text-olive font-bold underline">connecter</button> pour laisser un avis.
+                Veuillez vous <button type="button" onClick={() => navigate('/login')} className="text-olive font-bold underline">connecter</button> pour laisser un avis.
               </div>
             ) : reviewSent || eligibility?.alreadyReviewed ? (
               <div className="text-sm text-olive bg-olive/10 p-4 rounded-xl text-center leading-relaxed">
@@ -948,7 +948,7 @@ const ProductDetail: React.FC = () => {
               h-10
             "
           >
-            <button
+            <button type="button"
               onClick={() => setQuantity(Math.max(1, quantity - 1))}
               className="px-2 h-full text-cacao"
             >
@@ -957,7 +957,7 @@ const ProductDetail: React.FC = () => {
             <span className="w-6 text-center font-bold text-xs">
               {quantity}
             </span>
-            <button
+            <button type="button"
               onClick={() =>
                 setQuantity(
                   Math.min(currentVariation ? currentVariation.countInStock : (product.countInStock || 0), quantity + 1)
@@ -970,7 +970,7 @@ const ProductDetail: React.FC = () => {
           </div>
 
           {/* Bouton principal */}
-          <button
+          <button type="button"
             onClick={handleAddToCart}
             disabled={!isInStock || isAdding}
             className={`
@@ -996,7 +996,7 @@ const ProductDetail: React.FC = () => {
           </button>
 
           {/* Favori 
-          <button
+          <button type="button"
             className="
               h-10 w-10
               flex items-center justify-center

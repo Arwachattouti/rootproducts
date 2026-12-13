@@ -620,7 +620,7 @@ export const AdminTh: React.FC<{
 
 /**
  * P2-4 : en-tête de colonne triable. Le tableau reste triable au clavier
- * (c'est un `<button>` dans le `<th>`) et le sens courant est annoncé aux
+ * (c'est un `<button type="button">` dans le `<th>`) et le sens courant est annoncé aux
  * lecteurs d'écran par `aria-sort`, pas seulement par une flèche visuelle.
  */
 export const AdminSortableTh: React.FC<{

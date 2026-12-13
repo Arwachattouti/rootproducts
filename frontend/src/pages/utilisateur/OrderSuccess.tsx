@@ -125,7 +125,7 @@ const OrderSuccess: React.FC = () => {
           {/* Boutons d'action */}
           <div className="flex flex-col gap-3 sm:gap-4 justify-center">
             {orderId && (
-              <button
+              <button type="button"
                 onClick={() => navigate(`/commande/${orderId}`)}
                 className="bg-olive text-white px-6 sm:px-8 md:px-10 py-3.5 sm:py-4 md:py-5 rounded-xl sm:rounded-2xl font-seasons uppercase text-xs sm:text-sm tracking-[0.15em] sm:tracking-[0.2em] hover:bg-[#2a5c24] transition-all flex items-center justify-center gap-2"
               >
@@ -134,14 +134,14 @@ const OrderSuccess: React.FC = () => {
               </button>
             )}
             <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
-              <button
+              <button type="button"
                 onClick={() => navigate('/products')}
                 className="bg-cacao text-white px-6 sm:px-8 md:px-10 py-3.5 sm:py-4 md:py-5 rounded-xl sm:rounded-2xl font-seasons uppercase text-xs sm:text-sm tracking-[0.15em] sm:tracking-[0.2em] hover:bg-olive transition-all flex items-center justify-center gap-2"
               >
                 <ShoppingBag className="w-4 h-4" />
                 Retour à la boutique
               </button>
-              <button
+              <button type="button"
                 onClick={() => navigate('/')}
                 className="px-6 sm:px-8 md:px-10 py-3.5 sm:py-4 md:py-5 rounded-xl sm:rounded-2xl font-seasons uppercase text-sm sm:text-base md:text-lg tracking-[0.15em] sm:tracking-[0.2em] hover:text-cacao hover:bg-gray-50 transition-all flex items-center justify-center gap-2"
               >

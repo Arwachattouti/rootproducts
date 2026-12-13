@@ -385,7 +385,7 @@ const TabButton = ({ active, onClick, icon, label }: {
   icon: React.ReactNode;
   label: string;
 }) => (
-  <button onClick={onClick} className={`flex items-center gap-2 rounded-[10px] px-4 py-2.5 text-sm font-bold transition-all sm:px-5 ${active ? 'bg-white text-ink-950 shadow-sm' : 'text-ink-500 hover:text-ink-950'}`}>
+  <button type="button" onClick={onClick} className={`flex items-center gap-2 rounded-[10px] px-4 py-2.5 text-sm font-bold transition-all sm:px-5 ${active ? 'bg-white text-ink-950 shadow-sm' : 'text-ink-500 hover:text-ink-950'}`}>
     {icon} <span>{label}</span>
   </button>
 );
@@ -422,7 +422,7 @@ const ErrorScreen = ({ refetch }: { refetch: () => void }) => (
     <AlertCircle className="h-12 w-12 text-rose-500 mb-4" />
     <h2 className="text-xl font-semibold text-ink-950">Échec de la connexion</h2>
     <p className="text-ink-500 text-sm mb-6">Impossible de synchroniser le dashboard en temps réel.</p>
-    <button onClick={() => refetch()} className="rounded-[10px] bg-gray-900 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-black">RÉESSAYER</button>
+    <button type="button" onClick={() => refetch()} className="rounded-[10px] bg-gray-900 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-black">RÉESSAYER</button>
   </div>
 );
 

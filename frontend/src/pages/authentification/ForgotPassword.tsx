@@ -17,7 +17,7 @@ const ForgotPassword = () => {
       <label className="block font-medium" htmlFor="reset-email">Adresse e-mail</label>
       <input id="reset-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="min-h-11 w-full rounded-lg border px-3" />
       {error && <p role="alert" className="text-red-700">La demande n’a pas pu être envoyée. Réessayez plus tard.</p>}
-      <button disabled={isLoading} className="min-h-11 rounded-lg bg-olive px-5 font-semibold text-white">{isLoading ? 'Envoi…' : 'Recevoir un lien'}</button>
+      <button type="button" disabled={isLoading} className="min-h-11 rounded-lg bg-olive px-5 font-semibold text-white">{isLoading ? 'Envoi…' : 'Recevoir un lien'}</button>
     </form>}
     <Link className="mt-6 text-olive underline" to="/login">Retour à la connexion</Link>
   </main>;

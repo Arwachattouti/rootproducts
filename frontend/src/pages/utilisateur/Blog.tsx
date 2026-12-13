@@ -157,7 +157,7 @@ const Blog: React.FC = () => {
           <div className="w-full lg:w-auto">
             <div className="flex flex-row overflow-x-auto pb-2 sm:pb-0 scrollbar-hide gap-1.5 sm:gap-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
               {categories.map((cat) => (
-                <button
+                <button type="button"
                   key={cat.value}
                   onClick={() =>
                     cat.value === 'all'

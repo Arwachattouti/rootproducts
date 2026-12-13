@@ -148,7 +148,7 @@ const Cart: React.FC = () => {
 
           {/* Bouton retour */}
           <div className="flex justify-center">
-            <button
+            <button type="button"
               onClick={() => navigate('/products')}
               className="flex items-center text-xs sm:text-sm md:text-base font-serif uppercase tracking-[0.15em] sm:tracking-[0.2em] hover:text-olive transition-all group"
             >
@@ -251,7 +251,7 @@ const Cart: React.FC = () => {
                 {/* Contrôles quantité + suppression */}
                 <div className="flex items-center gap-3 sm:gap-4 md:gap-6">
                   <div className="flex items-center bg-creme rounded-xl sm:rounded-2xl border border-gray-100 p-0.5 sm:p-1">
-                    <button
+                    <button type="button"
                       disabled={isUpdating}
                       onClick={() => handleQuantityChange(_id, item.quantity, -1)}
                       className="p-2 sm:p-2.5 md:p-3 hover:text-olive text-gray-500 transition-colors disabled:opacity-20"
@@ -262,7 +262,7 @@ const Cart: React.FC = () => {
                     <span className="w-6 sm:w-7 md:w-8 text-center font-black text-sm sm:text-base text-cacao">
                       {item.quantity}
                     </span>
-                    <button
+                    <button type="button"
                       disabled={isUpdating}
                       onClick={() => handleQuantityChange(_id, item.quantity, 1)}
                       className="p-2 sm:p-2.5 md:p-3 hover:text-olive text-gray-500 transition-colors disabled:opacity-20"
@@ -272,7 +272,7 @@ const Cart: React.FC = () => {
                     </button>
                   </div>
 
-                  <button
+                  <button type="button"
                     onClick={() => removeItem(_id)}
                     className="h-10 w-10 sm:h-12 sm:w-12 md:h-14 md:w-14 flex items-center justify-center bg-red-50 text-red-400 hover:bg-red-500 hover:text-white rounded-xl sm:rounded-2xl transition-all shadow-sm"
                     title="Supprimer"
@@ -349,7 +349,7 @@ const Cart: React.FC = () => {
               )}
             </div>
 
-            <button
+            <button type="button"
               onClick={() =>
                 navigate('/paiement', {
                   state: { total: totalAmount, hasGuestLines: guestItems.length > 0 },

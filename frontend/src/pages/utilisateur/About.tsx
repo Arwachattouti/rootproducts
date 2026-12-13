@@ -310,7 +310,7 @@ const About: React.FC = () => {
             Explorez notre collection de produits naturels, préparés avec soin
             selon des méthodes traditionnelles pour réveiller vos papilles.
           </p>
-          <button
+          <button type="button"
             onClick={() => navigate('/products')}
             className="inline-flex items-center gap-3 bg-cacao text-white px-8 sm:px-10 py-4 sm:py-5 rounded-xl sm:rounded-2xl font-bold uppercase text-xs sm:text-sm tracking-widest hover:bg-olive transition-colors shadow-lg hover:shadow-xl active:scale-95 group"
           >

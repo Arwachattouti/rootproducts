@@ -294,7 +294,7 @@ const closeProductMenu = () => {
                 servi ; un jour une vraie traduction (fichiers + repli RTL). */}
 
             {/* Panier (Visible partout) */}
-            <button
+            <button type="button"
               onClick={handleCartClick}
               className="relative p-2 text-cacao hover:text-olive transition-all duration-300 hover:scale-110"
             >
@@ -346,7 +346,7 @@ const closeProductMenu = () => {
                     {authState.user?.role === 'admin' && (
                       <Link to="/admin" className="flex items-center px-4 py-2 text-base font-seasons text-cacao hover:bg-paille"><div className="h-4 w-4 mr-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-sm"></div> Administration</Link>
                     )}
-                    <button onClick={handleLogout} className="flex items-center w-full px-4 py-2 text-base font-seasons text-red-600 hover:bg-red-50 transition-colors"><div className="h-4 w-4 mr-2">→</div> Déconnexion</button>
+                    <button type="button" onClick={handleLogout} className="flex items-center w-full px-4 py-2 text-base font-seasons text-red-600 hover:bg-red-50 transition-colors"><div className="h-4 w-4 mr-2">→</div> Déconnexion</button>
                   </>
                 ) : (
                   <>
@@ -395,7 +395,7 @@ const closeProductMenu = () => {
           {/* Header du Menu */}
           <div className="flex justify-between items-center p-6 border-b border-gray-50">
             <span className="font-seasons text-3xl text-cacao">Menu</span>
-            <button
+            <button type="button"
               onClick={() => setIsMenuOpen(false)}
               className="p-2 hover:bg-gray-100 rounded-full transition-colors"
             >
@@ -561,7 +561,7 @@ const closeProductMenu = () => {
                       <Link to="/admin" onClick={() => setIsMenuOpen(false)} className="flex items-center text-purple-600 font-medium py-2"><div className="h-5 w-5 mr-3 bg-gradient-to-r from-purple-500 font-seasons to-pink-500 rounded-sm"></div> Admin</Link>
 
                     )}
-                    <button onClick={handleLogout} className="bg-red-50 text-red-600 py-2 rounded-lg text-xs font-bold">
+                    <button type="button" onClick={handleLogout} className="bg-red-50 text-red-600 py-2 rounded-lg text-xs font-bold">
                       Quitter
                     </button>
                   </div>

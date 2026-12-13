@@ -239,7 +239,7 @@ const Products: React.FC = () => {
           <span className="text-xs sm:text-sm font-bold text-cacao">
             EN STOCK
           </span>
-          <button
+          <button type="button"
             onClick={() => setOnlyInStock(!onlyInStock)}
             className={`
               relative inline-flex items-center rounded-full
@@ -312,7 +312,7 @@ const Products: React.FC = () => {
             const isSelected = selectedCategory === cat.id;
 
             return (
-              <button
+              <button type="button"
                 key={cat.id}
                 onClick={() => handleCategoryChange(cat.id)}
                 aria-pressed={isSelected}
@@ -349,7 +349,7 @@ const Products: React.FC = () => {
       </div>
 
       {/* Bouton Réinitialiser */}
-      <button
+      <button type="button"
         onClick={handleResetFilters}
         className="
           w-full text-center
@@ -442,7 +442,7 @@ const Products: React.FC = () => {
             border border-gray-100
           "
         >
-          <button
+          <button type="button"
             onClick={() => setIsFilterOpen(true)}
             className="
               flex items-center gap-1.5 sm:gap-2
@@ -595,7 +595,7 @@ const Products: React.FC = () => {
               <h2 className="text-base sm:text-lg font-seasons text-cacao">
                 Filtres
               </h2>
-              <button
+              <button type="button"
                 onClick={() => setIsFilterOpen(false)}
                 className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
               >
@@ -609,7 +609,7 @@ const Products: React.FC = () => {
                 <FilterContent />
 
                 {/* Bouton "Voir les résultats" — mobile seulement */}
-                <button
+                <button type="button"
                   onClick={() => setIsFilterOpen(false)}
                   className="
                     w-full lg:hidden
@@ -686,7 +686,7 @@ const Products: React.FC = () => {
 
                 {/* Sélecteur de vue */}
                 <div className="hidden sm:flex bg-gray-100 p-0.5 sm:p-1 rounded-lg sm:rounded-xl">
-                  <button
+                  <button type="button"
                     onClick={() => setViewMode('grid')}
                     className={`
                       p-1.5 sm:p-2 rounded-md sm:rounded-lg transition-all
@@ -698,7 +698,7 @@ const Products: React.FC = () => {
                   >
                     <Grid className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => setViewMode('list')}
                     className={`
                       p-1.5 sm:p-2 rounded-md sm:rounded-lg transition-all
@@ -744,7 +744,7 @@ const Products: React.FC = () => {
                 <p className="text-[10px] sm:text-xs text-gray-500 mb-4">
                   Essayez de modifier vos critères de recherche
                 </p>
-                <button
+                <button type="button"
                   onClick={handleResetFilters}
                   className="
                     text-olive font-bold

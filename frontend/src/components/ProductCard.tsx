@@ -152,7 +152,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                         </span>
                     </div>
 
-                    <button
+                    <button type="button"
                         onClick={handleAddToCart}
                         disabled={!isInStock || isAdding}
                         className={`relative flex items-center justify-center h-9 w-9 md:h-12 md:w-12 rounded-lg md:rounded-xl transition-all duration-300 ${

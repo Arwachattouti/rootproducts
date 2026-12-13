@@ -224,7 +224,7 @@ const Contact: React.FC = () => {
                   <p className="mt-2 sm:mt-3 text-center px-4 sm:px-10 text-sm sm:text-base md:text-lg text-gray-600 font-seasons">
                     Nous avons bien reçu votre demande et vous répondrons très vite.
                   </p>
-                  <button onClick={() => setSubmitted(false)} className="mt-6 sm:mt-8 text-xs font-bold text-olive uppercase tracking-widest border-b-2 border-olive pb-1 hover:text-cacao hover:border-cacao transition-colors active:scale-95">
+                  <button type="button" onClick={() => setSubmitted(false)} className="mt-6 sm:mt-8 text-xs font-bold text-olive uppercase tracking-widest border-b-2 border-olive pb-1 hover:text-cacao hover:border-cacao transition-colors active:scale-95">
                     Envoyer un autre message
                   </button>
                 </div>
