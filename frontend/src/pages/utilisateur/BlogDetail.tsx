@@ -93,11 +93,11 @@ const BlogDetail: React.FC = () => {
   return (
     <div className="min-h-screen bg-white pb-16 sm:pb-20 md:pb-24">
       <Helmet>
-        <title>{blog.title} | ROOT history</title>
+        <title>{blog.title} | RootHistory</title>
         <meta name="description" content={blog.excerpt?.slice(0, 160)} />
         <link rel="canonical" href={`${getSiteUrl()}/blog/${blog._id}`} />
         <meta property="og:type" content="article" />
-        <meta property="og:title" content={`${blog.title} | ROOT history`} />
+        <meta property="og:title" content={`${blog.title} | RootHistory`} />
         <meta property="og:description" content={blog.excerpt?.slice(0, 160)} />
         <meta property="og:image" content={blog.image} />
         <script type="application/ld+json">{JSON.stringify({
@@ -110,7 +110,7 @@ const BlogDetail: React.FC = () => {
           dateModified: blog.updatedAt || blog.date,
           author: { '@type': 'Person', name: blog.author },
           mainEntityOfPage: `${getSiteUrl()}/blog/${blog._id}`,
-          publisher: { '@type': 'Organization', name: 'ROOT history' },
+          publisher: { '@type': 'Organization', name: 'RootHistory' },
         })}</script>
       </Helmet>
       

@@ -24,26 +24,26 @@ const RouteMetadata = () => {
   const siteUrl = getSiteUrl();
   const isPrivate = privatePatterns.some((pattern) => pattern.test(pathname));
   const staticTitle = publicTitles[pathname];
-  const dynamicTitle = pathname.startsWith('/product/') ? 'Produit' : pathname.startsWith('/blog/') ? 'Article' : 'ROOT history';
-  const title = `${staticTitle || dynamicTitle} | ROOT history`;
+  const dynamicTitle = pathname.startsWith('/product/') ? 'Produit' : pathname.startsWith('/blog/') ? 'Article' : 'RootHistory';
+  const title = `${staticTitle || dynamicTitle} | RootHistory`;
   const canonical = siteUrl ? `${siteUrl}${pathname === '/' ? '/' : pathname.replace(/\/$/, '')}` : undefined;
-  const description = 'Découvrez des produits du terroir tunisien proposés par ROOT history et des producteurs locaux.';
+  const description = 'Découvrez des produits du terroir tunisien proposés par RootHistory et des producteurs locaux.';
 
   return <Helmet>
     <title>{title}</title>
     <meta name="robots" content={isPrivate ? 'noindex, nofollow' : 'index, follow'} />
     {!isPrivate && canonical && <link rel="canonical" href={canonical} />}
     {!isPrivate && <meta name="description" content={description} />}
-    {!isPrivate && <meta property="og:site_name" content="ROOT history" />}
+    {!isPrivate && <meta property="og:site_name" content="RootHistory" />}
     {!isPrivate && <meta property="og:title" content={title} />}
     {!isPrivate && <meta property="og:description" content={description} />}
     {!isPrivate && canonical && <meta property="og:url" content={canonical} />}
     {!isPrivate && pathname === '/' && canonical && <script type="application/ld+json">{JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      name: 'ROOT history',
+      name: 'RootHistory',
       url: siteUrl,
-      logo: `${siteUrl}/images/logo.png`,
+      logo: `${siteUrl}/images/roothistory-logo.png`,
     })}</script>}
   </Helmet>;
 };

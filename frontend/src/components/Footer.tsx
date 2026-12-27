@@ -259,7 +259,7 @@ const Footer: React.FC = () => {
               text-xs sm:text-sm md:text-base lg:text-xl
             "
           >
-            ROOT history
+            RootHistory
           </span>
         </p>
         <p

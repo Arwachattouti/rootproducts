@@ -40,6 +40,7 @@ const ProductDetail: React.FC = () => {
     data: product,
     isLoading,
     isError,
+    error: productError,
     refetch,
   } = useGetProductDetailsQuery(id || '', { skip: !id });
 
@@ -77,9 +78,8 @@ const ProductDetail: React.FC = () => {
   const currentOriginalPrice = currentVariation ? currentVariation.originalPrice : product?.originalPrice;
   const currentWeight = currentVariation ? currentVariation.weight : product?.weight;
 
-  const productDesc = product?.description || "Découvrez ce produit de terroir tunisien exceptionnel sur ROOT history.";
+  const productDesc = product?.description || "Découvrez ce produit de terroir tunisien exceptionnel sur RootHistory.";
   const productUrl = `${getSiteUrl()}/product/${id}`;
-  const productImage = product?.images?.[0] || "";
 
   // Structured Data (JSON-LD)
   const jsonLd = {
@@ -90,7 +90,7 @@ const ProductDetail: React.FC = () => {
     "description": productDesc,
     "brand": {
       "@type": "Brand",
-      "name": "ROOT history"
+      "name": "RootHistory"
     },
     "offers": {
       "@type": "Offer",
@@ -134,43 +134,33 @@ const ProductDetail: React.FC = () => {
     );
   }
 
-  // ── Error ──
+  // ── Error / not found ──
   if (isError || !product) {
+    const isNotFound = Boolean(productError && 'status' in productError && productError.status === 404);
+    const message = isNotFound
+      ? 'Ce produit n’existe pas ou n’est plus disponible.'
+      : isError
+        ? 'Impossible de charger cette fiche pour le moment. Vérifiez votre connexion puis réessayez.'
+        : 'Aucune fiche produit ne correspond à cette adresse.';
+
     return (
-      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center px-4">
-        <div
-          className="
-            bg-white p-6 sm:p-8 md:p-10
-            rounded-2xl sm:rounded-[2rem]
-            shadow-sm text-center
-            max-w-sm sm:max-w-md
-            border border-gray-100
-          "
-        >
-          <AlertCircle className="h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12 text-red-400 mx-auto mb-3 sm:mb-4" />
-          <h2
-            className="
-              font-seasons text-[#4B2E05]
-              text-lg sm:text-xl md:text-2xl
-              mb-3 sm:mb-4
-            "
-          >
-            Produit introuvable
+      <div className="min-h-[60vh] bg-[#FDFCF9] flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-lg rounded-2xl border border-gray-100 bg-white p-6 text-center shadow-sm sm:p-10">
+          <AlertCircle className="mx-auto mb-4 h-10 w-10 text-amber-700" aria-hidden="true" />
+          <h2 className="mb-3 font-seasons text-xl text-[#4B2E05] sm:text-2xl">
+            {isNotFound ? 'Produit introuvable' : 'Fiche produit indisponible'}
           </h2>
-          <button
-            onClick={() => navigate('/products')}
-            className="
-              bg-[#4B2E05] text-white
-              px-6 py-2.5 sm:px-8 sm:py-3
-              rounded-lg sm:rounded-xl
-              hover:bg-[#357A32] transition-all
-              font-seasons
-              text-[9px] sm:text-[10px]
-              uppercase tracking-widest
-            "
-          >
-            Retour à la boutique
-          </button>
+          <p className="mb-6 text-sm leading-6 text-gray-600" role="status">{message}</p>
+          <div className="flex flex-col justify-center gap-3 sm:flex-row">
+            {isError && (
+              <button onClick={() => refetch()} className="rounded-xl border border-[#357A32] px-5 py-3 text-sm font-semibold text-[#357A32] hover:bg-green-50">
+                Réessayer
+              </button>
+            )}
+            <button onClick={() => navigate('/products')} className="rounded-xl bg-[#4B2E05] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#357A32]">
+              Retour à la boutique
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -180,9 +170,9 @@ const ProductDetail: React.FC = () => {
     <div className="min-h-screen bg-[#F5F2EA]">
       {product && (
         <Helmet>
-          <title>{`${product.name} | ROOT history`}</title>
+          <title>{`${product.name} | RootHistory`}</title>
           <meta name="description" content={product.description?.substring(0, 160)} />
-          <meta property="og:title" content={`${product.name} | ROOT history`} />
+          <meta property="og:title" content={`${product.name} | RootHistory`} />
           <meta property="og:description" content={product.description?.substring(0, 160)} />
           <meta property="og:image" content={product.images?.[0]} />
           <meta property="og:type" content="product" />

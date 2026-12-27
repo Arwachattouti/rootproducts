@@ -115,7 +115,7 @@ export const streamInvoicePDF = (invoiceNumber: string): Readable | null => {
  */
 const drawInvoiceContent = (doc: PDFKit.PDFDocument, invoiceData: InvoiceData): void => {
   const company = {
-    name: process.env.COMPANY_LEGAL_NAME || 'ROOT history',
+    name: process.env.COMPANY_LEGAL_NAME || 'RootHistory',
     address: process.env.COMPANY_ADDRESS || '[À COMPLÉTER]',
     phone: process.env.COMPANY_PHONE || '[À COMPLÉTER]',
     email: process.env.COMPANY_EMAIL || '[À COMPLÉTER]',
@@ -282,7 +282,7 @@ const drawInvoiceContent = (doc: PDFKit.PDFDocument, invoiceData: InvoiceData): 
   doc
     .fontSize(8)
     .fillColor('#999')
-    .text('Merci de votre confiance ! Root Products - © 2026', margin, doc.page.height - 50, {
+    .text('Merci de votre confiance ! RootHistory - © 2026', margin, doc.page.height - 50, {
       width: usableWidth,
       align: 'center',
     });

@@ -442,7 +442,7 @@ const Checkout: React.FC = () => {
                 </div>
 
                 <div className="text-xs sm:text-sm text-gray-500 leading-relaxed">
-                  En confirmant, vous acceptez les <span className="text-[#357A32] font-semibold">conditions générales</span> de ROOT history.
+                  En confirmant, vous acceptez les <span className="text-[#357A32] font-semibold">conditions générales</span> de RootHistory.
                 </div>
               </div>
             )}

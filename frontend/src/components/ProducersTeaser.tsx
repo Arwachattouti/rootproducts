@@ -60,7 +60,7 @@ const ProducersTeaser: React.FC = () => {
                   Derrière chaque produit, une personne
                 </h2>
                 <p className="font-seasons text-[#4B2E05]/70 max-w-xl mb-6">
-                  Nous rencontrons les producteurs et fermes partenaires de ROOT history : leur histoire, leur
+                  Nous rencontrons les producteurs et fermes partenaires de RootHistory : leur histoire, leur
                   savoir-faire, leur région — et leurs produits dans la boutique. Les premiers portraits arrivent
                   bientôt.
                 </p>

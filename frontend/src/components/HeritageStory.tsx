@@ -16,7 +16,7 @@ const HeritageStory = () => {
             <p className="mt-7 font-seasons text-lg italic text-[#4B2E05]/70">Des produits locaux et des savoir-faire à découvrir.</p>
           </div>
           <div className="space-y-7 font-seasons text-lg leading-relaxed text-[#4B2E05] md:text-2xl">
-            <p><strong className="text-[#357A32]">ROOT history</strong> met en avant les produits de terroir tunisiens et les traditions locales.</p>
+            <p><strong className="text-[#357A32]">RootHistory</strong> met en avant les produits de terroir tunisiens et les traditions locales.</p>
             <p>La boutique rassemble des produits proposés par de petites entreprises et des acteurs agricoles tunisiens.</p>
             <Link to="/about" className="group inline-flex min-h-11 items-center gap-3 rounded-full bg-[#4B2E05] px-7 py-3 text-[#F5F2EA] transition-colors hover:bg-[#357A32] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
               Découvrir notre histoire <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />

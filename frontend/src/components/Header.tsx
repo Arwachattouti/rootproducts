@@ -1,18 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import logo from "./logo.png";
 import BrandLogo from './BrandLogo';
-import { Menu, X, ShoppingCart, User, ChevronDown, Search, Bell } from 'lucide-react';
+import { Menu, X, ShoppingCart, User, ChevronDown, Search } from 'lucide-react';
 import { useGetProductsQuery } from '../state/apiService';
 import { useGetCartQuery, useLogoutMutation } from '../state/apiService';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../state/slices/userSlice';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 interface NavLink {
-  name: string;
-  path: string;
-}
-interface ProductLink {
   name: string;
   path: string;
 }
@@ -21,10 +15,6 @@ const Header: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [language, setLanguage] = useState(window.appTranslate?.currentLanguage || 'fr');
-  const location = useLocation();
-
-const [searchParams, setSearchParams] = useSearchParams();
-
   const navigate = useNavigate();
   const authState = useSelector(selectUser);
   const { data: cartData } = useGetCartQuery(undefined, { skip: !authState.isAuthenticated });
@@ -44,15 +34,6 @@ const [searchParams, setSearchParams] = useSearchParams();
     { id: 'saison', value: 'saison', label: 'Produits de Saison', description: 'Récoltes fraîches du moment' },
     { id: 'divers', value: 'divers', label: 'Divers', description: 'Autres trésors à découvrir' }
   ];
-  const getCategoryParam = (value: string | string[]) =>
-    Array.isArray(value) ? value.join(',') : value;
-
-const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '');
-
-useEffect(() => {
-  setSelectedCategory(searchParams.get('category') || '');
-}, [searchParams]); // ← ça permet de réagir aux changements de query params
-
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', handleScroll);
@@ -92,17 +73,17 @@ const goToProductsCategory = (value: string | string[]) => {
     e.preventDefault();
     const query = searchQuery.trim().toLowerCase();
 
-    if (query && products) {
-      const foundProduct = products.find(p =>
-        p.name.toLowerCase().includes(query)
-      );
-      if (foundProduct) {
-        navigate(`/product/${foundProduct._id}`);
-      } else {
-        navigate(`/products?search=${encodeURIComponent(query)}`);
-      }
-      setSearchQuery("");
+    if (!query) return;
+    const foundProduct = products?.find(p =>
+      p.name.toLowerCase().includes(query)
+    );
+    if (foundProduct) {
+      navigate(`/product/${foundProduct._id}`);
+    } else {
+      navigate(`/products?search=${encodeURIComponent(query)}`);
     }
+    setSearchQuery("");
+    setIsMenuOpen(false);
   };
 
   const handleLogout = async () => {
@@ -115,21 +96,11 @@ const goToProductsCategory = (value: string | string[]) => {
     }
   };
 
-  const Logo = () => (
-    <div className="flex items-center justify-start">
-      <img
-        src={logo}
-        alt="ROOT history Logo"
-        className="h-16 sm:h-20 md:h-20 w-auto object-contain"
-      />
-    </div>
-  );
   const navLinksAfter: NavLink[] = [
-    { name: 'Nos producteurs', path: '/producteurs' },
+    { name: 'Producteurs', path: '/producteurs' },
     { name: 'Ateliers', path: '/ateliers' },
-    { name: 'Blog/Conseils', path: '/blog' },
-     { name: 'Carte', path: '/carte' },
-    { name: 'Contact', path: '/contact' },
+    { name: 'Blog', path: '/blog' },
+    { name: 'Carte', path: '/carte' },
   ];
 
   return (
@@ -142,27 +113,18 @@ const goToProductsCategory = (value: string | string[]) => {
         <div className="flex justify-between items-center h-24">
 
           {/* ===== LOGO À GAUCHE (Desktop & Mobile) ===== */}
-          <BrandLogo className="h-16 sm:h-20" />
+          <BrandLogo className="h-16 sm:h-20" showText />
 
-          {/* ===== NAVIGATION DESKTOP (Inchangée) ===== */}
           {/* ===== NAVIGATION DESKTOP ===== */}
-          <nav className="hidden lg:flex space-x-4 xl:space-x-6 items-center">
+          <nav className="hidden lg:flex space-x-3 xl:space-x-4 items-center">
 
-            {/* 1. LIEN ACCUEIL */}
-            <Link
-              to="/"
-              className="relative font-seasons text-[#4B2E05] hover:text-[#357A32] px-2 py-2 text-2xl font-medium transition-colors duration-300 after:absolute after:-bottom-1 after:left-0 after:w-0 after:h-0.5 after:bg-[#357A32] after:transition-all after:duration-300 hover:after:w-full"
-            >
-              Accueil
-            </Link>
-
-            {/* 2. NOS PRODUITS AVEC DROPDOWN */}
+            {/* Produits et catégories */}
             <div className="relative group">
               <Link
                 to="/products"
-                className="flex items-center font-seasons text-[#4B2E05] group-hover:text-[#357A32] text-2xl transition-colors py-2"
+                className="flex items-center font-seasons text-[#4B2E05] group-hover:text-[#357A32] text-base xl:text-lg transition-colors py-2"
               >
-                Nos produits
+                Produits
                 <ChevronDown className="ml-1 h-5 w-5 transition-transform group-hover:rotate-180" />
               </Link>
 
@@ -186,16 +148,18 @@ const goToProductsCategory = (value: string | string[]) => {
               </div>
             </div>
 
-            {/* 3. AUTRES LIENS (Blog, Contact) */}
+            {/* Liens principaux */}
             {navLinksAfter.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
-                className="relative font-seasons text-[#4B2E05] hover:text-[#357A32] px-2 py-2 text-2xl font-medium transition-colors duration-300 after:absolute after:-bottom-1 after:left-0 after:w-0 after:h-0.5 after:bg-[#357A32] after:transition-all after:duration-300 hover:after:w-full"
+                className="relative font-seasons text-[#4B2E05] hover:text-[#357A32] px-1 py-2 text-sm xl:text-base font-medium transition-colors duration-300 after:absolute after:-bottom-1 after:left-0 after:w-0 after:h-0.5 after:bg-[#357A32] after:transition-all after:duration-300 hover:after:w-full"
               >
                 {link.name}
               </Link>
             ))}
+            <Link to="/about" className="text-xs font-medium text-[#6B5B45] hover:text-[#357A32]">Histoire</Link>
+            <Link to="/contact" className="text-xs font-medium text-[#6B5B45] hover:text-[#357A32]">Contact</Link>
 
           </nav>
 
@@ -256,6 +220,8 @@ const goToProductsCategory = (value: string | string[]) => {
                 <ChevronDown className="ml-1 h-4 w-4" />
               </button>
               <div className="absolute right-0 mt-2 bg-white shadow-xl rounded-lg py-2 w-56 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 border border-gray-100 z-50">
+                <Link to="/about" className="flex items-center px-4 py-2 text-base font-seasons text-[#4B2E05] hover:bg-[#F5F2EA]">Histoire</Link>
+                <Link to="/contact" className="flex items-center px-4 py-2 text-base font-seasons text-[#4B2E05] hover:bg-[#F5F2EA]">Contact</Link>
                 {authState.isAuthenticated ? (
                   <>
                     <div className="px-4 py-2 border-b border-gray-100">
@@ -280,6 +246,8 @@ const goToProductsCategory = (value: string | string[]) => {
             {/* BOUTON MENU MOBILE (Burger) */}
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
+              aria-label={isMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+              aria-expanded={isMenuOpen}
               className="lg:hidden p-2 text-[#4B2E05] hover:text-[#357A32] transition-colors"
             >
               {isMenuOpen ? <X className="h-7 w-7" /> : <Menu className="h-7 w-7" />}
@@ -328,22 +296,14 @@ const goToProductsCategory = (value: string | string[]) => {
               </form>
 
               <nav className="mb-6">
-                {/* 1. LIEN ACCUEIL */}
-                <Link
-                  to="/"
-                  onClick={() => setIsMenuOpen(false)}
-                  className="flex items-center justify-between text-lg font-seasons text-[#4B2E05] py-3 border-b border-gray-50 active:bg-gray-50"
-                >
-                  Accueil
-                </Link>
-
-                {/* 2. SECTION NOS PRODUITS (Mobile Accordéon) */}
+                {/* Produits — catégories en accordéon */}
                 <div className="border-b border-gray-50">
                   <button
                     onClick={() => setIsProductsOpen(!isProductsOpen)}
+                    aria-expanded={isProductsOpen}
                     className="flex items-center justify-between w-full text-lg font-seasons text-[#4B2E05] py-3 outline-none"
                   >
-                    <span>Nos produits</span>
+                    <span>Produits</span>
                     <ChevronDown
                       className={`h-5 w-5 transition-transform duration-300 ${isProductsOpen ? "rotate-180" : ""}`}
                     />
@@ -366,7 +326,7 @@ const goToProductsCategory = (value: string | string[]) => {
                   </div>
                 </div>
 
-                {/* 3. AUTRES LIENS (Blog, Contact) via le map */}
+                {/* Liens principaux */}
                 {navLinksAfter.map((link) => (
                   <Link
                     key={link.path}
@@ -377,6 +337,11 @@ const goToProductsCategory = (value: string | string[]) => {
                     {link.name}
                   </Link>
                 ))}
+                <div className="mt-5 border-t border-gray-100 pt-3">
+                  <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-gray-400">À découvrir</p>
+                  <Link to="/about" onClick={() => setIsMenuOpen(false)} className="block py-2 text-sm text-[#4B2E05]">Histoire</Link>
+                  <Link to="/contact" onClick={() => setIsMenuOpen(false)} className="block py-2 text-sm text-[#4B2E05]">Contact</Link>
+                </div>
               </nav>
 
               {/* Sélecteur de Langue - Design minimaliste sur une seule ligne
@@ -440,7 +405,7 @@ const goToProductsCategory = (value: string | string[]) => {
                     onClick={() => setIsMenuOpen(false)}
                     className="bg-white border border-gray-200 text-[#4B2E05] text-center py-3 rounded-xl font-seasons text-sm"
                   >
-                    S'inscrire
+                    Inscription
                   </Link>
                 </div>
               )}

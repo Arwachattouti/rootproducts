@@ -16,7 +16,7 @@ import {
  * Rubrique « Ateliers & visites » : ateliers datés avec réservation, distincte
  * de l'atelier éditorial « Carnets de terroir » (/atelier-producteurs), qui
  * reste une démonstration locale. Aucun paiement en ligne : la réservation est
- * une demande, confirmée ensuite par ROOT history.
+ * une demande, confirmée ensuite par RootHistory.
  */
 const Ateliers: React.FC = () => {
   const { data: workshops = [], isLoading, isError, refetch } = useGetWorkshopsQuery();
@@ -30,10 +30,10 @@ const Ateliers: React.FC = () => {
   return (
     <div className="min-h-screen bg-white">
       <Helmet>
-        <title>Ateliers & visites | ROOT history</title>
+        <title>Ateliers & visites | RootHistory</title>
         <meta
           name="description"
-          content="Ateliers datés chez les producteurs partenaires de ROOT history : tailler l'olivier, récolter, cuisiner. Places limitées, réservation en ligne, confirmation par ROOT history."
+          content="Ateliers datés chez les producteurs partenaires de RootHistory : tailler l'olivier, récolter, cuisiner. Places limitées, réservation en ligne, confirmation par RootHistory."
         />
       </Helmet>
 
@@ -117,7 +117,7 @@ const Ateliers: React.FC = () => {
                 <h2 className="font-seasons text-2xl text-[#4B2E05] mb-2">Aucune date à venir</h2>
                 <p className="font-seasons text-[#4B2E05]/70 mb-6">
                   Les prochains ateliers seront annoncés ici. Vous pouvez déjà découvrir les ateliers déjà passés ou
-                  écrire à ROOT history pour être prévenu.
+                  écrire à RootHistory pour être prévenu.
                 </p>
                 <button
                   type="button"

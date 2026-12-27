@@ -380,9 +380,9 @@ const Products: React.FC = () => {
   return (
     <div className="min-h-screen bg-white text-gray-800">
       <Helmet>
-        <title>Boutique ROOT history | Produits du Terroir Premium</title>
+        <title>Boutique RootHistory | Produits du Terroir Premium</title>
         <meta name="description" content="Explorez notre boutique et découvrez les meilleurs produits naturels de Tunisie : Huiles, Miels, Épices et plus." />
-        <meta property="og:title" content="Boutique ROOT history | Terroir Tunisien" />
+        <meta property="og:title" content="Boutique RootHistory | Terroir Tunisien" />
         <meta property="og:description" content="Achetez en ligne vos produits préférés 100% naturels et authentiques." />
         <link rel="canonical" href={`${getSiteUrl()}/products`} />
         <meta property="og:url" content={`${getSiteUrl()}/products`} />

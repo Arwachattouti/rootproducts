@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import logo from './logo.png';
+import logoMark from './roothistory-mark.png';
 
 interface BrandLogoProps {
   className?: string;
@@ -9,17 +9,16 @@ interface BrandLogoProps {
 
 const BrandLogo: React.FC<BrandLogoProps> = ({ className = "h-16 sm:h-20", showText = false }) => {
   return (
-    <Link to="/" className={`flex items-center gap-3 group ${className}`}>
-      <div className="relative overflow-hidden h-full aspect-square transition-transform duration-500 group-hover:rotate-[360deg]">
-        <img
-          src={logo}
-          alt="ROOT history Logo"
-          className="h-full w-full object-cover"
-        />
-      </div>
+    <Link to="/" aria-label="RootHistory — accueil" className={`flex min-w-0 items-center gap-2 ${className}`}>
+      <img
+        src={logoMark}
+        alt=""
+        aria-hidden="true"
+        className="h-full max-h-20 w-auto max-w-[min(24vw,5rem)] object-contain object-left"
+      />
       {showText && (
-        <span className="font-seasons text-2xl text-[#4B2E05] tracking-widest uppercase">
-          ROOT<span className="text-[#357A32]">history</span>
+        <span className="whitespace-nowrap font-seasons text-sm font-semibold tracking-wide text-[#4B2E05] sm:text-base">
+          RootHistory
         </span>
       )}
     </Link>

@@ -55,7 +55,7 @@ export const postBooking = async (req: Request, res: Response): Promise<void> =>
     const booking = await createBooking(getRouteParam(req, 'slug'), req.body || {});
     res.status(201).json({
       success: true,
-      message: 'Demande de réservation enregistrée. ROOT history vous confirmera votre place.',
+      message: 'Demande de réservation enregistrée. RootHistory vous confirmera votre place.',
       data: booking,
     });
   } catch (error) {

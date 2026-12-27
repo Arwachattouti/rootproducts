@@ -23,10 +23,10 @@ function App() {
   return (
     <HelmetProvider>
       <Helmet>
-        <title>ROOT history | L'excellence de la tradition tunisienne</title>
+        <title>RootHistory | L'excellence de la tradition tunisienne</title>
         <meta name="description" content="Découvrez notre sélection de produits de terroir tunisiens 100% naturels, durables et de qualité premium." />
         <meta name="theme-color" content="#357A32" />
-        <meta property="og:site_name" content="ROOT history" />
+        <meta property="og:site_name" content="RootHistory" />
         <meta property="og:type" content="website" />
       </Helmet>
       <Provider store={store}>

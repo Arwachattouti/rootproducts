@@ -37,10 +37,10 @@ const Producteurs: React.FC = () => {
   return (
     <div className="min-h-screen bg-white">
       <Helmet>
-        <title>Nos producteurs | ROOT history</title>
+        <title>Nos producteurs | RootHistory</title>
         <meta
           name="description"
-          content="Découvrez les producteurs et fermes partenaires de ROOT history : leur histoire, leur savoir-faire, leur région — et leurs produits du terroir tunisien."
+          content="Découvrez les producteurs et fermes partenaires de RootHistory : leur histoire, leur savoir-faire, leur région — et leurs produits du terroir tunisien."
         />
       </Helmet>
 
@@ -50,7 +50,7 @@ const Producteurs: React.FC = () => {
           <h1 className="font-seasons text-4xl sm:text-5xl text-[#4B2E05] mb-4">Nos producteurs</h1>
           <p className="font-seasons text-[#4B2E05]/70 max-w-2xl mx-auto">
             Derrière chaque produit du terroir, il y a une personne, un lieu, un savoir-faire. Cette rubrique
-            présente les fermes et producteurs partenaires de ROOT history — et leurs produits dans la boutique.
+            présente les fermes et producteurs partenaires de RootHistory — et leurs produits dans la boutique.
           </p>
         </div>
       </section>

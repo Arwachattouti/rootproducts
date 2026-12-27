@@ -160,7 +160,7 @@ export const setProductMetaTags = (product: any, baseUrl: string = ''): void => 
   const imageUrl = product.images?.[0] || `${baseUrl}/placeholder.jpg`;
 
   updateMetaTags({
-    title: `${product.name} | Root Products`,
+    title: `${product.name} | RootHistory`,
     description: product.description?.substring(0, 160) || '',
     keywords: [product.name, product.category, ...(product.benefits || [])].filter(Boolean),
     canonical: productUrl,
@@ -178,7 +178,6 @@ export const setProductMetaTags = (product: any, baseUrl: string = ''): void => 
       title: product.name,
       description: product.description?.substring(0, 160),
       image: imageUrl,
-      creator: '@rootproducts',
     },
     schema: {
       '@context': 'https://schema.org/',
@@ -188,7 +187,7 @@ export const setProductMetaTags = (product: any, baseUrl: string = ''): void => 
       image: imageUrl,
       brand: {
         '@type': 'Brand',
-        name: 'Root Products',
+        name: 'RootHistory',
       },
       offers: {
         '@type': 'Offer',
@@ -220,12 +219,12 @@ export const setCollectionMetaTags = (
   const collectionUrl = `${baseUrl}/products?category=${category}`;
 
   updateMetaTags({
-    title: `${category} | Root Products`,
+    title: `${category} | RootHistory`,
     description: description || `Découvrez nos produits ${category}`,
     keywords: [category, 'produits biologiques', 'naturel'],
     canonical: collectionUrl,
     openGraph: {
-      title: `${category} | Root Products`,
+      title: `${category} | RootHistory`,
       description: description,
       url: collectionUrl,
       type: 'website',
@@ -238,19 +237,19 @@ export const setCollectionMetaTags = (
  */
 export const setHomeMetaTags = (baseUrl: string = ''): void => {
   updateMetaTags({
-    title: 'Root Products | Produits Biologiques Naturels',
+    title: 'RootHistory | Produits Biologiques Naturels',
     description: 'Découvrez nos produits biologiques naturels de haute qualité. Livraison en Tunisie.',
     keywords: ['produits biologiques', 'naturel', 'Tunisie', 'huiles essentielles', 'cosmétiques'],
     canonical: baseUrl || window.location.origin,
     openGraph: {
-      title: 'Root Products',
+      title: 'RootHistory',
       description: 'Produits biologiques naturels de haute qualité',
       type: 'website',
     },
     schema: {
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      name: 'Root Products',
+      name: 'RootHistory',
       url: baseUrl || window.location.origin,
       description: 'Produits biologiques naturels de haute qualité',
     },

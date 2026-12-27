@@ -32,7 +32,7 @@ const CATEGORIES = ['Nutrition', 'Culture', 'Jardinage', 'Cuisine', 'Technique']
 const EMPTY_FORM: Partial<BlogPost> = {
   title: '',
   category: 'Nutrition',
-  author: 'Admin RootProducts',
+  author: 'Admin RootHistory',
   content: '',
   excerpt: '',
   image: '',

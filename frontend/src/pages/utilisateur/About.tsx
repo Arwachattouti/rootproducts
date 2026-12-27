@@ -152,7 +152,7 @@ const About: React.FC = () => {
               <div className="space-y-5 sm:space-y-6 md:space-y-8 text-gray-700 leading-relaxed font-seasons">
                 <p className="text-base sm:text-lg md:text-xl lg:text-2xl">
                   <strong className="text-[#4B2E05] font-bold">
-                    ROOT history
+                    RootHistory
                   </strong>{' '}
                   est bien plus qu'une marque. C'est un concept né d'une passion
                   profonde pour la valorisation des produits de terroir tunisiens
@@ -173,7 +173,7 @@ const About: React.FC = () => {
                     "
                   </div>
                   <p className="text-[#4B2E05] text-lg sm:text-xl md:text-2xl lg:text-3xl leading-snug italic font-serif relative z-10 pl-4 sm:pl-6">
-                    ROOT history incarne la tradition, le terroir et l'engagement
+                    RootHistory incarne la tradition, le terroir et l'engagement
                     pour une alimentation saine et responsable.
                   </p>
                 </div>

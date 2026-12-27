@@ -1,6 +1,6 @@
-﻿/** Informations ROOT history à compléter par le propriétaire avant publication. */
+﻿/** Informations RootHistory à compléter par le propriétaire avant publication. */
 export const company = {
-  brandName: 'ROOT history',
+  brandName: 'RootHistory',
   country: 'Tunisie',
   siteUrl: '[À COMPLÉTER]',
   legalName: '[À COMPLÉTER]',

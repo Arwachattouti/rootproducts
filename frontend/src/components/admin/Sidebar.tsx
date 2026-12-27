@@ -147,7 +147,7 @@ const Sidebar: React.FC<SidebarProps> = () => {
       </NavMenu>
 
       <Footer>
-        <div style={{ marginBottom: '12px' }}>Root Products Admin</div>
+        <div style={{ marginBottom: '12px' }}>RootHistory Admin</div>
         <LogoutButton onClick={handleLogout}>Logout</LogoutButton>
       </Footer>
     </SidebarContainer>

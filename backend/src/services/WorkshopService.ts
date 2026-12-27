@@ -244,7 +244,7 @@ const validateBooking = (input: Partial<BookingInput>) => {
 
 /**
  * Réservation publique. Aucun paiement : la réservation est « pending »
- * jusqu'à confirmation par ROOT history.
+ * jusqu'à confirmation par RootHistory.
  */
 export const createBooking = async (slug: string, input: Partial<BookingInput>): Promise<Record<string, any>> => {
   validateBooking(input);

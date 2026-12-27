@@ -111,7 +111,7 @@ const Blog: React.FC = () => {
   return (
     <div className="min-h-screen bg-white">
       <Helmet>
-        <title>Journal et conseils | ROOT history</title>
+        <title>Journal et conseils | RootHistory</title>
         <meta name="description" content="Conseils et articles autour des produits tunisiens, des producteurs locaux et du terroir." />
         <link rel="canonical" href={`${getSiteUrl()}/blog`} />
       </Helmet>

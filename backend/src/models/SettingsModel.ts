@@ -26,7 +26,7 @@ export interface ISettings extends Document {
 
 const settingsSchema = new Schema<ISettings>({
   // General Settings
-  siteName: { type: String, default: 'ROOT history' },
+  siteName: { type: String, default: 'RootHistory' },
   siteDescription: { type: String, default: 'Mloukhia authentique tunisienne' },
   contactEmail: { type: String, default: '[À COMPLÉTER]' },
   contactPhone: { type: String, default: '[À COMPLÉTER]' },
@@ -49,7 +49,7 @@ const settingsSchema = new Schema<ISettings>({
   acceptBankTransfer: { type: Boolean, default: true },
 
   // SEO
-  metaTitle: { type: String, default: 'ROOT history - Mloukhia Authentique Tunisienne' },
+  metaTitle: { type: String, default: 'RootHistory - Mloukhia Authentique Tunisienne' },
   metaDescription: { type: String, default: 'Découvrez notre mloukhia premium, cultivée selon les traditions ancestrales tunisiennes.' },
   metaKeywords: { type: String, default: 'mloukhia, tunisie, bio, authentique, tradition' },
 

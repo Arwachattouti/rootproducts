@@ -78,7 +78,7 @@ const PortraitProducteur: React.FC = () => {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4 py-20 text-center">
         <Helmet>
-          <title>{missing ? 'Producteur introuvable' : 'Portrait indisponible'} | ROOT history</title>
+          <title>{missing ? 'Producteur introuvable' : 'Portrait indisponible'} | RootHistory</title>
           <meta name="robots" content="noindex" />
         </Helmet>
         <Sprout className="h-12 w-12 text-[#357A32] mb-4" aria-hidden="true" />
@@ -115,7 +115,7 @@ const PortraitProducteur: React.FC = () => {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4 py-20 text-center">
         <Helmet>
-          <title>Producteur introuvable | ROOT history</title>
+          <title>Producteur introuvable | RootHistory</title>
           <meta name="robots" content="noindex" />
         </Helmet>
         <Sprout className="h-12 w-12 text-[#357A32] mb-4" aria-hidden="true" />
@@ -148,10 +148,10 @@ const PortraitProducteur: React.FC = () => {
   return (
     <div className="min-h-screen bg-white">
       <Helmet>
-        <title>{`${producer.name} — Nos producteurs | ROOT history`}</title>
+        <title>{`${producer.name} — Nos producteurs | RootHistory`}</title>
         <meta
           name="description"
-          content={`${producer.name}, ${producer.specialty} à ${producer.locality}. Découvrez son histoire et ses produits du terroir tunisien chez ROOT history.`}
+          content={`${producer.name}, ${producer.specialty} à ${producer.locality}. Découvrez son histoire et ses produits du terroir tunisien chez RootHistory.`}
         />
       </Helmet>
 
@@ -233,7 +233,7 @@ const PortraitProducteur: React.FC = () => {
         <div className="bg-[#FDFCF9] border border-[#4B2E05]/10 rounded-2xl p-6 sm:p-8">
           <h2 className="font-seasons text-2xl text-[#4B2E05] mb-2">Écrire à {producer.name}</h2>
           <p className="font-seasons text-[#4B2E05]/70 text-sm mb-6">
-            Le message est transmis à ROOT history, qui le relaie au producteur. Aucune adresse personnelle n'est
+            Le message est transmis à RootHistory, qui le relaie au producteur. Aucune adresse personnelle n'est
             publiée sur cette page.
           </p>
 

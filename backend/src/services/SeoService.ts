@@ -120,7 +120,7 @@ Crawl-delay: 1
 # Request-rate
 Request-rate: 30/60
 
-# Boutique ROOT history
+# Boutique RootHistory
 `;
   }
 
@@ -139,7 +139,7 @@ Request-rate: 30/60
       image: product.images[0] || `${baseUrl}/placeholder.jpg`,
       brand: {
         '@type': 'Brand',
-        name: product.brand || 'Root Products',
+        name: product.brand || 'RootHistory',
       },
       offers: {
         '@type': 'Offer',
@@ -150,7 +150,7 @@ Request-rate: 30/60
           ((product.countInStock || 0) > 0 ? 'InStock' : 'OutOfStock'),
         seller: {
           '@type': 'Organization',
-          name: 'Root Products',
+          name: 'RootHistory',
           url: baseUrl,
         },
       },
@@ -174,9 +174,9 @@ Request-rate: 30/60
     return {
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      name: 'ROOT history',
+      name: 'RootHistory',
       url: baseUrl,
-      logo: `${baseUrl}/images/logo.png`,
+      logo: `${baseUrl}/images/roothistory-logo.png`,
     };
   }
 
@@ -239,7 +239,7 @@ Request-rate: 30/60
     return {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
-      name: 'Root Products',
+      name: 'RootHistory',
       url: baseUrl,
       potentialAction: {
         '@type': 'SearchAction',
@@ -260,7 +260,7 @@ Request-rate: 30/60
     const productUrl = this.generateProductUrl(product._id.toString(), product.name, baseUrl);
     
     return {
-      title: `${product.name} - Root Products`,
+      title: `${product.name} - RootHistory`,
       description: product.description.substring(0, 160) || product.seo?.description || '',
       keywords: product.seo?.keywords?.join(', ') || '',
       'og:title': product.name,
@@ -278,10 +278,10 @@ Request-rate: 30/60
    */
   getMetaTagsForCollection(collectionName: string, baseUrl: string): Record<string, string> {
     return {
-      title: `${collectionName} - Root Products`,
+      title: `${collectionName} - RootHistory`,
       description: `Découvrez notre collection de ${collectionName.toLowerCase()}. Produits biologiques naturels de Tunisie.`,
       keywords: `${collectionName}, produits naturels, biologiques, Tunisie`,
-      'og:title': `${collectionName} - Root Products`,
+      'og:title': `${collectionName} - RootHistory`,
       'og:url': `${baseUrl}/products?category=${collectionName}`,
       'og:type': 'website',
     };
@@ -405,7 +405,7 @@ Request-rate: 30/60
       'og:image': product.images[0] || `${baseUrl}/placeholder.jpg`,
       'og:url': productUrl,
       'og:type': 'product',
-      'og:site_name': 'Root Products',
+      'og:site_name': 'RootHistory',
       'product:price:amount': product.price?.toString() || '0',
       'product:price:currency': 'TND',
     };
@@ -420,8 +420,7 @@ Request-rate: 30/60
       'twitter:title': product.name,
       'twitter:description': this.generateMetaDescription(product.description),
       'twitter:image': product.images[0] || `${baseUrl}/placeholder.jpg`,
-      'twitter:site': '@rootproducts',
-      'twitter:creator': '@rootproducts',
+
     };
   }
 }

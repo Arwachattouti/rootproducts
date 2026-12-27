@@ -197,10 +197,10 @@ const AtelierProducteurs: React.FC = () => {
   return (
     <div className="min-h-screen" style={{ backgroundColor: '#FAF5E9', color: '#3E2F16' }}>
       <Helmet>
-        <title>Carnets de terroir — Atelier de démonstration | ROOT history</title>
+        <title>Carnets de terroir — Atelier de démonstration | RootHistory</title>
         <meta
           name="description"
-          content="Atelier de démonstration ROOT history : portraits illustrés de producteurs, collection fictive modifiable dans votre navigateur. Aucun produit commandable."
+          content="Atelier de démonstration RootHistory : portraits illustrés de producteurs, collection fictive modifiable dans votre navigateur. Aucun produit commandable."
         />
       </Helmet>
 
@@ -209,7 +209,7 @@ const AtelierProducteurs: React.FC = () => {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-2" style={SERIF}>
             <Sprout className="h-6 w-6 text-[#556B2F]" aria-hidden="true" />
-            <span className="text-lg sm:text-xl font-bold tracking-wide">ROOT history</span>
+            <span className="text-lg sm:text-xl font-bold tracking-wide">RootHistory</span>
             <span className="hidden sm:inline text-[#556B2F]">· Carnets de terroir</span>
           </Link>
           {isPreview ? (

@@ -106,7 +106,7 @@ export const getProductMetaTags = async (req: Request, res: Response): Promise<v
   const baseUrl = process.env.FRONTEND_URL || 'https://rootproducts.tn';
 
   const metaTags = {
-    title: `${product.name} | Root Products`,
+    title: `${product.name} | RootHistory`,
     description: seoService.generateMetaDescription(product.description),
     keywords: seoService.extractKeywords(
       product.name,

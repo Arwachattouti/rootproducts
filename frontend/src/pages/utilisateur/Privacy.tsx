@@ -9,7 +9,7 @@ const LegalDraftNotice = () => import.meta.env.DEV ? (
 const Privacy = () => (
   <article className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
     <h1 className="text-3xl font-semibold text-[#4B2E05]">Politique de confidentialité</h1>
-    <p className="mt-2 text-sm text-gray-600">Version de travail — les éléments entre crochets exigent une confirmation de ROOT history.</p>
+    <p className="mt-2 text-sm text-gray-600">Version de travail — les éléments entre crochets exigent une confirmation de RootHistory.</p>
     <div className="mt-8"><LegalDraftNotice /></div>
 
     <div className="space-y-6">

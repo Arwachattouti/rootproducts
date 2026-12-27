@@ -29,7 +29,7 @@ const sendEmail = async (options: EmailOptions) => {
   try {
     const t = initializeTransporter();
     await t.sendMail({
-      from: process.env.EMAIL_FROM || 'Root Products <noreply@rootproducts.com>',
+      from: process.env.EMAIL_FROM || 'RootHistory <noreply@rootproducts.com>',
       to: options.to,
       subject: options.subject,
       html: options.html,
@@ -85,7 +85,7 @@ export const sendPasswordResetEmail = async (email: string, resetUrl: string): P
     await transporter.sendMail({
       from: process.env.EMAIL_FROM || process.env.SMTP_USER,
       to: email,
-      subject: 'Réinitialisation de votre mot de passe ROOT history',
+      subject: 'Réinitialisation de votre mot de passe RootHistory',
       html: `<p>Une demande de réinitialisation du mot de passe a été reçue.</p><p><a href="${resetUrl}">Choisir un nouveau mot de passe</a></p><p>Ce lien expire dans 30 minutes. Si vous n’êtes pas à l’origine de cette demande, ignorez ce message.</p>`,
     });
     return true;
@@ -178,11 +178,11 @@ export const sendOrderConfirmationEmail = async (order: any, user: any) => {
             </p>
 
             <p>Merci de votre achat !</p>
-            <p>L'équipe Root Products</p>
+            <p>L'équipe RootHistory</p>
           </div>
           <div class="footer">
             <p>Ce message a été envoyé à ${user.email}</p>
-            <p>© 2026 Root Products. Tous droits réservés.</p>
+            <p>© 2026 RootHistory. Tous droits réservés.</p>
           </div>
         </div>
       </body>
@@ -265,11 +265,11 @@ export const sendOrderStatusEmail = async (order: any, user: any, newStatus: str
             </p>
 
             <p>Merci de votre confiance !</p>
-            <p>L'équipe Root Products</p>
+            <p>L'équipe RootHistory</p>
           </div>
           <div class="footer">
             <p>Ce message a été envoyé à ${user.email}</p>
-            <p>© 2026 Root Products. Tous droits réservés.</p>
+            <p>© 2026 RootHistory. Tous droits réservés.</p>
           </div>
         </div>
       </body>
@@ -333,11 +333,11 @@ export const sendLowStockAlertEmail = async (product: any, alert: any) => {
             <p><a href="${process.env.ADMIN_URL || 'https://rootproducts.tn/admin'}/inventory" class="action-button">Gérer l'inventaire</a></p>
 
             <p style="color: #999; font-size: 13px; margin-top: 30px;">
-              Cette alerte a été générée automatiquement par le système d'inventaire Root Products.
+              Cette alerte a été générée automatiquement par le système d'inventaire RootHistory.
             </p>
           </div>
           <div class="footer">
-            <p>© 2026 Root Products. Tous droits réservés.</p>
+            <p>© 2026 RootHistory. Tous droits réservés.</p>
           </div>
         </div>
       </body>

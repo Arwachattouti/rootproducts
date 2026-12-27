@@ -62,9 +62,9 @@ const Home: React.FC = () => {
   return (
     <div className="min-h-screen bg-white overflow-x-hidden">
       <Helmet>
-        <title>ROOT history | L'Excellence du Terroir Tunisien</title>
-        <meta name="description" content="Découvrez ROOT history, votre boutique premium de produits du terroir tunisien : Mloukhia, Huile d'olive, Miels et plus encore." />
-        <meta property="og:title" content="ROOT history | L'Excellence du Terroir Tunisien" />
+        <title>RootHistory | L'Excellence du Terroir Tunisien</title>
+        <meta name="description" content="Découvrez RootHistory, votre boutique premium de produits du terroir tunisien : Mloukhia, Huile d'olive, Miels et plus encore." />
+        <meta property="og:title" content="RootHistory | L'Excellence du Terroir Tunisien" />
         <meta property="og:description" content="Des produits 100% naturels, authentiques et savoureux, directement de la Tunisie à votre table." />
         <link rel="canonical" href={`${getSiteUrl()}/`} />
         <meta property="og:url" content={`${getSiteUrl()}/`} />

@@ -35,7 +35,7 @@ const AdminSettings: React.FC = () => {
 
   const [settings, setSettings] = useState<Settings>({
     // General Settings
-    siteName: 'ROOT history',
+    siteName: 'RootHistory',
     siteDescription: 'Mloukhia authentique tunisienne',
     contactEmail: company.contactEmail,
     contactPhone: company.contactPhone,
@@ -58,7 +58,7 @@ const AdminSettings: React.FC = () => {
     acceptBankTransfer: true,
 
     // SEO
-    metaTitle: 'ROOT history - Mloukhia Authentique Tunisienne',
+    metaTitle: 'RootHistory - Mloukhia Authentique Tunisienne',
     metaDescription:
       'Découvrez notre mloukhia premium, cultivée selon les traditions ancestrales tunisiennes.',
     metaKeywords: 'mloukhia, tunisie, bio, authentique, tradition',

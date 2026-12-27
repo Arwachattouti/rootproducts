@@ -28,7 +28,7 @@ type Feedback = { type: 'success' | 'error'; title: string; detail?: string } | 
  * Fiche d'un atelier daté + formulaire de réservation.
  *
  * Aucun paiement n'est demandé sur le site : la demande part en statut
- * « pending » et ROOT history confirme manuellement la place. Les places
+ * « pending » et RootHistory confirme manuellement la place. Les places
  * restantes sont recalculées côté serveur ; l'interface ne fait qu'afficher
  * ce que l'API renvoie et message l'erreur si l'atelier vient de se remplir.
  */
@@ -68,7 +68,7 @@ const AtelierDetail: React.FC = () => {
         title: 'Votre demande de réservation est enregistrée.',
         detail:
           result?.message ||
-          'ROOT history vous confirme votre place par e-mail. Aucun paiement n’a été demandé : le règlement se fait sur place.',
+          'RootHistory vous confirme votre place par e-mail. Aucun paiement n’a été demandé : le règlement se fait sur place.',
       });
       setForm({ name: '', email: '', phone: '', seats: 1, message: '', consent: false });
       refetch();
@@ -99,7 +99,7 @@ const AtelierDetail: React.FC = () => {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4 py-20 text-center">
         <Helmet>
-          <title>{missing ? 'Atelier introuvable' : 'Atelier indisponible'} | ROOT history</title>
+          <title>{missing ? 'Atelier introuvable' : 'Atelier indisponible'} | RootHistory</title>
           <meta name="robots" content="noindex" />
         </Helmet>
         <CalendarDays className="h-12 w-12 text-[#357A32] mb-4" aria-hidden="true" />
@@ -135,10 +135,10 @@ const AtelierDetail: React.FC = () => {
   return (
     <div className="min-h-screen bg-white">
       <Helmet>
-        <title>{`${workshop.title} — Ateliers | ROOT history`}</title>
+        <title>{`${workshop.title} — Ateliers | RootHistory`}</title>
         <meta
           name="description"
-          content={`${workshop.title} — ${formatWorkshopDate(workshop.startsAt) || 'date à confirmer'} à ${workshop.location}. Places limitées, réservation en ligne, confirmation par ROOT history.`}
+          content={`${workshop.title} — ${formatWorkshopDate(workshop.startsAt) || 'date à confirmer'} à ${workshop.location}. Places limitées, réservation en ligne, confirmation par RootHistory.`}
         />
       </Helmet>
 
@@ -211,7 +211,7 @@ const AtelierDetail: React.FC = () => {
             <h3 className="font-seasons text-xl text-[#4B2E05] mb-3">Comment ça marche</h3>
             <ol className="font-seasons text-sm text-[#4B2E05]/75 space-y-2 list-decimal list-inside">
               <li>Vous envoyez une demande de réservation depuis cette page (aucun paiement en ligne).</li>
-              <li>ROOT history vérifie les places et vous confirme par e-mail.</li>
+              <li>RootHistory vérifie les places et vous confirme par e-mail.</li>
               <li>Le règlement se fait sur place, le jour de l’atelier.</li>
             </ol>
             <p className="font-seasons text-xs text-[#4B2E05]/55 mt-4 inline-flex items-start gap-2">
@@ -344,7 +344,7 @@ const AtelierDetail: React.FC = () => {
                     className="mt-0.5 h-4 w-4 accent-[#357A32]"
                   />
                   <span>
-                    J’accepte d’être contacté(e) par ROOT history au sujet de cette réservation. Aucun paiement n’est
+                    J’accepte d’être contacté(e) par RootHistory au sujet de cette réservation. Aucun paiement n’est
                     demandé en ligne.
                   </span>
                 </label>
