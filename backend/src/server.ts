@@ -28,6 +28,7 @@ import { cacheHeaders, cacheSecurityHeaders } from './middleware/CacheHeadersMid
 import { logger, setupLogging } from './utils/logger';
 import { assertProductionPaymentConfig } from './config/payment';
 import { csrfProtection, getCsrfToken } from './middleware/CsrfMiddleware';
+import { requestLogging } from './middleware/RequestLoggingMiddleware';
 import { healthCheck, selectRows } from './db/supabaseRest';
 
 dotenv.config({ quiet: true });
@@ -37,6 +38,9 @@ const app = express();
 const port = process.env.PORT || 5000;
 
 assertProductionPaymentConfig();
+
+// Correlation ID + structured API logs appear in Vercel Function Logs.
+app.use(requestLogging);
 
 // 1. CORS - Doit être en premier pour gérer les requêtes OPTIONS (preflight)
 const corsOptions = {
