@@ -14,23 +14,53 @@ import {
 } from '../services/ProducerService';
 import { getRouteParam } from '../utils/RouteParams';
 import { logger } from '../utils/logger';
+import { getRequestContext } from '../middleware/RequestLoggingMiddleware';
 
-const handleError = (res: Response, error: any) => {
+const handleError = (req: Request, res: Response, error: any) => {
+  const context = getRequestContext();
   if (error instanceof ProducerError) {
-    res.status(error.statusCode).json({ success: false, message: error.message, code: error.code });
+    // Expected validation/not-found/conflict responses are useful diagnostics,
+    // but should not be reported as server faults.
+    logger.warn('Producer request rejected', {
+      requestId: context?.requestId,
+      vercelRequestId: context?.vercelRequestId,
+      method: req.method,
+      path: req.path,
+      statusCode: error.statusCode,
+      errorCode: error.code,
+      errorMessage: error.message,
+    });
+    res.status(error.statusCode).json({ success: false, message: error.message, code: error.code, requestId: context?.requestId });
     return;
   }
-  logger.error('Producer route failed', { error: error?.message });
-  res.status(500).json({ success: false, message: 'Erreur lors du traitement de la demande.' });
+
+  logger.error('Producer controller failed', {
+    requestId: context?.requestId,
+    vercelRequestId: context?.vercelRequestId,
+    method: req.method,
+    path: req.path,
+    statusCode: 500,
+    errorName: error?.name || 'Error',
+    errorCode: error?.code,
+    upstreamStatus: error?.status,
+    errorMessage: error?.message || 'Unknown producer error',
+    stack: error?.stack,
+  });
+  res.status(500).json({
+    success: false,
+    message: 'Erreur lors du traitement de la demande.',
+    code: 'PRODUCER_REQUEST_FAILED',
+    requestId: context?.requestId,
+  });
 };
 
 /** GET /api/producers — annuaire public (publiés uniquement). */
-export const getPublicProducers = async (_req: Request, res: Response): Promise<void> => {
+export const getPublicProducers = async (req: Request, res: Response): Promise<void> => {
   try {
     const producers = await listPublishedProducers();
     res.status(200).json({ success: true, data: producers, count: producers.length });
   } catch (error) {
-    handleError(res, error);
+    handleError(req, res, error);
   }
 };
 
@@ -44,7 +74,7 @@ export const getPublicProducer = async (req: Request, res: Response): Promise<vo
     }
     res.status(200).json({ success: true, data: producer });
   } catch (error) {
-    handleError(res, error);
+    handleError(req, res, error);
   }
 };
 
@@ -54,7 +84,7 @@ export const getProducerOfProduct = async (req: Request, res: Response): Promise
     const producer = await getProducerForProduct(getRouteParam(req, 'productId'));
     res.status(200).json({ success: true, data: producer });
   } catch (error) {
-    handleError(res, error);
+    handleError(req, res, error);
   }
 };
 
@@ -74,17 +104,17 @@ export const putProducerOfProduct = async (req: AuthenticatedRequest, res: Respo
       data: link,
     });
   } catch (error) {
-    handleError(res, error);
+    handleError(req, res, error);
   }
 };
 
 /** GET /api/producers/admin/all — brouillons inclus. */
-export const getAdminProducers = async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
+export const getAdminProducers = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const producers = await listAllProducers();
     res.status(200).json({ success: true, data: producers, count: producers.length });
   } catch (error) {
-    handleError(res, error);
+    handleError(req, res, error);
   }
 };
 
@@ -97,7 +127,7 @@ export const getAdminProducer = async (req: AuthenticatedRequest, res: Response)
     }
     res.status(200).json({ success: true, data: producer });
   } catch (error) {
-    handleError(res, error);
+    handleError(req, res, error);
   }
 };
 
@@ -106,7 +136,7 @@ export const postProducer = async (req: AuthenticatedRequest, res: Response): Pr
     const producer = await createProducer(req.body || {});
     res.status(201).json({ success: true, message: 'Producteur créé.', data: producer });
   } catch (error) {
-    handleError(res, error);
+    handleError(req, res, error);
   }
 };
 
@@ -115,7 +145,7 @@ export const putProducer = async (req: AuthenticatedRequest, res: Response): Pro
     const producer = await updateProducer(getRouteParam(req, 'id'), req.body || {});
     res.status(200).json({ success: true, message: 'Producteur enregistré.', data: producer });
   } catch (error) {
-    handleError(res, error);
+    handleError(req, res, error);
   }
 };
 
@@ -124,6 +154,6 @@ export const removeProducer = async (req: AuthenticatedRequest, res: Response): 
     const { id } = await deleteProducer(getRouteParam(req, 'id'));
     res.status(200).json({ success: true, message: 'Producteur supprimé.', id });
   } catch (error) {
-    handleError(res, error);
+    handleError(req, res, error);
   }
 };

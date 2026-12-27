@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { logger } from '../utils/logger';
+import { getRequestContext } from './RequestLoggingMiddleware';
 
 /**
  * Middleware wrapper pour capturer les erreurs async automatiquement
@@ -23,13 +24,20 @@ type AsyncController = (
 export const asyncHandler = (fn: AsyncController) => {
   return (req: Request, res: Response, next: NextFunction) => {
     Promise.resolve(fn(req, res, next)).catch((error: any) => {
-      // Log the error
-      logger.error('Unhandled controller error', {
-        controller: fn.name,
+      // Structured details are captured in Vercel Function Logs; never include
+      // request bodies, cookies, authorization headers, or secret values.
+      const statusCode = error?.statusCode || error?.status || 500;
+      logger.error('Async controller failed', {
+        requestId: getRequestContext()?.requestId,
+        vercelRequestId: getRequestContext()?.vercelRequestId,
+        controller: fn.name || 'anonymous',
         path: req.path,
         method: req.method,
-        error: error.message,
-        stack: error.stack,
+        statusCode,
+        errorName: error?.name || 'Error',
+        errorCode: error?.code,
+        errorMessage: error?.message || 'Unknown error',
+        stack: error?.stack,
       });
 
       // Si la réponse a déjà commencé, passer à Express error handler
@@ -38,7 +46,6 @@ export const asyncHandler = (fn: AsyncController) => {
       }
 
       // Déterminer le status code approprié
-      const statusCode = error.statusCode || error.status || 500;
       const message = error.message || 'Erreur interne du serveur';
 
       // Envoyer la réponse d'erreur
@@ -46,6 +53,7 @@ export const asyncHandler = (fn: AsyncController) => {
         success: false,
         message,
         code: error.code || 'INTERNAL_SERVER_ERROR',
+        requestId: getRequestContext()?.requestId,
         ...(process.env.NODE_ENV !== 'production' && { stack: error.stack }),
       });
     });

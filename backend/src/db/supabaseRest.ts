@@ -1,3 +1,6 @@
+import { logger } from '../utils/logger';
+import { getRequestContext } from '../middleware/RequestLoggingMiddleware';
+
 type FilterValue = string | number | boolean | null;
 type RestFilters = Record<string, FilterValue | { operator: string; value: FilterValue }>;
 
@@ -17,11 +20,46 @@ export class DatabaseError extends Error {
 }
 
 const getConfig = () => {
-  const baseUrl = process.env.SUPABASE_URL?.replace(/\/$/, '');
-  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const rawUrl = process.env.SUPABASE_URL;
+  const baseUrl = rawUrl?.replace(/\/$/, '');
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = secretKey || serviceRoleKey;
+
   if (!baseUrl || !key) {
-    throw new DatabaseError('SUPABASE_URL et SUPABASE_SECRET_KEY doivent être configurées.');
+    const missing = [
+      !baseUrl ? 'SUPABASE_URL' : null,
+      !key ? 'SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY' : null,
+    ].filter(Boolean);
+    logger.error('Supabase configuration missing', {
+      requestId: getRequestContext()?.requestId,
+      missing,
+      hasSupabaseUrl: Boolean(baseUrl),
+      hasSupabaseSecretKey: Boolean(secretKey),
+      hasSupabaseServiceRoleKey: Boolean(serviceRoleKey),
+      nodeEnv: process.env.NODE_ENV,
+    });
+    throw new DatabaseError(
+      `Supabase configuration missing: set ${missing.join(' and ')} in the Vercel environment.`,
+      503,
+      'SUPABASE_CONFIG_MISSING'
+    );
   }
+
+  try {
+    const parsedUrl = new URL(baseUrl);
+    if (!['https:', 'http:'].includes(parsedUrl.protocol) || !parsedUrl.hostname) {
+      throw new Error('unsupported URL protocol or missing hostname');
+    }
+  } catch {
+    logger.error('Supabase URL invalid', {
+      requestId: getRequestContext()?.requestId,
+      supabaseUrlPresent: true,
+      nodeEnv: process.env.NODE_ENV,
+    });
+    throw new DatabaseError('SUPABASE_URL must be a valid http(s) URL.', 503, 'SUPABASE_URL_INVALID');
+  }
+
   return { baseUrl, key };
 };
 
@@ -74,10 +112,13 @@ const request = async <T>(table: string, params: Record<string, string> = {}, in
     });
   } catch (error: any) {
     // Échec réseau (URL invalide/injoignable) : journalisé avant relance
-    console.error('[supabaseRest] échec réseau', {
-      table: resourcePath,
+    logger.error('Supabase network request failed', {
+      requestId: getRequestContext()?.requestId,
+      resource: resourcePath,
+      method: init.method || 'GET',
       host: url.host,
-      error: error?.message,
+      errorName: error?.name || 'Error',
+      errorMessage: error?.message || 'Unknown network error',
       cause: error?.cause?.message,
     });
     throw error;
@@ -91,12 +132,15 @@ const request = async <T>(table: string, params: Record<string, string> = {}, in
   if (!response.ok) {
     // Journalisation diagnostique (visible dans les logs Vercel) :
     // hôte uniquement, jamais la clé.
-    console.error('[supabaseRest] requête échouée', {
-      table: resourcePath,
-      status: response.status,
-      code: body?.code,
-      message: body?.message,
-      hint: body?.hint,
+    logger.error('Supabase PostgREST request failed', {
+      requestId: getRequestContext()?.requestId,
+      resource: resourcePath,
+      method: init.method || 'GET',
+      host: url.host,
+      upstreamStatus: response.status,
+      supabaseCode: body?.code,
+      supabaseMessage: body?.message,
+      supabaseHint: body?.hint,
     });
     throw new DatabaseError(
       typeof body?.message === 'string' ? body.message : 'Erreur de base de données.',
