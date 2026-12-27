@@ -83,6 +83,34 @@ describe('API request diagnostics', () => {
     );
   });
 
+  it('retries transient network failures for safe catalog reads, then returns the rows', async () => {
+    process.env.SUPABASE_URL = 'https://example-project.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key-never-logged';
+    let attempts = 0;
+    global.fetch = jest.fn(async () => {
+      attempts += 1;
+      if (attempts === 1) throw new TypeError('fetch failed');
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify([{ id: 'product-1', name: 'Huile' }]),
+      } as Response;
+    }) as unknown as typeof fetch;
+
+    const rows = await selectRows('products', {
+      filters: { isDemo: false },
+      order: 'created_at.desc',
+      limit: 1000,
+    });
+
+    expect(attempts).toBe(2);
+    expect(rows).toEqual([expect.objectContaining({ _id: 'product-1', name: 'Huile' })]);
+    expect(logger.warn).toHaveBeenCalledWith(
+      'Supabase network request failed; retrying safe read',
+      expect.objectContaining({ resource: 'products', method: 'GET', attempt: 1, maxAttempts: 3 }),
+    );
+  });
+
   it('logs the PostgREST status, code, hint and request id when the database rejects a query', async () => {
     process.env.SUPABASE_URL = 'https://example-project.supabase.co';
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key-never-logged';

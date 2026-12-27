@@ -98,31 +98,51 @@ const request = async <T>(table: string, params: Record<string, string> = {}, in
   const url = new URL(`${baseUrl}/rest/v1/${resourcePath}`);
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
 
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      ...init,
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        Accept: 'application/json',
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-        ...init.headers,
-      },
-    });
-  } catch (error: any) {
-    // Échec réseau (URL invalide/injoignable) : journalisé avant relance
-    logger.error('Supabase network request failed', {
-      requestId: getRequestContext()?.requestId,
-      resource: resourcePath,
-      method: init.method || 'GET',
-      host: url.host,
-      errorName: error?.name || 'Error',
-      errorMessage: error?.message || 'Unknown network error',
-      cause: error?.cause?.message,
-    });
-    throw error;
+  const method = (init.method || 'GET').toUpperCase();
+  const canRetry = method === 'GET' || method === 'HEAD';
+  const maxAttempts = canRetry ? 3 : 1;
+  let response: Response | undefined;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      response = await fetch(url, {
+        ...init,
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          Accept: 'application/json',
+          ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+          ...init.headers,
+        },
+      });
+      break;
+    } catch (error: any) {
+      const requestId = getRequestContext()?.requestId;
+      const details = {
+        requestId,
+        resource: resourcePath,
+        method,
+        host: url.host,
+        attempt,
+        maxAttempts,
+        errorName: error?.name || 'Error',
+        errorMessage: error?.message || 'Unknown error',
+        cause: error?.cause?.message,
+        causeCode: error?.cause?.code,
+      };
+
+      if (attempt < maxAttempts) {
+        logger.warn('Supabase network request failed; retrying safe read', details);
+        await new Promise(resolve => setTimeout(resolve, 120 * attempt));
+        continue;
+      }
+
+      logger.error('Supabase network request failed', details);
+      throw error;
+    }
   }
+
+  if (!response) throw new DatabaseError('La requête Supabase a échoué sans réponse.', 503, 'SUPABASE_NO_RESPONSE');
 
   const text = await response.text();
   let body: any = null;

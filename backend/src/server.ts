@@ -121,8 +121,14 @@ app.get('/api/health', async (_req: Request, res: Response) => {
         report.step2_database = `ERROR: ${error?.message} (status=${error?.status ?? '?'}, code=${error?.code ?? '?'})`;
     }
     try {
-        const rows = await selectRows('products', { filters: { isDemo: false }, limit: 3 });
-        report.step3_products_query = `OK (${rows.length} ligne(s) d'échantillon, is_demo=false)`;
+        // Rejoue les mêmes paramètres que le catalogue public pour diagnostiquer
+        // les erreurs qui ne se produisent pas sur une petite requête d'échantillon.
+        const rows = await selectRows('products', {
+            filters: { isDemo: false },
+            order: 'created_at.desc',
+            limit: 1000,
+        });
+        report.step3_products_query = `OK (${rows.length} produit(s) public(s), requête catalogue complète)`;
     } catch (error: any) {
         report.step3_products_query = `ERROR: ${error?.message} (status=${error?.status ?? '?'}, code=${error?.code ?? '?'})`;
     }
