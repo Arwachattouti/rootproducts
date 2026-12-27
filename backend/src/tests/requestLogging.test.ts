@@ -14,7 +14,7 @@ jest.mock('../utils/logger', () => ({
 
 import { errorHandler } from '../middleware/ErrorMiddleware';
 import { requestLogging } from '../middleware/RequestLoggingMiddleware';
-import { selectRows } from '../db/supabaseRest';
+import { getSafeSupabaseHost, selectRows } from '../db/supabaseRest';
 import { logger } from '../utils/logger';
 
 const oldEnv = {
@@ -83,8 +83,24 @@ describe('API request diagnostics', () => {
     );
   });
 
+  it('rejects a key-shaped Supabase URL without sending or logging its value', async () => {
+    const keyShapedLabel = 'header.payload.signature';
+    process.env.SUPABASE_URL = `https://${keyShapedLabel}.supabase.co`;
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key-never-logged';
+    global.fetch = jest.fn() as unknown as typeof fetch;
+
+    await expect(selectRows('products')).rejects.toMatchObject({
+      status: 503,
+      code: 'SUPABASE_URL_INVALID',
+    });
+
+    expect(getSafeSupabaseHost(process.env.SUPABASE_URL)).toBeNull();
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(JSON.stringify((logger.error as any).mock.calls)).not.toContain(keyShapedLabel);
+  });
+
   it('retries transient network failures for safe catalog reads, then returns the rows', async () => {
-    process.env.SUPABASE_URL = 'https://example-project.supabase.co';
+    process.env.SUPABASE_URL = 'https://abcdefghijklmnopqrst.supabase.co';
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key-never-logged';
     let attempts = 0;
     global.fetch = jest.fn(async () => {
@@ -112,7 +128,7 @@ describe('API request diagnostics', () => {
   });
 
   it('logs the PostgREST status, code, hint and request id when the database rejects a query', async () => {
-    process.env.SUPABASE_URL = 'https://example-project.supabase.co';
+    process.env.SUPABASE_URL = 'https://abcdefghijklmnopqrst.supabase.co';
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key-never-logged';
     global.fetch = jest.fn(async () => ({
       ok: false,

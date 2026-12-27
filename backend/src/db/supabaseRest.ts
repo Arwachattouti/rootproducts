@@ -19,8 +19,28 @@ export class DatabaseError extends Error {
   }
 }
 
+export const getSafeSupabaseHost = (rawUrl: string | undefined): string | null => {
+  if (!rawUrl) return null;
+  try {
+    const normalized = rawUrl.trim().replace(/\/$/, '');
+    const parsed = new URL(normalized);
+    const cloudProjectHost = /^[a-z0-9]{20}\.supabase\.co$/i.test(parsed.hostname);
+    const localDevelopmentHost = process.env.NODE_ENV !== 'production' &&
+      ['localhost', '127.0.0.1', '::1'].includes(parsed.hostname);
+    const validProtocol = cloudProjectHost ? parsed.protocol === 'https:' :
+      localDevelopmentHost && ['http:', 'https:'].includes(parsed.protocol);
+    if (
+      !validProtocol || (!cloudProjectHost && !localDevelopmentHost) ||
+      parsed.pathname !== '/' || parsed.search || parsed.hash || parsed.username || parsed.password
+    ) return null;
+    return parsed.host.toLowerCase();
+  } catch {
+    return null;
+  }
+};
+
 const getConfig = () => {
-  const rawUrl = process.env.SUPABASE_URL;
+  const rawUrl = process.env.SUPABASE_URL?.trim();
   const baseUrl = rawUrl?.replace(/\/$/, '');
   const secretKey = process.env.SUPABASE_SECRET_KEY;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -46,18 +66,18 @@ const getConfig = () => {
     );
   }
 
-  try {
-    const parsedUrl = new URL(baseUrl);
-    if (!['https:', 'http:'].includes(parsedUrl.protocol) || !parsedUrl.hostname) {
-      throw new Error('unsupported URL protocol or missing hostname');
-    }
-  } catch {
+  if (!getSafeSupabaseHost(baseUrl)) {
+    // Never include or log the supplied URL: it may accidentally contain a key.
     logger.error('Supabase URL invalid', {
       requestId: getRequestContext()?.requestId,
       supabaseUrlPresent: true,
       nodeEnv: process.env.NODE_ENV,
     });
-    throw new DatabaseError('SUPABASE_URL must be a valid http(s) URL.', 503, 'SUPABASE_URL_INVALID');
+    throw new DatabaseError(
+      'SUPABASE_URL doit être l’URL du projet (https://<project-ref>.supabase.co), séparée de la clé API.',
+      503,
+      'SUPABASE_URL_INVALID'
+    );
   }
 
   return { baseUrl, key };

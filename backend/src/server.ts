@@ -29,12 +29,15 @@ import { logger, setupLogging } from './utils/logger';
 import { assertProductionPaymentConfig } from './config/payment';
 import { csrfProtection, getCsrfToken } from './middleware/CsrfMiddleware';
 import { requestLogging } from './middleware/RequestLoggingMiddleware';
-import { healthCheck, selectRows } from './db/supabaseRest';
+import { getSafeSupabaseHost, healthCheck, selectRows } from './db/supabaseRest';
 
 dotenv.config({ quiet: true });
 setupLogging(); 
 
 const app = express();
+// Vercel terminates the incoming proxy chain; trust only its nearest hop so
+// express-rate-limit can derive the client IP without trusting arbitrary headers.
+if (process.env.VERCEL) app.set('trust proxy', 1);
 const port = process.env.PORT || 5000;
 
 assertProductionPaymentConfig();
@@ -100,14 +103,14 @@ app.get('/api/csrf-token', getCsrfToken);
 
 // Diagnostic point par point (aucune valeur de secret exposée, présences + longueurs seulement)
 app.get('/api/health', async (_req: Request, res: Response) => {
-    const secretKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+    const safeSupabaseHost = getSafeSupabaseHost(process.env.SUPABASE_URL);
+    const secretKeyPresent = Boolean(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY);
     const report: Record<string, any> = {
         step1_env: {
             SUPABASE_URL_present: !!process.env.SUPABASE_URL,
-            SUPABASE_URL_length: process.env.SUPABASE_URL?.length ?? 0,
-            SUPABASE_URL_host: (() => { try { return new URL(process.env.SUPABASE_URL || '').host; } catch { return 'URL_INVALIDE'; } })(),
-            SECRET_KEY_present: !!secretKey,
-            SECRET_KEY_length: secretKey.length,
+            SUPABASE_URL_valid: Boolean(safeSupabaseHost),
+            SUPABASE_URL_host: safeSupabaseHost || 'INVALID_SUPABASE_URL',
+            SECRET_KEY_present: secretKeyPresent,
             JWT_SECRET_present: !!process.env.JWT_SECRET,
             NODE_ENV: process.env.NODE_ENV,
         },
