@@ -143,6 +143,12 @@ export const apiService = createApi({
                     : ['Product'],
         }),
 
+        getFeaturedProducts: builder.query<Product[], void>({
+            query: () => 'products/featured',
+            transformResponse: (response: Product[] | { data: Product[] }) => unwrapList<Product>(response),
+            providesTags: ['Product'],
+        }),
+
         getProductDetails: builder.query<Product | null, string>({
             query: (id) => `products/${id}`,
             // L'API publique renvoie { success: true, data: produit }.
@@ -551,6 +557,7 @@ export const {
     useUpdateUserMutation,
     useDeleteUserMutation,
     useGetProductsQuery,
+    useGetFeaturedProductsQuery,
     useGetProductDetailsQuery,
     useCreateProductMutation,
     useUpdateProductMutation,

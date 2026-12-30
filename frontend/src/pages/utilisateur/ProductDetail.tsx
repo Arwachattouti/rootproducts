@@ -148,7 +148,7 @@ const ProductDetail = () => {
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             {!notFound && <button type="button" onClick={() => refetch()} className="rounded-xl bg-[#357A32] px-5 py-3 text-sm font-semibold text-white hover:bg-[#285d26]">Réessayer</button>}
-            <Link to="/products" className="rounded-xl border border-[#d9d3c7] px-5 py-3 text-sm font-semibold text-[#4B2E05] hover:bg-[#F5F2EA]">Retour à la boutique</Link>
+            <Link to="/products" className="rounded-xl border border-[#d9d3c7] px-5 py-3 text-sm font-semibold text-[#4B2E05] hover:border-[#357A32] hover:text-[#357A32]">Retour à la boutique</Link>
           </div>
         </div>
       </div>

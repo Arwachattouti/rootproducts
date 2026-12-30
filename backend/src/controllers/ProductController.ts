@@ -37,6 +37,12 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
   );
 };
 
+/** GET /api/products/featured - Sélection éditoriale de l'accueil. */
+export const getFeaturedProducts = async (_req: Request, res: Response): Promise<void> => {
+  const products = await productService.getFeaturedProducts();
+  res.status(200).json({ success: true, data: products });
+};
+
 /**
  * GET /api/v1/products/:id - Récupérer un produit par ID
  */

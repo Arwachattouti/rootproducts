@@ -10,9 +10,11 @@ import ProductImage from './ProductImage';
 
 interface ProductCardProps {
     product: Product;
+    /** Sur l'accueil, laisser les noms de la sélection entièrement lisibles. */
+    showFullName?: boolean;
 }
 
-const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
+const ProductCard: React.FC<ProductCardProps> = ({ product, showFullName = false }) => {
     const navigate = useNavigate();
     const { isAuthenticated } = useSelector(selectUser);
     const hasVariations = product.variations && product.variations.length > 0;
@@ -70,7 +72,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
     return (
     <Link to={`/product/${product._id}`} className="group block w-full">
-        <div className="flex flex-col bg-white rounded-2xl overflow-hidden transition-all duration-500 border border-gray-100 hover:border-[#357A32]/20 hover:shadow-[0_15px_35px_rgba(0,0,0,0.05)] h-[300px] md:h-[500px] ">
+        <div className={`flex flex-col bg-white rounded-2xl overflow-hidden transition-all duration-500 border border-gray-100 hover:border-[#357A32]/20 hover:shadow-[0_15px_35px_rgba(0,0,0,0.05)] ${showFullName ? 'h-[340px]' : 'h-[300px]'} md:h-[500px]`}>
             
             {/* 1. Image & Badges */}
             <div className="relative h-48 md:h-64 overflow-hidden bg-gray-50 flex-shrink-0">
@@ -121,7 +123,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                     </div>
                 </div>
 
-                <h3 className="font-seasons text-base md:text-2xl text-[#4B2E05] mt-1 mb-1 line-clamp-1 md:line-clamp-1 group-hover:text-[#357A32] transition-colors leading-tight">
+                <h3 className={`font-seasons text-base text-[#4B2E05] mt-1 mb-1 group-hover:text-[#357A32] transition-colors leading-tight ${showFullName ? 'min-h-[2.5rem] break-words md:min-h-[3.5rem] md:text-xl' : 'line-clamp-1 md:text-2xl'}`}>
                     {product.name}
                 </h3>
 

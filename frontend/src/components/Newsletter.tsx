@@ -36,7 +36,7 @@ const Newsletter: React.FC = () => {
       <div className="absolute bottom-0 left-0 w-96 h-96 bg-[#4B2E05]/5 rounded-full translate-y-1/2 -translate-x-1/2 blur-3xl"></div>
 
       <div className="max-w-5xl mx-auto px-4 relative z-10">
-        <div className="bg-[#F5F2EA] rounded-[2rem] p-8 md:p-16 shadow-2xl border border-[#4B2E05]/10 flex flex-col md:flex-row items-center gap-12">
+        <div className="bg-white rounded-[2rem] p-8 md:p-16 shadow-2xl border border-[#4B2E05]/10 flex flex-col md:flex-row items-center gap-12">
           
           <div className="flex-1 text-center md:text-left">
             <h2 className="font-seasons text-3xl md:text-5xl text-[#4B2E05] mb-6 leading-tight">

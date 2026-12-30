@@ -44,7 +44,7 @@ const Producteurs: React.FC = () => {
         />
       </Helmet>
 
-      <section className="py-12 sm:py-16 bg-[#F5F2EA] border-b border-[#4B2E05]/10">
+      <section className="py-12 sm:py-16 bg-white border-b border-[#4B2E05]/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 text-center">
           <p className="font-seasons text-[#357A32] uppercase tracking-[0.25em] text-xs sm:text-sm mb-3">Rencontres</p>
           <h1 className="font-seasons text-4xl sm:text-5xl text-[#4B2E05] mb-4">Nos producteurs</h1>
@@ -180,7 +180,7 @@ const Producteurs: React.FC = () => {
                         loading="lazy"
                       />
                     ) : (
-                      <div className="w-full h-48 bg-[#F5F2EA] flex items-center justify-center" aria-hidden="true">
+                      <div className="w-full h-48 bg-white flex items-center justify-center" aria-hidden="true">
                         <Sprout className="h-10 w-10 text-[#357A32]/60" />
                       </div>
                     )}
@@ -205,7 +205,7 @@ const Producteurs: React.FC = () => {
         )}
 
         {/* Lien vers l'atelier de démonstration (contenu local, jamais publié) */}
-        <div className="max-w-2xl mx-auto text-center mt-14 bg-[#F5F2EA] border border-dashed border-[#4B2E05]/25 rounded-2xl p-8">
+        <div className="max-w-2xl mx-auto text-center mt-14 bg-white border border-dashed border-[#4B2E05]/25 rounded-2xl p-8">
           <BookOpen className="h-8 w-8 text-[#4B2E05] mx-auto mb-3" aria-hidden="true" />
           <h2 className="font-seasons text-xl sm:text-2xl text-[#4B2E05] mb-2">
             Carnets de terroir — atelier de démonstration

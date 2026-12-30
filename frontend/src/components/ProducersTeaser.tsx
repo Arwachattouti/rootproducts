@@ -16,7 +16,7 @@ const ProducersTeaser: React.FC = () => {
   const producer = producers[0];
 
   return (
-    <section className="bg-[#F5F2EA] border-y border-[#4B2E05]/10">
+    <section className="bg-white border-y border-[#4B2E05]/10">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12">
           {producer?.photoUrl && (

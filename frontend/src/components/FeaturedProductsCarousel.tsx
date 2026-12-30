@@ -102,7 +102,7 @@ const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> = ({
               h-full
             "
           >
-            <ProductCard product={product} />
+            <ProductCard product={product} showFullName />
           </div>
         ))}
       </div>
