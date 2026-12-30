@@ -109,6 +109,33 @@ describe('fiche produit et contrat de l’API', () => {
     expect(fetchMock.mock.calls.some(([request]) => request.url.endsWith('/api/products/verveine'))).toBe(true);
   });
 
+  it('affiche la fiche sur fond blanc et remplit le cadre avec la photo', async () => {
+    mockApi(withProduct(product));
+    const { container } = renderRoutes();
+    const image = await screen.findByRole('img', { name: product.name });
+    const frame = image.parentElement!;
+    expect(container.querySelector('.min-h-screen')?.classList.contains('bg-white')).toBe(true);
+    expect(frame.classList.contains('overflow-hidden')).toBe(true);
+    expect(frame.classList.contains('aspect-[4/3]')).toBe(true);
+    expect(frame.classList.contains('sm:aspect-square')).toBe(true);
+    for (const className of ['absolute', 'inset-0', 'h-full', 'w-full', 'object-cover', 'object-center']) {
+      expect(image.classList.contains(className)).toBe(true);
+    }
+  });
+
+  it('garde le fond blanc pendant le chargement et en cas d’erreur', async () => {
+    let resolveProduct!: (value: Response) => void;
+    const pending = new Promise<Response>((resolve) => { resolveProduct = resolve; });
+    mockApi((request) => new URL(request.url).pathname.startsWith('/api/producers/')
+      ? jsonResponse({ success: true, data: null })
+      : pending);
+    renderRoutes();
+    expect(screen.getByRole('status').classList.contains('bg-white')).toBe(true);
+    resolveProduct(jsonResponse({ message: 'Indisponible' }, 503));
+    await screen.findByRole('heading', { name: 'Fiche produit indisponible' });
+    expect(screen.getByRole('alert').parentElement?.classList.contains('bg-white')).toBe(true);
+  });
+
   it('accepte également une ancienne réponse contenant directement le produit', async () => {
     mockApi(withProduct(product, false));
     renderRoutes();

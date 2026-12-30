@@ -129,7 +129,7 @@ const ProductDetail = () => {
 
   if ((isLoading || isFetching) && !product) {
     return (
-      <div role="status" className="flex min-h-[55vh] flex-col items-center justify-center bg-[#faf9f5] px-4 text-[#4B2E05]">
+      <div role="status" className="flex min-h-[55vh] flex-col items-center justify-center bg-white px-4 text-[#4B2E05]">
         <Loader2 className="mb-4 h-9 w-9 animate-spin text-[#357A32]" aria-hidden="true" />
         <p className="font-seasons text-sm">Préparation de la fiche produit…</p>
       </div>
@@ -139,7 +139,7 @@ const ProductDetail = () => {
   if (isError || !product) {
     const notFound = !isError || (error && 'status' in error && error.status === 404);
     return (
-      <div className="flex min-h-[55vh] items-center justify-center bg-[#faf9f5] px-4 py-12">
+      <div className="flex min-h-[55vh] items-center justify-center bg-white px-4 py-12">
         <div role="alert" className="w-full max-w-md rounded-3xl border border-[#ece8df] bg-white p-8 text-center shadow-sm">
           <AlertCircle className="mx-auto mb-4 h-10 w-10 text-[#a25242]" aria-hidden="true" />
           <h1 className="font-seasons text-2xl text-[#4B2E05]">{notFound ? 'Produit introuvable' : 'Fiche produit indisponible'}</h1>
@@ -174,7 +174,7 @@ const ProductDetail = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#faf9f5] pb-16 sm:pb-24">
+    <div className="min-h-screen bg-white pb-16 sm:pb-24">
       <Helmet>
         <title>{`${product.name} | ROOT history`}</title>
         <meta name="description" content={productDescription.slice(0, 160)} />
@@ -200,7 +200,7 @@ const ProductDetail = () => {
                 <img
                   src={currentImage}
                   alt={product.name}
-                  className="h-full w-full object-contain"
+                  className="absolute inset-0 h-full w-full object-cover object-center"
                   onError={() => setFailedImage(currentImage)}
                   loading="eager"
                 />
