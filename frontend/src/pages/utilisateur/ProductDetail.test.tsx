@@ -1,0 +1,281 @@
+import { configureStore } from '@reduxjs/toolkit';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { HelmetProvider } from 'react-helmet-async';
+import { Provider } from 'react-redux';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ProductCard from '../../components/ProductCard';
+import { apiService } from '../../state/apiService';
+import type { Product } from '../../types';
+import ProductDetail from './ProductDetail';
+
+const product: Product = {
+  _id: 'verveine',
+  name: 'Verveine séchée naturelle',
+  description: 'Une infusion délicate du terroir tunisien.',
+  price: 5.2,
+  images: ['/images/verveine.jpg'],
+  category: 'plantes aromatiques',
+  countInStock: 20,
+  weight: '50g',
+  origin: 'Tunisie',
+  benefits: ['Effet apaisant', 'Favorise la digestion'],
+  ingredients: ['Feuilles de verveine séchées'],
+  variations: [],
+  reviews: [],
+  rating: 0,
+  reviewCount: 0,
+};
+
+const jsonResponse = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
+  status,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+const nativeRequest = globalThis.Request;
+
+beforeEach(() => {
+  // Le navigateur accepte les URL relatives ; Request de Node exige une URL absolue.
+  vi.stubGlobal('Request', class extends nativeRequest {
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      super(typeof input === 'string' && input.startsWith('/') ? `http://localhost${input}` : input, init);
+    }
+  });
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const mockApi = (handler: (request: Request) => Response | Promise<Response>) => {
+  const fetchMock = vi.fn((request: Request) => Promise.resolve(handler(request)));
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+};
+
+const renderRoutes = (initialPath = '/product/verveine') => {
+  const store = configureStore({
+    reducer: {
+      user: (state = { user: null, isAuthenticated: false, isLoading: false }) => state,
+      [apiService.reducerPath]: apiService.reducer,
+    },
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(apiService.middleware),
+  });
+  const view = render(
+    <Provider store={store}>
+      <HelmetProvider>
+        <MemoryRouter initialEntries={[initialPath]}>
+          <Link to="/product/autre">Ouvrir une autre fiche</Link>
+          <Routes>
+            <Route path="/products" element={<ProductCard product={product} />} />
+            <Route path="/product/:id" element={<ProductDetail />} />
+            <Route path="/panier" element={<h1>Votre panier</h1>} />
+            <Route path="/login" element={<h1>Connexion</h1>} />
+          </Routes>
+        </MemoryRouter>
+      </HelmetProvider>
+    </Provider>,
+  );
+  return { ...view, store };
+};
+
+const withProduct = (value: unknown, wrapped = true) => (request: Request) => {
+  const path = new URL(request.url).pathname;
+  if (path.startsWith('/api/producers/by-product/')) return jsonResponse({ success: true, data: null });
+  if (path.startsWith('/api/products/')) return jsonResponse(wrapped ? { success: true, data: value } : value);
+  return jsonResponse({ message: 'Not found' }, 404);
+};
+
+describe('fiche produit et contrat de l’API', () => {
+  it('ouvre la fiche depuis une carte avec la réponse enveloppée de production', async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockApi(withProduct(product));
+    renderRoutes('/products');
+
+    await user.click(screen.getByRole('link', { name: /Verveine séchée naturelle/ }));
+
+    expect(await screen.findByRole('heading', { name: product.name })).toBeTruthy();
+    expect(screen.getByText('Une infusion délicate du terroir tunisien.')).toBeTruthy();
+    expect(screen.getByText(/5\.200/)).toBeTruthy();
+    expect(screen.getByText('Feuilles de verveine séchées')).toBeTruthy();
+    expect(screen.getByText('Effet apaisant')).toBeTruthy();
+    expect(screen.getByRole('img', { name: product.name }).getAttribute('src')).toBe('/images/verveine.jpg');
+    expect(screen.getByRole('button', { name: 'Ajouter au panier' }).hasAttribute('disabled')).toBe(false);
+    expect(screen.queryByRole('link', { name: /Produit par/ })).toBeNull();
+    expect(fetchMock.mock.calls.some(([request]) => request.url.endsWith('/api/products/verveine'))).toBe(true);
+  });
+
+  it('accepte également une ancienne réponse contenant directement le produit', async () => {
+    mockApi(withProduct(product, false));
+    renderRoutes();
+    expect(await screen.findByRole('heading', { name: product.name })).toBeTruthy();
+  });
+
+  it('affiche une fiche sans planter lorsque des champs facultatifs sont absents', async () => {
+    mockApi(withProduct({ ...product, images: null, benefits: null, ingredients: null, reviews: null, price: null }));
+    renderRoutes();
+
+    expect(await screen.findByRole('heading', { name: product.name })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Image du produit indisponible' })).toBeTruthy();
+    expect(screen.getAllByText('Prix à confirmer').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Prix à confirmer' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText('Aucun avis pour le moment. Soyez le premier !')).toBeTruthy();
+  });
+
+  it('affiche un remplacement lorsque la photo ne peut pas être chargée', async () => {
+    mockApi(withProduct(product));
+    renderRoutes();
+    fireEvent.error(await screen.findByRole('img', { name: product.name }));
+    expect(screen.getByRole('img', { name: 'Image du produit indisponible' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: product.name })).toBeTruthy();
+  });
+
+  it('affiche le producteur uniquement lorsque l’API en renvoie un', async () => {
+    mockApi((request) => new URL(request.url).pathname.startsWith('/api/producers/')
+      ? jsonResponse({ success: true, data: { slug: 'ferme-olive', name: 'Ferme des Oliviers', locality: 'Sousse' } })
+      : jsonResponse({ success: true, data: product }));
+    renderRoutes();
+    const producerLink = await screen.findByRole('link', { name: /Produit par Ferme des Oliviers/ });
+    expect(producerLink.getAttribute('href')).toBe('/producteurs/ferme-olive');
+  });
+
+  it('change le format, son prix et limite la quantité au stock disponible', async () => {
+    const user = userEvent.setup();
+    mockApi(withProduct({
+      ...product,
+      variations: [
+        { _id: 'grand', weight: '100g', price: 8.5, countInStock: 3 },
+        { _id: 'petit', weight: '50g', price: 5.2, countInStock: 1 },
+        { _id: 'vide', weight: '25g', price: 3, countInStock: 0 },
+      ],
+    }));
+    renderRoutes();
+    await screen.findByRole('heading', { name: product.name });
+
+    const group = screen.getByRole('group', { name: 'Quantité' });
+    const increase = within(group).getByRole('button', { name: 'Augmenter la quantité' });
+    await user.click(increase);
+    await user.click(increase);
+    expect(within(group).getByText('3')).toBeTruthy();
+    expect(increase.hasAttribute('disabled')).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: '50g' }));
+    expect(within(group).getByText('1')).toBeTruthy();
+    expect(screen.getByText(/5\.200/)).toBeTruthy();
+    expect(increase.hasAttribute('disabled')).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: '25g' }));
+    expect(screen.getByRole('button', { name: 'Épuisé' }).hasAttribute('disabled')).toBe(true);
+    expect(within(group).getByText('1')).toBeTruthy();
+  });
+
+  it('réinitialise la photo, le format et la quantité en changeant de produit', async () => {
+    const user = userEvent.setup();
+    const first = {
+      ...product,
+      images: ['/premiere.jpg', '/deuxieme.jpg'],
+      variations: [
+        { _id: 'first-a', weight: 'Grand', price: 8, countInStock: 4 },
+        { _id: 'first-b', weight: 'Petit', price: 5, countInStock: 4 },
+      ],
+    };
+    const second = {
+      ...product,
+      _id: 'autre', name: 'Dattes tunisiennes', images: ['/dattes.jpg'],
+      variations: [{ _id: 'second-a', weight: '1kg', price: 6, countInStock: 5 }],
+    };
+    mockApi((request) => {
+      const path = new URL(request.url).pathname;
+      if (path.startsWith('/api/producers/')) return jsonResponse({ success: true, data: null });
+      return jsonResponse({ success: true, data: path.endsWith('/autre') ? second : first });
+    });
+    renderRoutes();
+    await screen.findByRole('heading', { name: product.name });
+    await user.click(screen.getByRole('button', { name: 'Voir la photo 2' }));
+    await user.click(screen.getByRole('button', { name: 'Petit' }));
+    await user.click(screen.getByRole('button', { name: 'Augmenter la quantité' }));
+    await user.click(screen.getByRole('link', { name: 'Ouvrir une autre fiche' }));
+
+    expect(await screen.findByRole('heading', { name: 'Dattes tunisiennes' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Dattes tunisiennes' }).getAttribute('src')).toBe('/dattes.jpg');
+    expect(within(screen.getByRole('group', { name: 'Quantité' })).getByText('1')).toBeTruthy();
+    expect(screen.getByText(/6\.000/)).toBeTruthy();
+  });
+
+  it('envoie au panier le format et la quantité choisis', async () => {
+    const user = userEvent.setup();
+    let cartBody: unknown;
+    mockApi(async (request) => {
+      const path = new URL(request.url).pathname;
+      if (path.startsWith('/api/producers/')) return jsonResponse({ success: true, data: null });
+      if (path === '/api/csrf-token') return jsonResponse({ csrfToken: 'test-token' });
+      if (path === '/api/cart' && request.method === 'POST') {
+        cartBody = await request.json();
+        return jsonResponse({ items: [] });
+      }
+      return jsonResponse({ success: true, data: { ...product, variations: [
+        { _id: 'grand', weight: 'Grand', price: 8, countInStock: 4 },
+        { _id: 'petit', weight: 'Petit', price: 5, countInStock: 4 },
+      ] } });
+    });
+    renderRoutes();
+    await screen.findByRole('heading', { name: product.name });
+    await user.click(screen.getByRole('button', { name: 'Petit' }));
+    await user.click(screen.getByRole('button', { name: 'Augmenter la quantité' }));
+    await user.click(screen.getByRole('button', { name: 'Ajouter au panier' }));
+
+    expect(await screen.findByRole('heading', { name: 'Votre panier' })).toBeTruthy();
+    expect(cartBody).toEqual({ productId: 'verveine', variationId: 'petit', quantity: 2 });
+  });
+
+  it('redirige vers la connexion si le panier exige un compte', async () => {
+    const user = userEvent.setup();
+    mockApi((request) => {
+      const path = new URL(request.url).pathname;
+      if (path.startsWith('/api/producers/')) return jsonResponse({ success: true, data: null });
+      if (path === '/api/csrf-token') return jsonResponse({ csrfToken: 'test-token' });
+      if (path === '/api/cart') return jsonResponse({ message: 'Non autorisé' }, 401);
+      return jsonResponse({ success: true, data: product });
+    });
+    renderRoutes();
+    await screen.findByRole('heading', { name: product.name });
+    await user.click(screen.getByRole('button', { name: 'Ajouter au panier' }));
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeTruthy();
+  });
+
+  it('distingue un produit introuvable d’une erreur temporaire et permet de réessayer', async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    mockApi((request) => {
+      const path = new URL(request.url).pathname;
+      if (path.startsWith('/api/producers/')) return jsonResponse({ success: true, data: null });
+      calls += 1;
+      return calls === 1 ? jsonResponse({ message: 'Indisponible' }, 503) : jsonResponse({ success: true, data: product });
+    });
+    renderRoutes();
+
+    expect(await screen.findByRole('heading', { name: 'Fiche produit indisponible' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByRole('heading', { name: product.name })).toBeTruthy();
+    await waitFor(() => expect(calls).toBe(2));
+  });
+
+  it('traite une réponse sans produit comme une fiche introuvable', async () => {
+    mockApi(withProduct(null));
+    renderRoutes();
+    expect(await screen.findByRole('heading', { name: 'Produit introuvable' })).toBeTruthy();
+  });
+
+  it('propose le retour à la boutique si le produit est introuvable', async () => {
+    mockApi((request) => new URL(request.url).pathname.startsWith('/api/producers/')
+      ? jsonResponse({ success: true, data: null })
+      : jsonResponse({ message: 'Produit non trouvé' }, 404));
+    renderRoutes();
+    expect(await screen.findByRole('heading', { name: 'Produit introuvable' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Retour à la boutique' }).getAttribute('href')).toBe('/products');
+  });
+});

@@ -100,6 +100,9 @@ const Footer: React.FC = () => {
                 </a>
               </li>
             </ul>
+            <Link to="/contact" className="mt-3 inline-block font-seasons text-xs underline underline-offset-4 hover:text-[#C8AD7F] sm:text-sm md:text-base">
+              Nous contacter
+            </Link>
           </div>
 
           {/* ── Navigation ── */}
@@ -118,10 +121,8 @@ const Footer: React.FC = () => {
               {[
                 { name: 'Accueil', path: '/' },
                 { name: 'Nos produits', path: '/products' },
-                { name: 'Nos producteurs', path: '/producteurs' },
-                { name: 'Ateliers & visites', path: '/ateliers' },
-                { name: 'Blog/Conseils', path: '/blog' },
-                { name: 'Contact', path: '/contact' },
+                { name: 'Blog', path: '/blog' },
+                { name: 'Carte', path: '/carte' },
                 { name: 'Questions fréquentes', path: '/faq' },
                 { name: 'Livraison et retours', path: '/livraison-retours' },
                 { name: 'Plan du site', path: '/plan-du-site' },

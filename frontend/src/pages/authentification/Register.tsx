@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import BrandLogo from '../../components/BrandLogo';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Mail, Lock, User, AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
 import { useRegisterMutation } from '../../state/apiService';
@@ -92,7 +93,7 @@ const Register: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FDFCFB] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <h2 className="text-4xl font-serif italic text-[#4B2E05]">ROOT history</h2>
+        <BrandLogo className="mx-auto w-56 sm:w-64" />
         {/* CHANGÉ : text-gray-500 -> text-zinc-500 pour plus de clarté */}
         <p className="mt-2 text-sm text-zinc-500 uppercase tracking-[0.2em]">Rejoignez notre communauté</p>
       </div>

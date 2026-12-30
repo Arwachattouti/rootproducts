@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import BrandLogo from '../../components/BrandLogo';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, Mail, Lock, AlertCircle, Loader2 } from 'lucide-react';
 import { useLoginMutation } from '../../state/apiService';
@@ -51,7 +52,7 @@ const Login: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FDFCFB] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <h2 className="text-4xl font-serif italic text-[#4B2E05]">ROOT history</h2>
+        <BrandLogo className="mx-auto w-56 sm:w-64" />
         {/* CHANGÉ : text-gray-500 -> text-zinc-500 */}
         <p className="mt-2 text-sm text-zinc-500 uppercase tracking-widest">Connectez-vous à votre espace</p>
       </div>
