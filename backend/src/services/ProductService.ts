@@ -1,6 +1,7 @@
 import { deleteRows, insertRow, selectOne, selectRows, updateRows } from '../db/supabaseRest';
 import { logger } from '../utils/logger';
 import { errors } from '../middleware/AsyncHandler';
+import { visibleProductImages } from '../utils/productImages';
 
 /**
  * ProductService - Logique métier pour les produits
@@ -39,7 +40,7 @@ export class ProductService {
       (!needle || `${product.name} ${product.description} ${product.category}`.toLocaleLowerCase().includes(needle))
     );
     const skip = (page - 1) * limit;
-    const products = filtered.slice(skip, skip + limit);
+    const products = filtered.slice(skip, skip + limit).map(visibleProductImages);
     const total = filtered.length;
 
     return {
@@ -60,7 +61,7 @@ export class ProductService {
       throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
     }
 
-    return product;
+    return visibleProductImages(product);
   }
 
   /**
@@ -69,11 +70,11 @@ export class ProductService {
   async getProductBySlug(slug: string): Promise<any> {
     const product = await selectOne('products', { slug });
 
-    if (!product) {
+    if (!product || product.isDemo) {
       throw errors.notFound('Produit non trouvé', 'PRODUCT_NOT_FOUND');
     }
 
-    return product;
+    return visibleProductImages(product);
   }
 
   /**
@@ -160,7 +161,8 @@ export class ProductService {
    * Obtenir les produits populaires
    */
   async getPopularProducts(limit: number = 10): Promise<any[]> {
-    return selectRows('products', { order: 'rating.desc,review_count.desc', limit });
+    const products = await selectRows('products', { filters: { isDemo: false }, order: 'rating.desc,review_count.desc', limit });
+    return products.filter(product => !product.isDemo).map(visibleProductImages);
   }
 
   /**

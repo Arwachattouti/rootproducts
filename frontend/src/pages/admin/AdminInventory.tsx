@@ -23,7 +23,7 @@ import {
   type BadgeTone,
 } from '../../components/admin/ui';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
-import { writeHeaders } from '../../utils/csrf';
+import { readHeaders, writeHeaders } from '../../utils/csrf';
 
 type AlertType = 'low_stock' | 'out_of_stock';
 
@@ -74,7 +74,7 @@ const AdminInventory: React.FC = () => {
     try {
       const response = await fetch('/api/orders/admin/inventory/alerts', {
         credentials: 'include',
-        headers: await writeHeaders({ 'Content-Type': 'application/json' }),
+        headers: readHeaders(),
       });
       if (!response.ok) {
         setError(await errorFromResponse(response, 'Impossible de charger les alertes de stock.'));

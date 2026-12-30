@@ -9,7 +9,8 @@
     "dev": "nodemon --exec ts-node src/server.ts",
     "seed": "ts-node src/seeder.ts",
     "test": "jest --detectOpenHandles",
-    "test:legacy": "jest --testMatch=\"**/__tests__/**/*.ts\" --detectOpenHandles"
+    "test:legacy": "jest --testMatch=\"**/__tests__/**/*.ts\" --detectOpenHandles",
+    "test:checkout-sql": "node supabase/tests/checkout-reliability.mjs"
   },
   "keywords": [],
   "author": "",
@@ -38,6 +39,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/bcryptjs": "^2.4.6",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",

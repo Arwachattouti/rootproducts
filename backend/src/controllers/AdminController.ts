@@ -71,8 +71,8 @@ export const getAdminDashboardStats = async (_req: AuthenticatedRequest, res: Re
     // Les tables secondaires sont tolérantes : si l'une manque (base plus
     // ancienne, migration non jouée), le dashboard s'affiche quand même avec
     // ses chiffres de vente, au lieu de renvoyer une erreur globale.
-    const [orders, products, users, visits] = await Promise.all([
-      selectRows('orders', { limit: 2000 }),
+    const [orderRows, products, users, visits] = await Promise.all([
+      selectRows('orders', { filters: { isDemo: false }, limit: 2000 }),
       selectRows('products', { limit: 1000, select: 'id,name,count_in_stock,alert_threshold,variations,is_demo' })
         .catch(() => []),
       selectRows('app_users', { filters: { role: 'customer' }, limit: 2000, select: 'id,created_at,is_active' })
@@ -80,6 +80,8 @@ export const getAdminDashboardStats = async (_req: AuthenticatedRequest, res: Re
       selectRows('visits', { limit: 2000, order: 'visited_at.desc' }).catch(() => []),
     ]);
 
+    // Les quatre commandes de démonstration ne sont pas des ventes réelles.
+    const orders = orderRows.filter((order) => !order.isDemo);
     const today = startOfDay().getTime();
     const yesterday = startOfDay(1).getTime();
     const week = startOfDay(7).getTime();
@@ -211,7 +213,8 @@ export const getAdminDashboardStats = async (_req: AuthenticatedRequest, res: Re
 export const getAdminAnalytics = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const days = Math.min(Math.max(parseInt(String(req.query.days || '30'), 10) || 30, 1), 365);
-    const orders = await selectRows('orders', { limit: 2000 });
+    const orderRows = await selectRows('orders', { filters: { isDemo: false }, limit: 2000 });
+    const orders = orderRows.filter((order) => !order.isDemo);
     const visits = await selectRows('visits', { limit: 2000, order: 'visited_at.desc' }).catch(() => []);
 
     const since = startOfDay(days).getTime();
@@ -299,11 +302,11 @@ export const getAdminCustomerInsights = async (_req: AuthenticatedRequest, res: 
   try {
     const [users, orders] = await Promise.all([
       selectRows('app_users', { filters: { role: 'customer' }, limit: 1000, order: 'created_at.desc' }),
-      selectRows('orders', { limit: 2000 }),
+      selectRows('orders', { filters: { isDemo: false }, limit: 2000 }),
     ]);
     const stats = new Map<string, { orders: number; spent: number; lastOrder: string | null }>();
     for (const order of orders) {
-      if (order.status === 'cancelled') continue;
+      if (order.isDemo || order.status === 'cancelled') continue;
       const key = String(order.userId);
       const current = stats.get(key) || { orders: 0, spent: 0, lastOrder: null };
       current.orders += 1;

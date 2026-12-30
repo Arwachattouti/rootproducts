@@ -29,6 +29,7 @@ export interface Review {
 }
 
 export interface Product {
+  id?: string;
   _id: string;
   /** Référence interne (facultative) — utilisée par le back-office. */
   sku?: string;
@@ -60,6 +61,29 @@ export interface Product {
 export interface CartItem {
   product: Product;
   quantity: number;
+  variationId?: string | null;
+}
+
+export interface Cart {
+  id?: string;
+  _id?: string;
+  items: CartItem[];
+}
+
+export interface CreateOrderRequest {
+  items: Array<{ product: string; quantity: number; variationId?: string }>;
+  shippingAddress: {
+    street: string;
+    city: string;
+    postalCode: string;
+    country: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+  };
+  couponCode?: string;
+  idempotencyKey: string;
 }
 
 export interface Customer {
@@ -88,27 +112,43 @@ export interface BlogPost {
   content?: string; 
   tags: string[];
 }
+export interface OrderedItem {
+  product: string;
+  name: string;
+  quantity: number;
+  price: number;
+  image?: string;
+  variationId?: string | null;
+  variationWeight?: string | null;
+}
+
 export interface Order {
   id?: string;
-  _id?: string;
+  _id: string;
   user?: string | User;
-  items: CartItem[];
+  items: OrderedItem[];
   total: number;
   status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
   paymentMethod?: 'cod' | 'card' | 'bank';
   paymentStatus?: 'pending' | 'collected';
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string;
+  updatedAt: string;
   trackingNumber?: string;
   notes?: string;
-  shippingAddress?: {
+  shippingAddress: {
     street?: string;
     city: string;
     postalCode: string;
     country: string;
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+    phone?: string;
   };
   couponCode?: string;
   discountApplied?: number;
+  shippingCost?: number;
+  wasReplayed?: boolean;
 }
 
 export interface User {

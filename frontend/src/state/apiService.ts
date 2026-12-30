@@ -1,7 +1,7 @@
 // frontend/src/state/apiService.ts
 
 import { createApi, fetchBaseQuery, type FetchArgs } from '@reduxjs/toolkit/query/react';
-import { Product, User, LoginCredentials, RegisterData, Order, BlogPost, AdminStats, Settings, Coupon, Message, Producer, ProducerPayload, Workshop, WorkshopPayload, WorkshopBooking, BookingPayload } from '../types';
+import { Cart, CreateOrderRequest, Product, User, LoginCredentials, RegisterData, Order, BlogPost, AdminStats, Settings, Coupon, Message, Producer, ProducerPayload, Workshop, WorkshopPayload, WorkshopBooking, BookingPayload } from '../types';
 
 const rawBaseQuery = fetchBaseQuery({
     baseUrl: '/api/',
@@ -16,11 +16,31 @@ const csrfBaseQuery: typeof rawBaseQuery = async (args, api, extraOptions) => {
 
     const tokenResponse = await rawBaseQuery({ url: 'csrf-token' }, api, extraOptions);
     const csrfToken = (tokenResponse.data as { csrfToken?: string } | undefined)?.csrfToken;
-    if (tokenResponse.error || !csrfToken) return tokenResponse;
+    if (tokenResponse.error) return tokenResponse;
+    if (!csrfToken) return { error: { status: 'CUSTOM_ERROR', error: 'Impossible de préparer la requête.' } };
 
     const request: FetchArgs = typeof args === 'string' ? { url: args } : args;
-    const headers = new Headers(request.headers);
+    const headers = new Headers();
+    if (request.headers instanceof Headers) {
+        request.headers.forEach((value, key) => headers.set(key, value));
+    } else if (Array.isArray(request.headers)) {
+        request.headers.forEach(([key, value]) => { if (key && value !== undefined) headers.set(key, value); });
+    } else {
+        Object.entries(request.headers || {}).forEach(([key, value]) => {
+            if (value !== undefined) headers.set(key, value);
+        });
+    }
     headers.set('x-csrf-token', csrfToken);
+    const result = await rawBaseQuery({ ...request, headers }, api, extraOptions);
+    const errorData = result.error?.data as { code?: string } | undefined;
+    if (result.error?.status !== 403 || errorData?.code !== 'CSRF_TOKEN_INVALID') return result;
+
+    // Une autre fenêtre peut avoir initialisé le cookie en même temps. Le 403
+    // CSRF est émis avant tout traitement : une seule nouvelle tentative est sûre.
+    const refreshed = await rawBaseQuery({ url: 'csrf-token' }, api, extraOptions);
+    const retryToken = (refreshed.data as { csrfToken?: string } | undefined)?.csrfToken;
+    if (refreshed.error || !retryToken) return result;
+    headers.set('x-csrf-token', retryToken);
     return rawBaseQuery({ ...request, headers }, api, extraOptions);
 };
 
@@ -198,21 +218,21 @@ export const apiService = createApi({
         }),
 
         // --- PANIER (CART) ---
-        getCart: builder.query<any, void>({
+        getCart: builder.query<Cart, void>({
             query: () => 'cart',
             providesTags: ['Cart'],
         }),
 
-        updateCart: builder.mutation<any, { productId: string; variationId?: string; quantity: number }>({
+        updateCart: builder.mutation<Cart, { productId: string; variationId?: string; quantity: number; increment?: boolean }>({
             query: (cartItem) => ({
                 url: 'cart',
                 method: 'POST',
                 body: cartItem,
             }),
-            invalidatesTags: ['Cart'],
+            invalidatesTags: (_result, error) => error ? [] : ['Cart'],
         }),
 
-        removeFromCart: builder.mutation<any, string>({
+        removeFromCart: builder.mutation<Cart, string>({
             query: (productId) => ({
                 url: `cart/${productId}`,
                 method: 'DELETE',
@@ -229,22 +249,33 @@ export const apiService = createApi({
         }),
 
         // --- COMMANDES (ORDERS) ---
-        createOrder: builder.mutation<Order, any>({
+        createOrder: builder.mutation<Order, CreateOrderRequest>({
             query: (orderData) => ({
                 url: 'orders',
                 method: 'POST',
                 body: orderData,
             }),
-            invalidatesTags: ['Order', 'Cart'],
+            transformResponse: (response: Order | { data: Order }) => {
+                const order = unwrapItem<Order>(response);
+                if (!order || !(order.id || order._id)) throw new Error('Référence de commande absente');
+                return order;
+            },
+            invalidatesTags: (_result, error) => error ? [] : ['Order', 'Cart'],
         }),
         getUserOrders: builder.query<Order[], void>({
             query: () => 'orders/myorders',
+            transformResponse: (response: Order[] | { data: Order[] }) => unwrapList(response),
             providesTags: ['Order'],
         }),
 
         getOrderById: builder.query<Order, string>({
             query: (id) => `orders/${id}`,
-            providesTags: (result, error, id) => [{ type: 'Order', id }],
+            transformResponse: (response: Order | { data: Order }) => {
+                const order = unwrapItem<Order>(response);
+                if (!order) throw new Error('Commande introuvable');
+                return order;
+            },
+            providesTags: (_result, _error, id) => [{ type: 'Order', id }],
         }),
 
         getAllOrders: builder.query<Order[], void>({

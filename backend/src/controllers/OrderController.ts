@@ -17,8 +17,10 @@ export const getAllOrders = async (req: AuthenticatedRequest, res: Response): Pr
     const rawStatus = String(req.query.status || '').trim();
     const status = (ORDER_STATUSES as readonly string[]).includes(rawStatus) ? rawStatus : undefined;
     const search = String(req.query.search || '').trim().slice(0, 80) || undefined;
+    const requestedKind = String(req.query.kind || 'real');
+    const kind = requestedKind === 'demo' || requestedKind === 'all' ? requestedKind : 'real';
 
-    const { orders, total } = await orderService.getAllOrders(page, limit, { status, search });
+    const { orders, total } = await orderService.getAllOrders(page, limit, { status, search, kind });
     res.status(200).json(formatPaginatedResponse(orders, total, page, limit));
 };
 
@@ -53,7 +55,7 @@ export const getOrderById = async (req: AuthenticatedRequest, res: Response): Pr
     if (!req.user) throw errors.unauthorized();
     const id = getRouteParam(req, 'id');
     const order = await selectOne('orders', { id });
-    if (!order) throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
+    if (!order || (order.isDemo && req.user.role !== 'admin')) throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
     const isOwner = String(order.userId) === String(req.user._id);
     if (!isOwner && req.user.role !== 'admin') throw errors.forbidden('Vous n’avez pas accès à cette commande');
     const user = await selectOne('app_users', { id: order.userId }, 'id,first_name,last_name,email,phone');
@@ -81,7 +83,8 @@ export const deleteOrder = async (req: AuthenticatedRequest, res: Response): Pro
 };
 
 export const getAdminStats = async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
-    const orders = await selectRows('orders', { limit: 1000 });
+    const rows = await selectRows('orders', { filters: { isDemo: false }, limit: 1000 });
+    const orders = rows.filter(order => !order.isDemo);
     const overview = {
         totalOrders: orders.length,
         totalRevenue: orders.reduce((sum, order) => sum + Number(order.total || 0), 0),
@@ -114,7 +117,7 @@ export const getOrderInvoice = async (req: AuthenticatedRequest, res: Response):
     if (!req.user) throw errors.unauthorized();
     const id = getRouteParam(req, 'id');
     const order = await selectOne('orders', { id });
-    if (!order) throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
+    if (!order || (order.isDemo && req.user.role !== 'admin')) throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
     const isOwner = String(order.userId) === String(req.user._id);
     if (!isOwner && req.user.role !== 'admin') throw errors.forbidden('Accès refusé');
     if (!order.invoiceNumber) throw errors.badRequest('Aucune facture générée pour cette commande', 'NO_INVOICE');

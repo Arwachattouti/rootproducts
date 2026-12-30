@@ -12,6 +12,7 @@ import {
   useUpdateCartMutation,
 } from '../../state/apiService';
 import { selectUser } from '../../state/slices/userSlice';
+import { isAvailableProductImage } from '../../components/ProductImage';
 
 /** Les données anciennes peuvent contenir null ou des nombres au format texte. */
 const numberOrNull = (value: unknown): number | null => {
@@ -54,7 +55,7 @@ const ProductDetail = () => {
     window.scrollTo(0, 0);
   }, [id]);
 
-  const images = Array.isArray(product?.images) ? product.images.filter((image) => typeof image === 'string' && image.trim()) : [];
+  const images = Array.isArray(product?.images) ? product.images.filter(isAvailableProductImage) : [];
   const benefits = Array.isArray(product?.benefits) ? product.benefits.filter(Boolean) : [];
   const ingredients = Array.isArray(product?.ingredients) ? product.ingredients.filter(Boolean) : [];
   const variations = Array.isArray(product?.variations) ? product.variations.filter(Boolean) : [];
@@ -80,11 +81,17 @@ const ProductDetail = () => {
 
   const handleAddToCart = async () => {
     if (!product || !isInStock || currentPrice === null) return;
+    if (!isAuthenticated) {
+      toast.error('Connectez-vous pour ajouter ce produit au panier.');
+      navigate('/login', { state: { from: { pathname: `/product/${id}` } } });
+      return;
+    }
     try {
       await updateCart({
         productId: product._id,
         variationId: currentVariation?._id,
         quantity: Math.min(quantity, availableStock),
+        increment: true,
       }).unwrap();
       navigate('/panier');
     } catch (caught) {

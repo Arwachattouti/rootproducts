@@ -171,6 +171,8 @@ const Header: React.FC = () => {
             {totalItems > 0 && <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#357A32] px-1 text-[10px] font-bold text-white">{totalItems}</span>}
           </Link>
 
+          <Link to="/contact" className="hidden whitespace-nowrap px-1 py-2 text-sm font-semibold text-[#4B2E05] hover:text-[#357A32] lg:block">Contact</Link>
+
           {authState.isAuthenticated ? (
             <div className="relative hidden lg:block" onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsAccountOpen(false);
@@ -263,6 +265,7 @@ const Header: React.FC = () => {
             </nav>
           </div>
           <div className="border-t border-[#eeeae2] bg-[#faf9f5] p-4">
+            <Link to="/contact" onClick={() => setIsMenuOpen(false)} className="mb-3 block text-sm font-semibold text-[#4B2E05] hover:text-[#357A32]">Contact</Link>
             {authState.isAuthenticated ? (
               <div className="space-y-3">
                 <p className="truncate text-sm font-semibold text-[#4B2E05]">{authState.user?.firstName} {authState.user?.lastName}</p>

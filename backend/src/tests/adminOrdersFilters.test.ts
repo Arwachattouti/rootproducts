@@ -82,6 +82,19 @@ describe('GET /api/orders — filtres du back-office', () => {
     expect(body.pagination.total).toBe(4);
   });
 
+  it('isole les commandes démo sans les supprimer', async () => {
+    rows.orders.push({ ...order('demo-1', 'pending', 'u1'), isDemo: true, notes: '[DÉMO] Ne pas expédier.' });
+    const real = await run({});
+    expect(real.body.pagination.total).toBe(4);
+    expect(real.body.data.some((row: Order) => row.id === 'demo-1')).toBe(false);
+    const demo = await run({ kind: 'demo' });
+    expect(demo.body.data).toHaveLength(1);
+    expect(demo.body.data[0]).toMatchObject({ id: 'demo-1', isDemo: true });
+    const all = await run({ kind: 'all' });
+    expect(all.body.pagination.total).toBe(5);
+    expect(rows.orders).toHaveLength(5);
+  });
+
   it('filtre par statut et ajuste le total paginé', async () => {
     const { body } = await run({ status: 'cancelled' });
     expect(body.data).toHaveLength(2);

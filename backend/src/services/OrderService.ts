@@ -15,7 +15,10 @@ interface OrderItem {
 }
 interface CreateOrderDTO {
   items: OrderItem[];
-  shippingAddress: { street: string; city: string; postalCode: string; country: string };
+  shippingAddress: {
+    street: string; city: string; postalCode: string; country: string;
+    firstName?: string; lastName?: string; email?: string; phone?: string;
+  };
   couponCode?: string;
   idempotencyKey?: string;
 }
@@ -43,16 +46,29 @@ export class OrderService {
       if (String(error.message).includes('PRODUCT_NOT_FOUND')) {
         throw errors.notFound('Un produit de la commande est introuvable', 'PRODUCT_NOT_FOUND');
       }
+      if (String(error.message).includes('PRODUCT_VARIATION')) {
+        throw errors.badRequest('Le format choisi est indisponible. Vérifiez votre panier.', 'PRODUCT_VARIATION_INVALID');
+      }
+      if (String(error.message).includes('INVALID_QUANTITY')) {
+        throw errors.badRequest('La quantité d’un article est invalide.', 'INVALID_QUANTITY');
+      }
+      if (String(error.message).includes('ORDER_IDEMPOTENCY_CONFLICT')) {
+        throw errors.conflict('Une tentative précédente peut déjà avoir été enregistrée. Consultez vos commandes avant de recommencer.', 'ORDER_IDEMPOTENCY_CONFLICT');
+      }
       if (String(error.message).includes('INVALID_COUPON') || String(error.message).includes('COUPON_MINIMUM_NOT_MET')) {
         throw errors.badRequest('Code promo invalide ou conditions non remplies', 'INVALID_COUPON');
       }
       throw error;
     }
 
-    this.generateInvoiceAsync(order).catch(error => logger.error('Invoice generation failed', { orderId: order._id, error: error.message }));
-    this.sendConfirmationEmailAsync(order, userId).catch(error => logger.error('Order email failed', { orderId: order._id, error: error.message }));
-    if (order.customerPhone) {
-      this.sendConfirmationSMSAsync(order).catch(error => logger.error('Order SMS failed', { orderId: order._id, error: error.message }));
+    // Une réponse perdue peut être rejouée avec la même clé. Ne pas renvoyer
+    // d'e-mail/SMS ni régénérer la facture pour cette commande déjà traitée.
+    if (!order.wasReplayed) {
+      this.generateInvoiceAsync(order).catch(error => logger.error('Invoice generation failed', { orderId: order._id, error: error.message }));
+      this.sendConfirmationEmailAsync(order, userId).catch(error => logger.error('Order email failed', { orderId: order._id, error: error.message }));
+      if (order.customerPhone) {
+        this.sendConfirmationSMSAsync(order).catch(error => logger.error('Order SMS failed', { orderId: order._id, error: error.message }));
+      }
     }
     logger.info('Order created through Supabase', { orderId: order._id, userId, total: order.total });
     return order;
@@ -69,13 +85,19 @@ export class OrderService {
         order: {
           _id: order._id,
           items: order.items,
-          total: order.total,
-          discountApplied: order.discountApplied,
+          total: Number(order.total),
+          discountApplied: Number(order.discountApplied || 0),
+          shippingCost: Number(order.shippingCost || 0),
           shippingAddress: order.shippingAddress,
           paymentMethod: order.paymentMethod,
           trackingNumber: order.trackingNumber,
         },
-        customer: { firstName: user.firstName, lastName: user.lastName, email: user.email, phone: user.phone },
+        customer: {
+          firstName: order.shippingAddress?.firstName || user.firstName,
+          lastName: order.shippingAddress?.lastName || user.lastName,
+          email: order.shippingAddress?.email || user.email,
+          phone: order.customerPhone || user.phone,
+        },
       });
       await updateRows('orders', { id: order._id }, { invoiceNumber, invoiceGeneratedAt: new Date().toISOString() });
     } catch (error) {
@@ -85,12 +107,19 @@ export class OrderService {
 
   private async sendConfirmationEmailAsync(order: any, userId: string): Promise<void> {
     const user = await selectOne('app_users', { id: userId }, 'id,email,first_name,last_name,phone');
-    if (user) await sendOrderConfirmationEmail(order, user);
+    if (user) await sendOrderConfirmationEmail(order, {
+      ...user,
+      firstName: order.shippingAddress?.firstName || user.firstName,
+      lastName: order.shippingAddress?.lastName || user.lastName,
+      email: order.shippingAddress?.email || user.email,
+      phone: order.customerPhone || user.phone,
+    });
   }
 
   async updateOrderStatus(orderId: string, newStatus: string, notes?: string): Promise<any> {
     const order = await selectOne('orders', { id: orderId });
     if (!order) throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
+    if (order.isDemo) throw errors.badRequest('Commande de démonstration : ne pas expédier ni modifier son statut.', 'DEMO_ORDER');
     const transitions: Record<string, string[]> = {
       pending: ['confirmed', 'cancelled'],
       confirmed: ['shipped', 'cancelled'],
@@ -101,10 +130,8 @@ export class OrderService {
     if (!transitions[order.status]?.includes(newStatus)) {
       throw errors.badRequest('Transition de statut invalide', 'INVALID_STATUS_TRANSITION');
     }
-    // B-05 (audit Phase 1) : l'annulation restitue le stock (produit/variante)
-    // et décrémente l'usage du coupon, via la RPC atomique cancel_order
-    // (migration 202612060001). Fallback : simple mise à jour de statut si la
-    // fonction n'existe pas encore en base (migration non appliquée).
+    // L'annulation, le stock et le coupon doivent être modifiés dans la même
+    // transaction. Ne jamais marquer « annulée » sans restituer le stock.
     if (newStatus === 'cancelled') {
       try {
         const cancelled = await callRpc<Record<string, any>>('cancel_order', { p_order_id: orderId });
@@ -116,10 +143,17 @@ export class OrderService {
         if (error?.message?.includes('ORDER_NOT_CANCELLABLE')) {
           throw errors.badRequest('Commande déjà expédiée ou livrée : annulation impossible', 'ORDER_NOT_CANCELLABLE');
         }
-        if (!/cancel_order|PGRST202|404/i.test(String(error?.message ?? ''))) {
-          throw error;
+        if (error?.message?.includes('CANCEL_VARIATION_UNAVAILABLE')) {
+          throw errors.conflict('Le format commandé a changé. Vérifiez le stock avant d’annuler.', 'CANCEL_VARIATION_UNAVAILABLE');
         }
-        logger.warn('cancel_order RPC unavailable, falling back to status update (apply migration 202612060001)', { orderId });
+        if (error?.message?.includes('DEMO_ORDER')) {
+          throw errors.badRequest('Commande de démonstration : ne pas modifier son statut.', 'DEMO_ORDER');
+        }
+        if (error?.code === 'PGRST202' || /cancel_order/i.test(String(error?.message ?? ''))) {
+          logger.error('cancel_order RPC unavailable; cancellation not applied', { orderId });
+          throw errors.internalServer('Annulation momentanément indisponible. Réessayez plus tard.', 'CANCELLATION_UNAVAILABLE');
+        }
+        throw error;
       }
     }
     const updated = (await updateRows('orders', { id: orderId, status: order.status }, {
@@ -152,10 +186,11 @@ export class OrderService {
   }
 
   async getUserOrders(userId: string, page = 1, limit = 10): Promise<{ orders: any[]; total: number; pages: number }> {
-    const all = await selectRows('orders', { filters: { userId }, order: 'created_at.desc', limit: 1000 });
+    const all = await selectRows('orders', { filters: { userId, isDemo: false }, order: 'created_at.desc', limit: 1000 });
+    const realOrders = all.filter(order => !order.isDemo);
     const skip = (page - 1) * limit;
-    const orders = await this.populateUsers(all.slice(skip, skip + limit));
-    return { orders, total: all.length, pages: Math.ceil(all.length / limit) };
+    const orders = await this.populateUsers(realOrders.slice(skip, skip + limit));
+    return { orders, total: realOrders.length, pages: Math.ceil(realOrders.length / limit) };
   }
 
   /**
@@ -169,10 +204,16 @@ export class OrderService {
   async getAllOrders(
     page = 1,
     limit = 20,
-    filters: { status?: string; search?: string } = {}
+    filters: { status?: string; search?: string; kind?: 'real' | 'demo' | 'all' } = {}
   ): Promise<{ orders: any[]; total: number; pages: number }> {
-    const all = await selectRows('orders', { order: 'created_at.desc', limit: 1000 });
-    let rows = all;
+    const kind = filters.kind || 'real';
+    const all = await selectRows('orders', {
+      ...(kind === 'all' ? {} : { filters: { isDemo: kind === 'demo' } }),
+      order: 'created_at.desc',
+      limit: 1000,
+    });
+    // Défense supplémentaire si une source de données ne filtre pas les lignes.
+    let rows = kind === 'all' ? all : all.filter(order => Boolean(order.isDemo) === (kind === 'demo'));
 
     if (filters.status) {
       rows = rows.filter(order => String(order.status) === filters.status);

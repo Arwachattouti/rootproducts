@@ -76,7 +76,7 @@ export const validateCoupon = async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    const coupon = await selectOne('coupons', { code: String(code).toUpperCase(), isActive: true });
+    const coupon = await selectOne('coupons', { code: String(code).trim().toUpperCase(), isActive: true, isDemo: false });
 
     if (!coupon) {
       res.status(404).json({ message: 'Code promo invalide ou inactif' });

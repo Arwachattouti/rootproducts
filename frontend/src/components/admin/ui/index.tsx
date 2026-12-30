@@ -303,8 +303,7 @@ export const AdminSelect: React.FC<
   React.SelectHTMLAttributes<HTMLSelectElement> & { label: string }
 > = ({ label, className = '', children, ...rest }) => (
   <div className="sm:w-56 shrink-0">
-    <label className="sr-only">{label}</label>
-    <select {...rest} className={`${INPUT} cursor-pointer appearance-none font-semibold ${className}`}>
+    <select {...rest} aria-label={label} className={`${INPUT} cursor-pointer appearance-none font-semibold ${className}`}>
       {children}
     </select>
   </div>

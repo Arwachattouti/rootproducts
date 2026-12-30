@@ -57,10 +57,10 @@ const mockApi = (handler: (request: Request) => Response | Promise<Response>) =>
   return fetchMock;
 };
 
-const renderRoutes = (initialPath = '/product/verveine') => {
+const renderRoutes = (initialPath = '/product/verveine', authenticated = false) => {
   const store = configureStore({
     reducer: {
-      user: (state = { user: null, isAuthenticated: false, isLoading: false }) => state,
+      user: (state = { user: authenticated ? { _id: 'user-1' } : null, isAuthenticated: authenticated, isLoading: false }) => state,
       [apiService.reducerPath]: apiService.reducer,
     },
     middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(apiService.middleware),
@@ -222,17 +222,27 @@ describe('fiche produit et contrat de l’API', () => {
         { _id: 'petit', weight: 'Petit', price: 5, countInStock: 4 },
       ] } });
     });
-    renderRoutes();
+    renderRoutes('/product/verveine', true);
     await screen.findByRole('heading', { name: product.name });
     await user.click(screen.getByRole('button', { name: 'Petit' }));
     await user.click(screen.getByRole('button', { name: 'Augmenter la quantité' }));
     await user.click(screen.getByRole('button', { name: 'Ajouter au panier' }));
 
     expect(await screen.findByRole('heading', { name: 'Votre panier' })).toBeTruthy();
-    expect(cartBody).toEqual({ productId: 'verveine', variationId: 'petit', quantity: 2 });
+    expect(cartBody).toEqual({ productId: 'verveine', variationId: 'petit', quantity: 2, increment: true });
   });
 
-  it('redirige vers la connexion si le panier exige un compte', async () => {
+  it('demande une connexion sans appeler le panier pour un visiteur', async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockApi(withProduct(product));
+    renderRoutes();
+    await screen.findByRole('heading', { name: product.name });
+    await user.click(screen.getByRole('button', { name: 'Ajouter au panier' }));
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeTruthy();
+    expect(fetchMock.mock.calls.some(([request]) => new URL(request.url).pathname === '/api/cart')).toBe(false);
+  });
+
+  it('redirige vers la connexion si une session a expiré', async () => {
     const user = userEvent.setup();
     mockApi((request) => {
       const path = new URL(request.url).pathname;
@@ -241,7 +251,7 @@ describe('fiche produit et contrat de l’API', () => {
       if (path === '/api/cart') return jsonResponse({ message: 'Non autorisé' }, 401);
       return jsonResponse({ success: true, data: product });
     });
-    renderRoutes();
+    renderRoutes('/product/verveine', true);
     await screen.findByRole('heading', { name: product.name });
     await user.click(screen.getByRole('button', { name: 'Ajouter au panier' }));
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeTruthy();

@@ -1,5 +1,6 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { v4 as uuidv4 } from 'uuid';
 import {
   Truck,
@@ -16,7 +17,6 @@ import {
 import {
   useGetCartQuery,
   useCreateOrderMutation,
-  useClearCartMutation,
   useValidateCouponMutation,
   useGetShippingSettingsQuery,
 } from '../../state/apiService';
@@ -27,22 +27,44 @@ import {
   FALLBACK_FREE_SHIPPING_THRESHOLD,
 } from '../../utils/pricing';
 import toast from 'react-hot-toast';
+import { selectUser } from '../../state/slices/userSlice';
+import ProductImage from '../../components/ProductImage';
 
 const Checkout: React.FC = () => {
   const navigate = useNavigate();
-  const { data: cart, isLoading: isCartLoading } = useGetCartQuery();
+  const { user, isAuthenticated } = useSelector(selectUser);
+  const { data: cart, isLoading: isCartLoading, isError: isCartError, refetch: refetchCart } = useGetCartQuery(undefined, { skip: !isAuthenticated });
+  const storageKey = `root-checkout-attempt:${user?._id || user?.id || 'session'}`;
+  const attemptKey = useRef<string | null>(null);
+  const submitting = useRef(false);
+  const [attemptConflict, setAttemptConflict] = useState(false);
+
+  const getAttemptKey = () => {
+    try { attemptKey.current ||= sessionStorage.getItem(storageKey); } catch { /* stockage indisponible */ }
+    attemptKey.current ||= uuidv4();
+    try { sessionStorage.setItem(storageKey, attemptKey.current); } catch { /* la clé reste en mémoire */ }
+    return attemptKey.current;
+  };
+  const clearAttemptKey = () => {
+    attemptKey.current = null;
+    try { sessionStorage.removeItem(storageKey); } catch { /* stockage indisponible */ }
+  };
+  const hasPendingAttempt = () => {
+    try { return Boolean(attemptKey.current || sessionStorage.getItem(storageKey)); }
+    catch { return Boolean(attemptKey.current); }
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
   const items = useMemo(() => {
-    return (cart?.items ?? []).filter((item: any) => item.product !== null);
+    return (cart?.items ?? []).filter((item) => item?.product && (item.product._id || item.product.id));
   }, [cart]);
 
   // C-03 : prix de la variante choisie quand applicable
   const subTotal = useMemo(() => {
-    return items.reduce((acc: number, item: any) => {
+    return items.reduce((acc, item) => {
       return acc + getLineUnitPrice(item) * (item.quantity || 0);
     }, 0);
   }, [items]);
@@ -50,9 +72,11 @@ const Checkout: React.FC = () => {
   const [promoCode, setPromoCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [validateCoupon, { isLoading: isValidatingCoupon }] = useValidateCouponMutation();
+  // Le coupon doit être revalidé si le panier change dans un autre onglet.
+  useEffect(() => setAppliedCoupon(null), [subTotal]);
 
   // C-02 : frais de livraison réels (réglages admin via /api/settings/shipping)
-  const { data: shippingSettings } = useGetShippingSettingsQuery();
+  const { data: shippingSettings, isLoading: isShippingLoading, isError: isShippingError, refetch: refetchShipping } = useGetShippingSettingsQuery();
   const standardShippingCost = shippingSettings?.standardShippingCost ?? FALLBACK_STANDARD_SHIPPING_COST;
   const freeShippingThreshold = shippingSettings?.freeShippingThreshold ?? FALLBACK_FREE_SHIPPING_THRESHOLD;
 
@@ -62,7 +86,7 @@ const Checkout: React.FC = () => {
       t -= appliedCoupon.discount;
       if (t < 0) t = 0;
     }
-    return t;
+    return Math.round(t * 1000) / 1000;
   }, [subTotal, appliedCoupon]);
 
   const shippingCost = useMemo(
@@ -74,13 +98,12 @@ const Checkout: React.FC = () => {
 
   const [currentStep, setCurrentStep] = useState(1);
   const [createOrder, { isLoading: isCreatingOrder }] = useCreateOrderMutation();
-  const [clearCart] = useClearCartMutation();
 
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
+    firstName: user?.firstName || '',
+    lastName: user?.lastName || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
     address: '',
     city: '',
     postalCode: '',
@@ -98,9 +121,10 @@ const Checkout: React.FC = () => {
     if (!promoCode.trim()) return;
     try {
       const result = await validateCoupon({ code: promoCode, orderValue: subTotal }).unwrap();
-      setAppliedCoupon({ code: result.couponCode, discount: result.discountAmount });
+      setAppliedCoupon({ code: result.couponCode, discount: Math.round(result.discountAmount * 1000) / 1000 });
       toast.success(result.message);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = caught as { data?: { message?: string } };
       toast.error(error.data?.message || 'Code promo invalide');
       setAppliedCoupon(null);
     }
@@ -113,71 +137,134 @@ const Checkout: React.FC = () => {
     { id: 4, name: 'Confirmation', icon: CheckCircle },
   ];
 
-  const canGoNext = () => {
-    if (currentStep === 1)
-      return !!(
-        formData.firstName &&
-        formData.lastName &&
-        formData.email &&
-        formData.phone
-      );
+  const validateIdentity = () => {
+    const first = formData.firstName.trim();
+    const last = formData.lastName.trim();
+    const email = formData.email.trim();
+    const phone = formData.phone.trim();
+    if (!first || first.length > 80 || !last || last.length > 80 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+        phone.length < 6 || phone.length > 30) {
+      toast.error('Renseignez votre nom, un e-mail valide et un numéro de téléphone.');
+      return false;
+    }
     return true;
   };
 
-  // ✅ Création de la commande avec idempotencyKey + COD
+  const validateAddress = () => {
+    const street = formData.address.trim();
+    const city = formData.city.trim();
+    if (street.length < 5 || street.length > 100 || city.length < 2 || city.length > 50 ||
+        !/^\d{4}$/.test(formData.postalCode.trim())) {
+      toast.error('Indiquez une adresse complète et un code postal à 4 chiffres.');
+      return false;
+    }
+    return true;
+  };
+
+  const handleNext = () => {
+    if (currentStep === 1 && !validateIdentity()) return;
+    if (currentStep === 2 && !validateAddress()) return;
+    setCurrentStep((step) => step + 1);
+  };
+
   const handleSubmitOrder = async () => {
-    if (!formData.address || !formData.city || !formData.postalCode) {
-      toast.error('❌ Adresse de livraison incomplète');
+    if (submitting.current || isCreatingOrder) return;
+    if (!validateIdentity() || !validateAddress()) return;
+    if (!items.length) {
+      toast.error('Votre panier est vide.');
+      return;
+    }
+    if (!shippingSettings || isShippingError) {
+      toast.error('Les frais de livraison sont indisponibles. Réessayez.');
       return;
     }
 
-    const idempotencyKey = uuidv4(); // ✅ Clé unique pour chaque tentative
-
+    submitting.current = true;
     try {
       const orderPayload = {
-        items: items.map((item: any) => ({
-          product: item.product._id,
-          name: item.product.name,
+        items: items.map((item) => ({
+          product: item.product._id || item.product.id || '',
           quantity: item.quantity,
-          price: item.product.price,
-          image: item.product.images?.[0] || '',
           variationId: item.variationId || undefined,
         })),
         shippingAddress: {
-          address: formData.address,
-          city: formData.city,
-          postalCode: formData.postalCode,
-          country: formData.country,
+          street: formData.address.trim(),
+          city: formData.city.trim(),
+          postalCode: formData.postalCode.trim(),
+          country: formData.country.trim(),
+          firstName: formData.firstName.trim(),
+          lastName: formData.lastName.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
         },
         couponCode: appliedCoupon?.code,
-        discountApplied: appliedCoupon?.discount || 0,
-        idempotencyKey, // ✅ NOUVEAU - Prévient les doublons
+        // La même clé est conservée après une réponse incertaine ou un rechargement.
+        idempotencyKey: getAttemptKey(),
       };
 
-      // 1. Créer la commande
-      const result = await createOrder(orderPayload).unwrap();
-
-      // 2. Vider le panier
-      await clearCart().unwrap();
-
-      // 3. Succès
-      toast.success('✅ Commande créée ! Paiement à la livraison.');
-      navigate('/order-success', { state: { orderId: result.orderId } });
-
-    } catch (error: any) {
-      toast.error(`❌ Erreur : ${error?.data?.message || 'Erreur inconnue'}`);
+      // La RPC enregistre la commande et retire atomiquement les lignes
+      // commandées. Une erreur de vidage ne peut donc pas masquer un succès.
+      const order = await createOrder(orderPayload).unwrap();
+      const orderId = order._id || order.id;
+      if (!orderId) throw new Error('Référence de commande absente');
+      clearAttemptKey();
+      toast.success('Commande enregistrée. Paiement à la livraison.');
+      navigate('/order-success', {
+        replace: true,
+        state: { orderId, total: Number(order.total), wasReplayed: order.wasReplayed },
+      });
+    } catch (caught) {
+      const error = caught as { status?: number | string; data?: { message?: string; code?: string; errors?: Array<{ message?: string }> } };
+      if (error.status === 401) {
+        toast.error('Votre session a expiré. Reconnectez-vous pour continuer.');
+        navigate('/login', { state: { from: { pathname: '/paiement' } } });
+      } else if (error.data?.code === 'ORDER_IDEMPOTENCY_CONFLICT') {
+        setAttemptConflict(true);
+        toast.error('Consultez vos commandes avant de recommencer.');
+      } else if (typeof error.status !== 'number' || error.status >= 500) {
+        toast.error('Confirmation incertaine : réessayez sans modifier votre commande ou consultez vos commandes.');
+      } else {
+        toast.error(error.data?.errors?.[0]?.message || error.data?.message || 'Impossible de créer la commande.');
+      }
+    } finally {
+      submitting.current = false;
     }
   };
 
   if (isCartLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#FDFCF9] px-4">
-        <Loader2
-          className="animate-spin text-[#357A32] mb-4 h-8 w-8 sm:h-10 sm:w-10"
-        />
-        <span className="text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] sm:tracking-[0.3em] text-[#357A32]/60 text-center">
-          Préparation de votre commande...
-        </span>
+        <Loader2 className="animate-spin text-[#357A32] mb-4 h-8 w-8 sm:h-10 sm:w-10" />
+        <span className="text-center text-xs font-bold text-[#357A32]/60">Préparation de votre commande...</span>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <div className="p-12 text-center"><Link to="/login" state={{ from: { pathname: '/paiement' } }} className="font-semibold text-[#357A32] underline">Connectez-vous pour finaliser votre commande.</Link></div>;
+  }
+
+  if (isCartError) {
+    return (
+      <div role="alert" className="p-12 text-center">
+        <p>Impossible de charger votre panier.</p>
+        <button type="button" onClick={() => refetchCart()} className="mt-4 rounded-xl bg-[#357A32] px-5 py-3 text-white">Réessayer</button>
+      </div>
+    );
+  }
+
+  if (!items.length) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center px-4 text-center">
+        <div>
+          <h1 className="font-seasons text-3xl text-[#4B2E05]">Votre panier est vide</h1>
+          {hasPendingAttempt() && <p className="mt-4 max-w-md text-gray-600">Une tentative précédente a peut-être été enregistrée. Consultez vos commandes avant de recommencer.</p>}
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link to="/mes-commandes" className="rounded-xl bg-[#357A32] px-5 py-3 font-semibold text-white">Mes commandes</Link>
+            <Link to="/products" className="rounded-xl border border-[#d9d3c7] px-5 py-3 text-[#4B2E05]">Retour à la boutique</Link>
+          </div>
+        </div>
       </div>
     );
   }
@@ -206,6 +293,16 @@ const Checkout: React.FC = () => {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8 md:py-16">
+        {attemptConflict && (
+          <div role="alert" className="mb-8 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
+            <p className="font-bold">Une tentative précédente peut déjà avoir été enregistrée.</p>
+            <p className="mt-2">Vérifiez vos commandes avant toute nouvelle tentative pour éviter un doublon.</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link to="/mes-commandes" className="rounded-lg bg-[#357A32] px-4 py-2 font-semibold text-white">Consulter mes commandes</Link>
+              <button type="button" onClick={() => { clearAttemptKey(); setAttemptConflict(false); }} className="rounded-lg border border-amber-600 px-4 py-2 font-semibold">J’ai vérifié, recommencer</button>
+            </div>
+          </div>
+        )}
         {/* STEPPER */}
         <div className="flex justify-between max-w-xs sm:max-w-sm md:max-w-xl mx-auto mb-8 sm:mb-12 md:mb-20 relative px-2 sm:px-4">
           <div className="absolute top-5 sm:top-6 md:top-7 left-0 w-full h-[1px] bg-gray-100 -z-10" />
@@ -250,10 +347,11 @@ const Checkout: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 md:gap-8">
                   <div className="space-y-2 sm:space-y-3">
-                    <label className="font-seasons text-xs sm:text-sm uppercase tracking-widest ml-1">
+                    <label htmlFor="checkout-firstName" className="font-seasons text-xs sm:text-sm uppercase tracking-widest ml-1">
                       Prénom
                     </label>
                     <input
+                      id="checkout-firstName"
                       name="firstName"
                       placeholder="Ahmed"
                       required
@@ -263,10 +361,11 @@ const Checkout: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2 sm:space-y-3">
-                    <label className="font-seasons text-xs sm:text-sm uppercase tracking-widest ml-1">
+                    <label htmlFor="checkout-lastName" className="font-seasons text-xs sm:text-sm uppercase tracking-widest ml-1">
                       Nom
                     </label>
                     <input
+                      id="checkout-lastName"
                       name="lastName"
                       placeholder="Ben Salem"
                       required
@@ -276,10 +375,11 @@ const Checkout: React.FC = () => {
                     />
                   </div>
                   <div className="sm:col-span-2 space-y-2 sm:space-y-3">
-                    <label className="font-seasons text-xs sm:text-sm uppercase tracking-widest ml-1">
+                    <label htmlFor="checkout-email" className="font-seasons text-xs sm:text-sm uppercase tracking-widest ml-1">
                       Email
                     </label>
                     <input
+                      id="checkout-email"
                       name="email"
                       type="email"
                       placeholder="ahmed@mail.tn"
@@ -290,10 +390,11 @@ const Checkout: React.FC = () => {
                     />
                   </div>
                   <div className="sm:col-span-2 space-y-2 sm:space-y-3">
-                    <label className="font-seasons text-xs sm:text-sm uppercase tracking-widest ml-1">
+                    <label htmlFor="checkout-phone" className="font-seasons text-xs sm:text-sm uppercase tracking-widest ml-1">
                       Téléphone
                     </label>
                     <input
+                      id="checkout-phone"
                       name="phone"
                       placeholder="+216 -- --- ---"
                       required
@@ -319,6 +420,7 @@ const Checkout: React.FC = () => {
                   <div className="relative">
                     <MapPin className="absolute left-4 sm:left-5 md:left-6 top-1/2 -translate-y-1/2 text-[#357A32]/40 w-4 h-4 sm:w-5 sm:h-5" />
                     <input
+                      aria-label="Adresse complète"
                       name="address"
                       placeholder="Adresse complète"
                       required
@@ -329,6 +431,7 @@ const Checkout: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 md:gap-8">
                     <input
+                      aria-label="Ville / Gouvernorat"
                       name="city"
                       placeholder="Ville / Gouvernorat"
                       required
@@ -337,6 +440,7 @@ const Checkout: React.FC = () => {
                       className="w-full px-4 sm:px-6 md:px-8 py-4 sm:py-5 md:py-6 bg-[#FDFCF9] rounded-xl sm:rounded-2xl border-none focus:ring-2 font-seasons text-sm sm:text-base md:text-lg"
                     />
                     <input
+                      aria-label="Code postal"
                       name="postalCode"
                       placeholder="Code postal"
                       required
@@ -429,16 +533,19 @@ const Checkout: React.FC = () => {
 
                 {/* Summary */}
                 <div className="bg-gray-50 rounded-2xl p-4 sm:p-6 space-y-3 max-h-48 overflow-y-auto mb-6">
-                  {items.map((item: any, idx: number) => (
-                    <div key={idx} className="flex justify-between text-sm">
-                      <span className="font-seasons text-gray-700">
-                        {item.product.name} × {item.quantity}
-                      </span>
-                      <span className="font-bold">
-                        {(item.product.price * item.quantity).toFixed(3)} DT
-                      </span>
-                    </div>
-                  ))}
+                  {items.map((item) => {
+                    const weight = item.product.variations?.find((variation) => variation._id === item.variationId)?.weight;
+                    return (
+                      <div key={`${item.product._id}-${item.variationId || 'standard'}`} className="flex justify-between text-sm">
+                        <span className="font-seasons text-gray-700">
+                          {item.product.name}{weight ? ` (${weight})` : ''} × {item.quantity}
+                        </span>
+                        <span className="font-bold">
+                          {(getLineUnitPrice(item) * item.quantity).toFixed(3)} DT
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div className="text-xs sm:text-sm text-gray-500 leading-relaxed">
@@ -465,8 +572,7 @@ const Checkout: React.FC = () => {
               {currentStep < 4 ? (
                 <button
                   type="button"
-                  disabled={currentStep === 1 && !canGoNext()}
-                  onClick={() => setCurrentStep(currentStep + 1)}
+                  onClick={handleNext}
                   className="w-full sm:w-auto bg-[#4B2E05] text-white px-8 sm:px-10 md:px-12 py-4 sm:py-5 md:py-6 rounded-xl sm:rounded-2xl font-black uppercase font-seasons text-sm sm:text-base md:text-lg tracking-wider sm:tracking-widest disabled:opacity-20 hover:bg-[#357A32] transition-all flex items-center justify-center gap-2 sm:gap-3"
                 >
                   Suivant
@@ -475,7 +581,7 @@ const Checkout: React.FC = () => {
               ) : (
                 <button
                   type="button"
-                  disabled={isCreatingOrder}
+                  disabled={isCreatingOrder || isShippingLoading || isShippingError || !shippingSettings || attemptConflict}
                   onClick={handleSubmitOrder}
                   className="w-full sm:w-auto bg-[#357A32] text-white px-6 sm:px-10 md:px-14 py-4 sm:py-5 md:py-6 rounded-xl sm:rounded-2xl font-black uppercase text-xs sm:text-sm tracking-wider sm:tracking-widest hover:bg-[#4B2E05] shadow-2xl flex items-center justify-center gap-2 sm:gap-3 transition-all active:scale-95 disabled:opacity-40"
                 >
@@ -503,17 +609,17 @@ const Checkout: React.FC = () => {
               </h3>
 
               <div className="space-y-4 sm:space-y-5 md:space-y-6 max-h-[250px] sm:max-h-[300px] md:max-h-[400px] overflow-y-auto pr-1 sm:pr-2 scrollbar-thin">
-                {items.map((item: any) => {
+                {items.map((item) => {
                   const product = item.product;
                   if (!product) return null;
 
                   return (
                     <div
-                      key={product._id}
+                      key={`${product._id || product.id}-${item.variationId || 'standard'}`}
                       className="flex gap-3 sm:gap-4 items-center"
                     >
-                      <img
-                        src={product.images?.[0] || '/placeholder.png'}
+                      <ProductImage
+                        src={product.images?.[0]}
                         className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-lg sm:rounded-xl object-cover border border-gray-50 shrink-0"
                         alt={product.name}
                       />
@@ -523,7 +629,7 @@ const Checkout: React.FC = () => {
                         </p>
                         <p className="text-[10px] sm:text-xs text-[#357A32] font-bold">
                           {item.quantity} x{' '}
-                          {(product.price ?? 0).toFixed(3)} DT
+                          {getLineUnitPrice(item).toFixed(3)} DT
                         </p>
                       </div>
                     </div>
@@ -532,106 +638,25 @@ const Checkout: React.FC = () => {
               </div>
 
               <div className="mt-6 border-t border-gray-100 pt-6">
-                <div className="flex gap-2 mb-4">
-                  <input
-                    type="text"
-                    value={promoCode}
-                    onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                    placeholder="Code Promo"
-                    className="flex-1 px-4 py-2 bg-gray-50 rounded-xl border-none text-sm font-bold uppercase focus:ring-2 focus:ring-[#357A32]/20"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleApplyCoupon}
-                    disabled={isValidatingCoupon || !promoCode}
-                    className="px-4 py-2 bg-[#4B2E05] text-white rounded-xl text-sm font-bold disabled:opacity-50"
-                  >
-                    {isValidatingCoupon ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Appliquer'}
-                  </button>
-                </div>
-                {appliedCoupon && (
-                  <div className="flex justify-between items-center text-sm mb-2 text-[#357A32]">
-                    <span className="font-bold">Réduction ({appliedCoupon.code})</span>
-                    <span className="font-bold">- {appliedCoupon.discount.toFixed(3)} DT</span>
+                {isShippingError && (
+                  <div role="alert" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                    Frais de livraison indisponibles. <button type="button" onClick={() => refetchShipping()} className="font-bold underline">Réessayer</button>
                   </div>
                 )}
-                
-                <div className="flex justify-between items-center text-xs sm:text-sm">
-                  <span className="font-seasons">Sous-total</span>
-                  <span className="font-bold">{subTotal.toFixed(3)} DT</span>
-                </div>
-                <div className="flex justify-between items-center text-xs sm:text-sm mt-2">
-                  <span className="font-seasons">Livraison</span>
-                  {shippingCost === 0 ? (
-                    <span className="text-[#357A32] font-bold uppercase text-[9px] sm:text-[10px] tracking-wider bg-[#357A32]/5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
-                      Gratuite
-                    </span>
-                  ) : (
-                    <span className="font-bold">{shippingCost.toFixed(3)} DT</span>
-                  )}
-                </div>
-                <div className="flex justify-between items-end pt-3 mt-3 border-t border-gray-100">
-                  <span className="text-xs sm:text-sm md:text-base font-seasons uppercase tracking-wider sm:tracking-widest text-[#4B2E05]">
-                    Total à payer
-                  </span>
-                  <span className="text-xl sm:text-2xl font-seasons text-[#4B2E05]">
-                    {total.toFixed(3)} DT
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* RÉSUMÉ À DROITE */}
-          <div className="lg:col-span-1 order-first lg:order-last">
-            <div className="bg-white p-5 sm:p-7 md:p-10 rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem] border border-gray-100 shadow-sm lg:sticky lg:top-10">
-              <h3 className="font-seasons text-base sm:text-lg md:text-xl uppercase tracking-[0.15em] sm:tracking-[0.2em] md:tracking-[0.3em] mb-6 sm:mb-8 md:mb-10 text-center">
-                Votre panier
-              </h3>
-
-              <div className="space-y-4 sm:space-y-5 md:space-y-6 max-h-[250px] sm:max-h-[300px] md:max-h-[400px] overflow-y-auto pr-1 sm:pr-2 scrollbar-thin">
-                {items.map((item: any) => {
-                  const product = item.product;
-                  if (!product) return null;
-
-                  return (
-                    <div
-                      key={product._id}
-                      className="flex gap-3 sm:gap-4 items-center"
-                    >
-                      <img
-                        src={product.images?.[0] || '/placeholder.png'}
-                        className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-lg sm:rounded-xl object-cover border border-gray-50 shrink-0"
-                        alt={product.name}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-seasons text-sm sm:text-base md:text-lg text-[#4B2E05] truncate">
-                          {product.name}
-                        </p>
-                        <p className="text-[10px] sm:text-xs text-[#357A32] font-bold">
-                          {item.quantity} x{' '}
-                          {(product.price ?? 0).toFixed(3)} DT
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-6 border-t border-gray-100 pt-6">
+                {isShippingLoading && <p className="mb-4 text-sm text-gray-500">Chargement des frais de livraison…</p>}
                 <div className="flex gap-2 mb-4">
                   <input
                     type="text"
                     value={promoCode}
                     onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                     placeholder="Code Promo"
-                    className="flex-1 px-4 py-2 bg-gray-50 rounded-xl border-none text-sm font-bold uppercase focus:ring-2 focus:ring-[#357A32]/20"
+                    className="min-w-0 flex-1 px-3 py-2 bg-gray-50 rounded-xl border-none text-sm font-bold uppercase focus:ring-2 focus:ring-[#357A32]/20"
                   />
                   <button
                     type="button"
                     onClick={handleApplyCoupon}
                     disabled={isValidatingCoupon || !promoCode}
-                    className="px-4 py-2 bg-[#4B2E05] text-white rounded-xl text-sm font-bold disabled:opacity-50"
+                    className="shrink-0 px-3 py-2 bg-[#4B2E05] text-white rounded-xl text-sm font-bold disabled:opacity-50"
                   >
                     {isValidatingCoupon ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Appliquer'}
                   </button>
@@ -668,6 +693,7 @@ const Checkout: React.FC = () => {
               </div>
             </div>
           </div>
+
         </div>
       </div>
     </div>

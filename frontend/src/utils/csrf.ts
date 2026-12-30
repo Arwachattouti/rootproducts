@@ -1,30 +1,23 @@
-/**
- * En-têtes d'écriture pour les appels `fetch` hors RTK Query.
- *
- * Le backend applique une protection CSRF en double soumission dès qu'un
- * cookie `jwt` est présent : sans jeton, une écriture d'administration est
- * refusée en 403 (`CSRF_TOKEN_MISSING`). RTK Query le fait déjà tout seul
- * (voir `csrfBaseQuery`), ce module couvre les appels `fetch` directs.
- */
-
-const hasSessionCookie = (): boolean =>
-  typeof document !== 'undefined' && /(^|;\s*)jwt=/.test(document.cookie);
-
-export const writeHeaders = async (base: Record<string, string> = {}): Promise<Record<string, string>> => {
+/** En-têtes de lecture pour les anciens comptes utilisant un jeton bearer. */
+export const readHeaders = (base: Record<string, string> = {}): Record<string, string> => {
   const headers: Record<string, string> = { 'Content-Type': 'application/json', ...base };
   const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
   if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+};
 
-  if (!hasSessionCookie()) return headers;
+/** En-têtes pour les écritures `fetch` hors RTK Query. */
+export const writeHeaders = async (base: Record<string, string> = {}): Promise<Record<string, string>> => {
+  const headers = readHeaders(base);
 
-  try {
-    // La route renvoie un jeton et pose le cookie associé (double soumission).
-    const response = await fetch('/api/csrf-token', { credentials: 'include' });
-    const data = await response.json();
-    if (typeof data?.csrfToken === 'string') headers['x-csrf-token'] = data.csrfToken;
-  } catch {
-    // Sans jeton, l'API tranchera : mieux vaut une erreur explicite qu'un
-    // en-tête inventé.
+  // Le cookie de session est HttpOnly et ne peut pas être détecté via
+  // document.cookie. Demander systématiquement le jeton avant une écriture.
+  const response = await fetch('/api/csrf-token', { credentials: 'include' });
+  if (!response.ok) throw new Error('Impossible de préparer la requête. Réessayez.');
+  const data = await response.json();
+  if (typeof data?.csrfToken !== 'string' || !data.csrfToken) {
+    throw new Error('Impossible de préparer la requête. Réessayez.');
   }
+  headers['x-csrf-token'] = data.csrfToken;
   return headers;
 };
