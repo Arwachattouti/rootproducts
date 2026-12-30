@@ -121,8 +121,8 @@ const Footer: React.FC = () => {
               {[
                 { name: 'Accueil', path: '/' },
                 { name: 'Nos produits', path: '/products' },
-                { name: 'Blog', path: '/blog' },
                 { name: 'Notre histoire', path: '/about' },
+                { name: 'Blog', path: '/blog' },
                 { name: 'Questions fréquentes', path: '/faq' },
                 { name: 'Livraison et retours', path: '/livraison-retours' },
                 { name: 'Plan du site', path: '/plan-du-site' },

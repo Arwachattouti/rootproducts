@@ -17,8 +17,8 @@ const categories = [
 ];
 
 const navLinks = [
-  { name: 'Blog', path: '/blog' },
   { name: 'Notre histoire', path: '/about' },
+  { name: 'Blog', path: '/blog' },
 ];
 
 const desktopLink = 'whitespace-nowrap font-seasons text-base xl:text-lg text-[#4B2E05] hover:text-[#357A32] transition-colors';

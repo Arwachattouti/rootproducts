@@ -39,9 +39,37 @@ describe('navigation et espace client', () => {
     expect(within(navigation).getByRole('link', { name: /Nos produits/ }).getAttribute('href')).toBe('/products');
     expect(within(navigation).getByRole('link', { name: 'Blog' }).getAttribute('href')).toBe('/blog');
     expect(within(navigation).getByRole('link', { name: 'Notre histoire' }).getAttribute('href')).toBe('/about');
+    expect(within(navigation).getAllByRole('link').map((link) => link.textContent?.trim())).toEqual([
+      'Accueil', 'Nos produits', 'Notre histoire', 'Blog',
+    ]);
     expect(within(navigation).queryByRole('link', { name: 'Carte' })).toBeNull();
     expect(within(navigation).queryByText(/producteurs|ateliers|contact|conseils/i)).toBeNull();
     expect(screen.getByRole('img', { name: 'ROOT history' }).getAttribute('src')).toBe('/images/logo-root-history.png');
+  });
+
+  it('ouvre chaque lien de la navigation sur ordinateur et mobile', async () => {
+    const user = userEvent.setup();
+    renderHeader();
+    const links = [
+      ['Accueil', '/'],
+      ['Nos produits', '/products'],
+      ['Notre histoire', '/about'],
+      ['Blog', '/blog'],
+    ];
+
+    const desktop = screen.getByRole('navigation', { name: 'Navigation principale' });
+    for (const [name, path] of links) {
+      await user.click(within(desktop).getByRole('link', { name }));
+      expect(screen.getByTestId('location').textContent).toBe(path);
+    }
+
+    for (const [name, path] of links) {
+      await user.click(screen.getByRole('button', { name: 'Ouvrir le menu' }));
+      const mobile = screen.getByRole('navigation', { name: 'Navigation mobile' });
+      await user.click(within(mobile).getByRole('link', { name }));
+      expect(screen.getByTestId('location').textContent).toBe(path);
+      expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
+    }
   });
 
   it('regroupe Contact avec Connexion et Inscription pour les visiteurs sur ordinateur', async () => {
@@ -74,6 +102,9 @@ describe('navigation et espace client', () => {
     const navigation = within(drawer).getByRole('navigation', { name: 'Navigation mobile' });
     expect(within(navigation).getByRole('link', { name: 'Blog' }).getAttribute('href')).toBe('/blog');
     expect(within(navigation).getByRole('link', { name: 'Notre histoire' }).getAttribute('href')).toBe('/about');
+    expect(within(navigation).getAllByRole('link').map((link) => link.textContent?.trim())).toEqual([
+      'Accueil', 'Nos produits', 'Notre histoire', 'Blog',
+    ]);
     expect(within(navigation).queryByRole('link', { name: 'Carte' })).toBeNull();
     expect(within(navigation).queryByText(/producteurs|ateliers|contact|conseils/i)).toBeNull();
     const account = within(drawer).getByRole('navigation', { name: 'Espace client mobile' });
@@ -123,6 +154,9 @@ describe('navigation et espace client', () => {
     const navigation = screen.getByRole('heading', { name: 'Navigation' }).parentElement!;
     expect(within(navigation).getByRole('link', { name: 'Blog' }).getAttribute('href')).toBe('/blog');
     expect(within(navigation).getByRole('link', { name: 'Notre histoire' }).getAttribute('href')).toBe('/about');
+    expect(within(navigation).getAllByRole('link').slice(0, 4).map((link) => link.textContent?.trim())).toEqual([
+      'Accueil', 'Nos produits', 'Notre histoire', 'Blog',
+    ]);
     expect(within(navigation).queryByRole('link', { name: 'Carte' })).toBeNull();
     expect(screen.getAllByRole('link', { name: 'Notre histoire' })).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Nous contacter' }).getAttribute('href')).toBe('/contact');
