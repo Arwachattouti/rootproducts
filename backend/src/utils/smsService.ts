@@ -1,4 +1,5 @@
 import { logger } from './logger';
+import { formatOrderReference } from './orderReference';
 
 /**
  * SMS Service - Twilio integration for order notifications
@@ -28,13 +29,13 @@ export class SMSService {
   /**
    * Envoyer SMS pour la confirmation de commande
    */
-  async sendOrderConfirmationSMS(customerPhone: string, orderId: string): Promise<boolean> {
+  async sendOrderConfirmationSMS(customerPhone: string, orderId: string, orderNumber?: number | null): Promise<boolean> {
     if (!this.validatePhoneNumber(customerPhone)) {
       logger.warn('Invalid phone number for SMS', { customerPhone });
       return false;
     }
 
-    const message = `Merci ! Votre commande #${orderId} a été reçue. Suivi disponible sur rootproducts.tn`;
+    const message = `Merci ! Votre ${formatOrderReference(orderNumber).toLowerCase()} a été reçue. Suivi disponible sur rootproducts.tn`;
 
     return this.sendSMS(customerPhone, message, 'order_confirmation', orderId);
   }
@@ -46,26 +47,28 @@ export class SMSService {
     customerPhone: string,
     orderId: string,
     status: string,
-    trackingNumber?: string
+    trackingNumber?: string,
+    orderNumber?: number | null
   ): Promise<boolean> {
     if (!this.validatePhoneNumber(customerPhone)) {
       logger.warn('Invalid phone number for SMS', { customerPhone });
       return false;
     }
 
+    const reference = formatOrderReference(orderNumber);
     let message = '';
     switch (status) {
       case 'confirmed':
-        message = `Commande #${orderId} confirmée. Préparation en cours...`;
+        message = `${reference} confirmée. Préparation en cours...`;
         break;
       case 'shipped':
-        message = `Commande #${orderId} expédiée${trackingNumber ? ` - Suivi: ${trackingNumber}` : ''}`;
+        message = `${reference} expédiée${trackingNumber ? ` - Suivi: ${trackingNumber}` : ''}`;
         break;
       case 'delivered':
-        message = `Commande #${orderId} livrée ! Merci pour votre achat.`;
+        message = `${reference} livrée ! Merci pour votre achat.`;
         break;
       case 'cancelled':
-        message = `Commande #${orderId} annulée. Contactez-nous si vous avez des questions.`;
+        message = `${reference} annulée. Contactez-nous si vous avez des questions.`;
         break;
       default:
         return false;
@@ -77,12 +80,12 @@ export class SMSService {
   /**
    * Envoyer SMS pour paiement reçu (COD)
    */
-  async sendPaymentReceivedSMS(customerPhone: string, orderId: string, amount: number): Promise<boolean> {
+  async sendPaymentReceivedSMS(customerPhone: string, orderId: string, amount: number, orderNumber?: number | null): Promise<boolean> {
     if (!this.validatePhoneNumber(customerPhone)) {
       return false;
     }
 
-    const message = `Paiement reçu pour commande #${orderId} (${amount.toFixed(2)} DT). Merci !`;
+    const message = `Paiement reçu pour ${formatOrderReference(orderNumber).toLowerCase()} (${amount.toFixed(2)} DT). Merci !`;
     return this.sendSMS(customerPhone, message, 'payment_received', orderId);
   }
 

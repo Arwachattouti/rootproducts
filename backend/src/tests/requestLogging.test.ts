@@ -83,6 +83,25 @@ describe('API request diagnostics', () => {
     );
   });
 
+  it('encodes a batched PostgREST in-filter without losing its quoted IDs', async () => {
+    process.env.SUPABASE_URL = 'https://example-project.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key-never-logged';
+    let requestedUrl = '';
+    global.fetch = jest.fn(async (url) => {
+      requestedUrl = String(url);
+      return { ok: true, text: async () => '[]' } as Response;
+    }) as typeof fetch;
+    await selectRows('orders', {
+      filters: { id: { operator: 'in', value: '("order-1","order-2")' } },
+      select: 'id,order_number',
+      limit: 2,
+    });
+    const params = new URL(requestedUrl).searchParams;
+    expect(params.get('id')).toBe('in.("order-1","order-2")');
+    expect(params.get('select')).toBe('id,order_number');
+    expect(params.get('limit')).toBe('2');
+  });
+
   it('logs the PostgREST status, code, hint and request id when the database rejects a query', async () => {
     process.env.SUPABASE_URL = 'https://example-project.supabase.co';
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key-never-logged';

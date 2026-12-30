@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useGetOrderByIdQuery } from '../../state/apiService';
+import { formatOrderReference } from '../../utils/orderReference';
 import {
   ArrowLeft,
   Package,
@@ -103,7 +104,7 @@ const CommandeDetail: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
             <div>
               <p className="text-sm text-gray-500 uppercase tracking-wide font-semibold mb-1">Numéro de commande</p>
-              <p className="font-mono text-2xl text-[#4B2E05] font-bold">#{order._id.substring(0, 12)}...</p>
+              <p className="text-2xl text-[#4B2E05] font-bold">{formatOrderReference(order.orderNumber, order.isDemo)}</p>
             </div>
             <div className={`inline-block px-4 py-2 rounded-full font-semibold text-lg ${getStatusColor(order.status)}`}>
               {getStatusLabel(order.status)}

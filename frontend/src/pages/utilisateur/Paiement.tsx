@@ -212,7 +212,7 @@ const Checkout: React.FC = () => {
       toast.success('Commande enregistrée. Paiement à la livraison.');
       navigate('/order-success', {
         replace: true,
-        state: { orderId, total: Number(order.total), wasReplayed: order.wasReplayed },
+        state: { orderId, orderNumber: order.orderNumber, total: Number(order.total), wasReplayed: order.wasReplayed },
       });
     } catch (caught) {
       const error = caught as { status?: number | string; data?: { message?: string; code?: string; errors?: Array<{ message?: string }> } };

@@ -7,7 +7,7 @@ await db.exec(`
   create table public.app_users(id text primary key, is_active boolean not null, phone text);
   create table public.products(id text primary key, name text not null, price numeric(12,3) not null, variations jsonb not null default '[]', images jsonb not null default '[]', count_in_stock integer not null, is_demo boolean not null default false);
   create table public.coupons(id text primary key, code text, discount_type text, discount_value numeric(12,3), min_order_value numeric(12,3), max_uses integer, used_count integer, is_active boolean, expires_at timestamptz, is_demo boolean not null default false);
-  create table public.orders(id text primary key default gen_random_uuid()::text, user_id text, items jsonb, shipping_address jsonb, total numeric(12,3), discount_applied numeric(12,3), coupon_code text, idempotency_key text, customer_phone text, status text not null default 'pending', is_demo boolean default false, unique(user_id,idempotency_key));
+  create table public.orders(id text primary key default gen_random_uuid()::text, user_id text, items jsonb, shipping_address jsonb, total numeric(12,3), discount_applied numeric(12,3), coupon_code text, idempotency_key text, customer_phone text, status text not null default 'pending', is_demo boolean not null default false, created_at timestamptz not null default now(), updated_at timestamptz not null default now(), unique(user_id,idempotency_key));
   create table public.carts(user_id text primary key, items jsonb);
   create table public.store_settings(id text primary key, standard_shipping_cost numeric(12,3), free_shipping_threshold numeric(12,3));
   insert into public.app_users values ('user-test', true, '11111111');
@@ -22,6 +22,8 @@ await db.exec(`
 `);
 const migration = await readFile(new URL('../migrations/202612300001_checkout_reliability.sql', import.meta.url), 'utf8');
 await db.exec(migration);
+const orderNumbers = await readFile(new URL('../migrations/202612300002_order_numbers.sql', import.meta.url), 'utf8');
+await db.exec(orderNumbers);
 await db.exec(`
 do $$
 declare
@@ -33,6 +35,7 @@ declare
   cnt integer;
 begin
   first_order := public.create_order('user-test', items, address, null, 'test-key');
+  if (first_order->>'order_number')::integer is distinct from 1 then raise exception 'numéro de commande absent du retour RPC: %', first_order; end if;
   if (first_order->>'total')::numeric <> 24.5 or (first_order->>'shipping_cost')::numeric <> 5 then raise exception 'mauvais total: %', first_order; end if;
   if first_order->>'customer_phone' <> '20123456' then raise exception 'téléphone perdu'; end if;
   if (select count_in_stock from public.products where id='plain') <> 19 then raise exception 'stock produit erroné'; end if;
@@ -45,7 +48,7 @@ begin
   update public.carts c set items=c.items where user_id='user-test' and version=1;
   if not found or (select version from public.carts where user_id='user-test') <> 2 then raise exception 'comparaison de version incorrecte'; end if;
   replay := public.create_order('user-test', items, address, null, 'test-key');
-  if replay->>'id' <> first_order->>'id' or replay->>'was_replayed' <> 'true' then raise exception 'reprise non idempotente'; end if;
+  if replay->>'id' <> first_order->>'id' or replay->>'order_number' is distinct from first_order->>'order_number' or replay->>'was_replayed' <> 'true' then raise exception 'reprise non idempotente'; end if;
   select count(*) into cnt from public.orders;
   if cnt <> 1 or (select count_in_stock from public.products where id='plain') <> 19 then raise exception 'doublon ou stock décrémenté deux fois'; end if;
   begin
@@ -75,9 +78,10 @@ begin
   end;
   if (select count_in_stock from public.products where id='plain') <> 19 then raise exception 'rollback du coupon démo échoué'; end if;
   first_order := public.create_order('user-test', '[{"product":"plain","quantity":5}]', address, null, 'free-shipping');
+  if (first_order->>'order_number')::integer is distinct from 2 then raise exception 'numéro consommé à tort'; end if;
   if (first_order->>'total')::numeric <> 27.5 or (first_order->>'shipping_cost')::numeric <> 0 then raise exception 'livraison gratuite erronée'; end if;
   replay := public.cancel_order(first_order->>'id');
-  if replay->>'status' <> 'cancelled' or (select count_in_stock from public.products where id='plain') <> 19 then raise exception 'annulation sans restitution du stock'; end if;
+  if replay->>'status' <> 'cancelled' or replay->>'order_number' is distinct from first_order->>'order_number' or (select count_in_stock from public.products where id='plain') <> 19 then raise exception 'annulation sans restitution du stock ou numéro modifié'; end if;
   replay := public.cancel_order(first_order->>'id');
   if (select count_in_stock from public.products where id='plain') <> 19 then raise exception 'stock restitué deux fois'; end if;
   first_order := public.create_order('user-test', '[{"product":"plain","quantity":2}]', address, 'TEST10', 'coupon-test');

@@ -3,6 +3,7 @@ import { logger } from '../utils/logger';
 import { generateAndSaveInvoicePDF, generateInvoiceNumber } from '../utils/invoiceService';
 import { sendOrderConfirmationEmail, sendOrderStatusEmail } from '../utils/emailService';
 import { smsService } from '../utils/smsService';
+import { formatOrderReference } from '../utils/orderReference';
 import { errors } from '../middleware/AsyncHandler';
 
 interface OrderItem {
@@ -173,14 +174,14 @@ export class OrderService {
 
   private async sendConfirmationSMSAsync(order: any): Promise<void> {
     if (!order.customerPhone) return;
-    await smsService.sendOrderConfirmationSMS(order.customerPhone, order._id);
+    await smsService.sendOrderConfirmationSMS(order.customerPhone, order._id, order.orderNumber);
     const sent = { ...(order.smsNotificationsSent || {}), confirmed: true };
     await updateRows('orders', { id: order._id }, { smsNotificationsSent: sent });
   }
 
   private async sendStatusUpdateSMSAsync(order: any): Promise<void> {
     if (!order.customerPhone || order.smsNotificationsSent?.[order.status]) return;
-    await smsService.sendOrderStatusSMS(order.customerPhone, order._id, order.status, order.trackingNumber);
+    await smsService.sendOrderStatusSMS(order.customerPhone, order._id, order.status, order.trackingNumber, order.orderNumber);
     const sent = { ...(order.smsNotificationsSent || {}), [order.status]: true };
     await updateRows('orders', { id: order._id }, { smsNotificationsSent: sent });
   }
@@ -227,6 +228,7 @@ export class OrderService {
         const haystack = [
           reference,
           order.orderNumber,
+          formatOrderReference(order.orderNumber, order.isDemo),
           order.user?.firstName,
           order.user?.lastName,
           order.user?.email,

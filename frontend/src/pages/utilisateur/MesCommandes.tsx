@@ -4,6 +4,7 @@ import { useGetUserOrdersQuery } from '../../state/apiService';
 import { Package, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
 
 import type { Order } from '../../types';
+import { formatOrderReference } from '../../utils/orderReference';
 
 const MesCommandes: React.FC = () => {
   const navigate = useNavigate();
@@ -96,9 +97,9 @@ const MesCommandes: React.FC = () => {
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mb-3 sm:mb-2">
                       <div>
-                        <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold">Commande N°</p>
-                        <p className="font-mono text-sm sm:text-base text-[#4B2E05] font-semibold break-all">
-                          #{order._id.substring(0, 12)}...
+                        <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold">Référence</p>
+                        <p className="text-sm sm:text-base text-[#4B2E05] font-semibold">
+                          {formatOrderReference(order.orderNumber, order.isDemo)}
                         </p>
                       </div>
                       <div>

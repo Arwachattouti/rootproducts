@@ -30,6 +30,19 @@ describe('commandes dans le back-office', () => {
     expect(requests.some((url) => url.includes('kind=demo'))).toBe(true);
   });
 
+  it('affiche le même numéro dans la liste et le détail tout en gardant l’UUID pour les actions', async () => {
+    const actor = userEvent.setup();
+    const technicalId = '451e3635-test-uuid';
+    vi.stubGlobal('fetch', vi.fn(async () => json({ data: [{ id: technicalId, orderNumber: 1, isDemo: false, status: 'pending', total: 19, items: [] }], pagination: { page: 1, pages: 1, total: 1 } })));
+    render(<MemoryRouter><AdminOrders /></MemoryRouter>);
+    expect((await screen.findAllByText('Commande n°1')).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/451e3635/)).toBeNull();
+    await actor.click(screen.getAllByRole('button', { name: 'Voir le détail' })[0]);
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('Commande n°1')).toBeTruthy();
+    expect(within(dialog).getByRole('link', { name: /Page client/i }).getAttribute('href')).toBe(`/commande/${technicalId}`);
+  });
+
   it('inclut un jeton CSRF pour changer le statut d’une vraie commande', async () => {
     const actor = userEvent.setup();
     let write: RequestInit | undefined;
