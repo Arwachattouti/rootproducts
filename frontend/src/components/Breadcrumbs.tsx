@@ -15,12 +15,12 @@ const Breadcrumbs: React.FC = () => {
     paiement: 'Paiement',
     about: 'Notre Histoire',
     contact: 'Contact',
-    blog: 'Journal',
+    blog: 'Blog',
     account: 'Mon Compte',
     legal: 'Mentions Légales',
     privacy: 'Confidentialité',
     terms: 'CGV / CGU',
-    product: 'Produit',
+    product: 'Boutique',
   };
 
   return (
@@ -37,12 +37,11 @@ const Breadcrumbs: React.FC = () => {
 
         {pathnames.map((value, index) => {
           const last = index === pathnames.length - 1;
-          const to = `/${pathnames.slice(0, index + 1).join('/')}`;
-          
-          // On ignore l'ID du produit dans le breadcrumb car on a déjà "Produit"
-          if (pathnames[index - 1] === 'product' || pathnames[index - 1] === 'blog') return null;
+          const to = value === 'product' ? '/products' : `/${pathnames.slice(0, index + 1).join('/')}`;
 
-          const label = pathMap[value] || value;
+          // Ne jamais exposer l'identifiant technique dans le fil d'Ariane.
+          if (pathnames[index - 1] === 'blog') return null;
+          const label = pathnames[index - 1] === 'product' ? 'Produit' : (pathMap[value] || value);
 
           return (
             <li key={to}>

@@ -7,7 +7,7 @@ const publicTitles: Record<string, string> = {
   '/products': 'Boutique',
   '/about': 'Notre histoire',
   '/contact': 'Contact',
-  '/blog': 'Journal et conseils',
+  '/blog': 'Blog',
   '/carte': 'Carte des producteurs',
   '/producteurs': 'Nos producteurs',
   '/plan-du-site': 'Plan du site',
@@ -43,7 +43,7 @@ const RouteMetadata = () => {
       '@type': 'Organization',
       name: 'ROOT history',
       url: siteUrl,
-      logo: `${siteUrl}/images/logo.png`,
+      logo: `${siteUrl}/images/logo-root-history.png`,
     })}</script>}
   </Helmet>;
 };

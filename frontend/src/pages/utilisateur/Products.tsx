@@ -29,6 +29,12 @@ const Products: React.FC = () => {
 
   const { data: products = [], isLoading, error } = useGetProductsQuery();
 
+  // Les liens du menu et la recherche peuvent modifier l'URL sans remonter la page.
+  useEffect(() => {
+    setSelectedCategory(searchParams.get('category') || '');
+    setSearchTerm(searchParams.get('search') || '');
+  }, [searchParams]);
+
   // Bloquer le scroll du body quand le drawer est ouvert
   useEffect(() => {
     if (isFilterOpen) {
@@ -164,7 +170,7 @@ const Products: React.FC = () => {
           return 0;
       }
     });
-  }, [products, selectedCategory, sortBy, onlyInStock,  onlyDiscounted, priceRange]);
+  }, [products, selectedCategory, searchTerm, sortBy, onlyInStock, onlyDiscounted, priceRange]);
 
   const handleCategoryChange = (categoryValue: string | string[]) => {
     const valueToStore = Array.isArray(categoryValue)
@@ -449,7 +455,7 @@ const Products: React.FC = () => {
         {/* ── Barre d'outils mobile ── */}
         <div
           className="
-            flex lg:hidden items-center justify-between
+            flex lg:hidden items-center justify-between gap-2
             mb-4 sm:mb-6
             p-3 sm:p-4
             bg-gray-50 rounded-xl sm:rounded-2xl
@@ -489,7 +495,7 @@ const Products: React.FC = () => {
           <div className="h-5 w-px bg-gray-200" />
 
           {/* C-04 : champ de recherche visible (synchronisé avec ?search=) */}
-          <div className="relative flex-1 min-w-[120px] max-w-[240px]">
+          <div className="relative min-w-0 flex-1 max-w-[240px]">
             <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#357A32]" />
             <input
               type="search"
@@ -506,11 +512,11 @@ const Products: React.FC = () => {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
+            aria-label="Trier les produits"
             className="
-              bg-transparent outline-none
+              w-[92px] shrink-0 bg-transparent outline-none sm:w-auto
               text-[10px] sm:text-sm
               font-bold text-[#4B2E05]
-              max-w-[140px] sm:max-w-none
             "
           >
             {sortOptions.map((opt) => (

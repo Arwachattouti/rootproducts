@@ -111,7 +111,7 @@ const Blog: React.FC = () => {
   return (
     <div className="min-h-screen bg-white">
       <Helmet>
-        <title>Journal et conseils | ROOT history</title>
+        <title>Blog | ROOT history</title>
         <meta name="description" content="Conseils et articles autour des produits tunisiens, des producteurs locaux et du terroir." />
         <link rel="canonical" href={`${getSiteUrl()}/blog`} />
       </Helmet>
@@ -119,7 +119,7 @@ const Blog: React.FC = () => {
       <section className="py-8 sm:py-12 md:py-20 bg-gray-50 border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
           <span className="inline-block px-2.5 sm:px-3 py-1 rounded bg-[#357A32]/10 text-[#357A32] text-[9px] sm:text-[10px] font-bold tracking-[0.15em] sm:tracking-[0.2em] uppercase">
-            Journal & Conseils
+            Blog
           </span>
           <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-seasons text-[#4B2E05] mt-3 sm:mt-4 md:mt-6 mb-3 sm:mb-4 md:mb-6">
             Notre Blog

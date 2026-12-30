@@ -1,852 +1,350 @@
-// frontend/src/pages/ProductDetail.tsx
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import {
-  ArrowLeft, Star, ShoppingCart, Truck,
-  Shield, Award, Loader2, Minus, Plus, AlertCircle,
-} from 'lucide-react';
-import {
-  useGetProductDetailsQuery,
-  useGetProducerOfProductQuery,
-  useUpdateCartMutation,
-  useCreateProductReviewMutation,
-} from '../../state/apiService';
-import { Helmet } from 'react-helmet-async';
-import { getSiteUrl } from '../../config/company';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { selectUser } from '../../state/slices/userSlice';
-import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import { AlertCircle, ArrowLeft, ImageOff, Loader2, Minus, Plus, ShoppingCart, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getSiteUrl } from '../../config/company';
+import {
+  useCreateProductReviewMutation,
+  useGetProducerOfProductQuery,
+  useGetProductDetailsQuery,
+  useUpdateCartMutation,
+} from '../../state/apiService';
+import { selectUser } from '../../state/slices/userSlice';
 
-const ProductDetail: React.FC = () => {
+/** Les données anciennes peuvent contenir null ou des nombres au format texte. */
+const numberOrNull = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
+};
+
+const ProductDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-
+  const { isAuthenticated } = useSelector(selectUser);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   const [selectedVariationIndex, setSelectedVariationIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
-
-  // Rattachement produit → producteur, lu depuis la base (pas de registre local).
-  const { data: producer } = useGetProducerOfProductQuery(id || '', { skip: !id });
-
-  const [updateCart, { isLoading: isAdding }] = useUpdateCartMutation();
-  const [createReview, { isLoading: isSubmittingReview }] = useCreateProductReviewMutation();
-  const { isAuthenticated } = useSelector(selectUser);
-
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
 
+  // currentData évite d'afficher la fiche précédente pendant un changement d'URL.
   const {
-    data: product,
+    currentData: product,
     isLoading,
+    isFetching,
     isError,
+    error,
     refetch,
   } = useGetProductDetailsQuery(id || '', { skip: !id });
-
-  const handleSubmitReview = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isAuthenticated) {
-      toast.error('Veuillez vous connecter pour laisser un avis');
-      return;
-    }
-    if (!rating || !comment.trim()) {
-      toast.error('Veuillez remplir tous les champs');
-      return;
-    }
-    try {
-      await createReview({ id: id!, rating, comment }).unwrap();
-      toast.success('Votre avis a été publié avec succès');
-      setRating(5);
-      setComment('');
-      refetch(); // Rafraîchir les données du produit pour voir le nouvel avis
-    } catch (err: any) {
-      toast.error(err?.data?.message || 'Erreur lors de la publication de l\'avis');
-    }
-  };
+  const { currentData: producer } = useGetProducerOfProductQuery(id || '', { skip: !id });
+  const [updateCart, { isLoading: isAdding }] = useUpdateCartMutation();
+  const [createReview, { isLoading: isSubmittingReview }] = useCreateProductReviewMutation();
 
   useEffect(() => {
+    setSelectedImageIndex(0);
+    setFailedImage(null);
+    setSelectedVariationIndex(0);
+    setQuantity(1);
+    setRating(5);
+    setComment('');
     window.scrollTo(0, 0);
   }, [id]);
 
-  const currentVariation = product?.variations && product.variations.length > 0
-    ? product.variations[selectedVariationIndex]
-    : null;
-
-  const isInStock = currentVariation ? currentVariation.countInStock > 0 : (product ? product.countInStock || 0 : 0) > 0;
-  const currentPrice = currentVariation ? currentVariation.price : (product?.price || 0);
-  const currentOriginalPrice = currentVariation ? currentVariation.originalPrice : product?.originalPrice;
+  const images = Array.isArray(product?.images) ? product.images.filter((image) => typeof image === 'string' && image.trim()) : [];
+  const benefits = Array.isArray(product?.benefits) ? product.benefits.filter(Boolean) : [];
+  const ingredients = Array.isArray(product?.ingredients) ? product.ingredients.filter(Boolean) : [];
+  const variations = Array.isArray(product?.variations) ? product.variations.filter(Boolean) : [];
+  const reviews = Array.isArray(product?.reviews) ? product.reviews.filter(Boolean) : [];
+  const currentVariation = variations[selectedVariationIndex] || variations[0];
+  const currentImage = images[selectedImageIndex] || images[0];
+  const availableStock = Math.floor(numberOrNull(currentVariation ? currentVariation.countInStock : product?.countInStock) ?? 0);
+  const isInStock = availableStock > 0;
+  const currentPrice = numberOrNull(currentVariation ? currentVariation.price : product?.price);
+  const currentOriginalPrice = numberOrNull(currentVariation ? currentVariation.originalPrice : product?.originalPrice);
   const currentWeight = currentVariation ? currentVariation.weight : product?.weight;
-
-  const productDesc = product?.description || "Découvrez ce produit de terroir tunisien exceptionnel sur ROOT history.";
+  const discount = currentPrice !== null && currentOriginalPrice !== null && currentOriginalPrice > currentPrice
+    ? Math.round(((currentOriginalPrice - currentPrice) / currentOriginalPrice) * 100)
+    : 0;
+  const reviewCount = numberOrNull(product?.reviewCount) ?? reviews.length;
+  const averageRating = numberOrNull(product?.rating) ?? 0;
   const productUrl = `${getSiteUrl()}/product/${id}`;
-  const productImage = product?.images?.[0] || "";
+  const productDescription = product?.description || 'Découvrez ce produit du terroir tunisien sur ROOT history.';
 
-  // Structured Data (JSON-LD)
-  const jsonLd = {
-    "@context": "https://schema.org/",
-    "@type": "Product",
-    "name": product?.name,
-    "image": product?.images,
-    "description": productDesc,
-    "brand": {
-      "@type": "Brand",
-      "name": "ROOT history"
-    },
-    "offers": {
-      "@type": "Offer",
-      "url": productUrl,
-      "priceCurrency": "TND",
-      "price": currentPrice,
-      "availability": isInStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock"
-    }
-  };
+  useEffect(() => {
+    setQuantity((previous) => Math.min(previous, Math.max(1, availableStock)));
+  }, [availableStock]);
 
   const handleAddToCart = async () => {
-    if (product) {
-      try {
-        await updateCart({
-          productId: product._id,
-          variationId: currentVariation?._id,
-          quantity,
-        }).unwrap();
-        navigate('/panier');
-      } catch (err) {
-        console.error('Erreur:', err);
-        alert('Veuillez vous connecter pour gérer votre panier.');
+    if (!product || !isInStock || currentPrice === null) return;
+    try {
+      await updateCart({
+        productId: product._id,
+        variationId: currentVariation?._id,
+        quantity: Math.min(quantity, availableStock),
+      }).unwrap();
+      navigate('/panier');
+    } catch (caught) {
+      const apiError = caught as { status?: number; data?: { message?: string } };
+      if (apiError.status === 401) {
+        toast.error('Connectez-vous pour ajouter ce produit au panier.');
+        navigate('/login', { state: { from: { pathname: `/product/${id}` } } });
+      } else {
+        toast.error(apiError.data?.message || "Impossible d'ajouter ce produit au panier. Réessayez.");
       }
     }
   };
 
-  // ── Loading ──
-  if (isLoading) {
+  const handleSubmitReview = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!isAuthenticated) {
+      toast.error('Veuillez vous connecter pour laisser un avis.');
+      return;
+    }
+    if (!id || !rating || !comment.trim()) {
+      toast.error('Veuillez remplir tous les champs.');
+      return;
+    }
+    try {
+      await createReview({ id, rating, comment: comment.trim() }).unwrap();
+      toast.success('Votre avis a été publié avec succès.');
+      setRating(5);
+      setComment('');
+      refetch();
+    } catch (caught) {
+      const apiError = caught as { data?: { message?: string } };
+      toast.error(apiError.data?.message || "Erreur lors de la publication de l'avis.");
+    }
+  };
+
+  if ((isLoading || isFetching) && !product) {
     return (
-      <div className="min-h-screen bg-[#FDFCF9] flex flex-col items-center justify-center px-4">
-        <Loader2 className="h-8 w-8 sm:h-10 sm:w-10 animate-spin text-[#357A32] mb-3 sm:mb-4" />
-        <p
-          className="
-            text-[9px] sm:text-xs
-            font-seasons uppercase tracking-widest text-gray-400
-          "
-        >
-          Préparation de la fiche...
-        </p>
+      <div role="status" className="flex min-h-[55vh] flex-col items-center justify-center bg-[#faf9f5] px-4 text-[#4B2E05]">
+        <Loader2 className="mb-4 h-9 w-9 animate-spin text-[#357A32]" aria-hidden="true" />
+        <p className="font-seasons text-sm">Préparation de la fiche produit…</p>
       </div>
     );
   }
 
-  // ── Error ──
   if (isError || !product) {
+    const notFound = !isError || (error && 'status' in error && error.status === 404);
     return (
-      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center px-4">
-        <div
-          className="
-            bg-white p-6 sm:p-8 md:p-10
-            rounded-2xl sm:rounded-[2rem]
-            shadow-sm text-center
-            max-w-sm sm:max-w-md
-            border border-gray-100
-          "
-        >
-          <AlertCircle className="h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12 text-red-400 mx-auto mb-3 sm:mb-4" />
-          <h2
-            className="
-              font-seasons text-[#4B2E05]
-              text-lg sm:text-xl md:text-2xl
-              mb-3 sm:mb-4
-            "
-          >
-            Produit introuvable
-          </h2>
-          <button
-            onClick={() => navigate('/products')}
-            className="
-              bg-[#4B2E05] text-white
-              px-6 py-2.5 sm:px-8 sm:py-3
-              rounded-lg sm:rounded-xl
-              hover:bg-[#357A32] transition-all
-              font-seasons
-              text-[9px] sm:text-[10px]
-              uppercase tracking-widest
-            "
-          >
-            Retour à la boutique
-          </button>
+      <div className="flex min-h-[55vh] items-center justify-center bg-[#faf9f5] px-4 py-12">
+        <div role="alert" className="w-full max-w-md rounded-3xl border border-[#ece8df] bg-white p-8 text-center shadow-sm">
+          <AlertCircle className="mx-auto mb-4 h-10 w-10 text-[#a25242]" aria-hidden="true" />
+          <h1 className="font-seasons text-2xl text-[#4B2E05]">{notFound ? 'Produit introuvable' : 'Fiche produit indisponible'}</h1>
+          <p className="mt-3 text-sm leading-relaxed text-gray-600">
+            {notFound ? "Ce produit n'est plus disponible dans notre boutique." : "Nous n'avons pas pu charger ce produit. Vérifiez votre connexion et réessayez."}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            {!notFound && <button type="button" onClick={() => refetch()} className="rounded-xl bg-[#357A32] px-5 py-3 text-sm font-semibold text-white hover:bg-[#285d26]">Réessayer</button>}
+            <Link to="/products" className="rounded-xl border border-[#d9d3c7] px-5 py-3 text-sm font-semibold text-[#4B2E05] hover:bg-[#F5F2EA]">Retour à la boutique</Link>
+          </div>
         </div>
       </div>
     );
   }
 
+  const jsonLd = {
+    '@context': 'https://schema.org/',
+    '@type': 'Product',
+    name: product.name,
+    ...(images.length ? { image: images } : {}),
+    description: productDescription,
+    brand: { '@type': 'Brand', name: 'ROOT history' },
+    ...(currentPrice !== null ? {
+      offers: {
+        '@type': 'Offer',
+        url: productUrl,
+        priceCurrency: 'TND',
+        price: currentPrice,
+        availability: isInStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      },
+    } : {}),
+  };
+
   return (
-    <div className="min-h-screen bg-[#F5F2EA]">
-      {product && (
-        <Helmet>
-          <title>{`${product.name} | ROOT history`}</title>
-          <meta name="description" content={product.description?.substring(0, 160)} />
-          <meta property="og:title" content={`${product.name} | ROOT history`} />
-          <meta property="og:description" content={product.description?.substring(0, 160)} />
-          <meta property="og:image" content={product.images?.[0]} />
-          <meta property="og:type" content="product" />
-          <link rel="canonical" href={productUrl} />
-          <meta property="product:price:amount" content={product.price?.toString()} />
-          <meta property="product:price:currency" content="TND" />
-          <script type="application/ld+json">
-            {JSON.stringify(jsonLd)}
-          </script>
-        </Helmet>
-      )}
-      <div
-        className="
-          max-w-7xl mx-auto
-          px-3 sm:px-4 md:px-6 lg:px-8
-          py-3 sm:py-6 md:py-8
-        "
-      >
-        {/* ── Bouton Retour ── */}
-        <button
-          onClick={() => navigate(-1)}
-          className="
-            group flex items-center
-            text-[#4B2E05] hover:text-[#357A32]
-            mb-4 sm:mb-8 md:mb-12
-            font-seasons
-            text-[10px] sm:text-xs md:text-sm
-            uppercase tracking-widest
-            transition-colors
-          "
-        >
-          <ArrowLeft
-            className="
-              h-3.5 w-3.5 sm:h-4 sm:w-4
-              mr-1.5 sm:mr-2
-              group-hover:-translate-x-1 transition-transform
-            "
-          />
-          Retour
-        </button>
+    <div className="min-h-screen bg-[#faf9f5] pb-16 sm:pb-24">
+      <Helmet>
+        <title>{`${product.name} | ROOT history`}</title>
+        <meta name="description" content={productDescription.slice(0, 160)} />
+        <meta property="og:title" content={`${product.name} | ROOT history`} />
+        <meta property="og:description" content={productDescription.slice(0, 160)} />
+        {images[0] && <meta property="og:image" content={images[0]} />}
+        <meta property="og:type" content="product" />
+        <link rel="canonical" href={productUrl} />
+        {currentPrice !== null && <meta property="product:price:amount" content={String(currentPrice)} />}
+        <meta property="product:price:currency" content="TND" />
+        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      </Helmet>
 
-        {/* ── Layout principal ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 lg:gap-16 items-start">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <Link to="/products" className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-[#4B2E05] transition-colors hover:text-[#357A32] sm:mb-8">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Retour à la boutique
+        </Link>
 
-          {/* ═══════════════════
-              SECTION IMAGES
-          ═══════════════════ */}
-          <div className="space-y-3 sm:space-y-4">
-            {/* Image principale */}
-            <div
-              className="
-                bg-white overflow-hidden border border-gray-100
-                rounded-2xl sm:rounded-3xl md:rounded-[2.5rem]
-                shadow-sm
-                aspect-square relative
-              "
-            >
-              <img
-                src={product.images[selectedImageIndex]}
-                alt={product.name}
-                className="
-                  w-full h-full object-cover
-                  transition-transform duration-700
-                  sm:hover:scale-105
-                "
-                loading="lazy"
-              />
-
-              {/* Badge Promo */}
-              {currentOriginalPrice &&
-                currentOriginalPrice > currentPrice && (
-                  <div
-                    className="
-                      absolute top-3 left-3 sm:top-4 sm:left-4
-                      bg-[#4B2E05] text-white
-                      px-2 py-0.5 sm:px-3 sm:py-1
-                      rounded-md sm:rounded-lg
-                      text-[8px] sm:text-[10px]
-                      font-seasons font-bold
-                    "
-                  >
-                    -{Math.round(
-                      ((currentOriginalPrice - currentPrice) /
-                        currentOriginalPrice) *
-                        100
-                    )}
-                    %
-                  </div>
-                )}
+        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-2 lg:gap-14 xl:gap-20">
+          <div className="space-y-3">
+            <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-3xl border border-[#ece8df] bg-white sm:aspect-square">
+              {currentImage && currentImage !== failedImage ? (
+                <img
+                  src={currentImage}
+                  alt={product.name}
+                  className="h-full w-full object-contain"
+                  onError={() => setFailedImage(currentImage)}
+                  loading="eager"
+                />
+              ) : (
+                <div role="img" aria-label="Image du produit indisponible" className="flex flex-col items-center gap-3 p-6 text-center text-[#8b9684]">
+                  <ImageOff className="h-10 w-10" aria-hidden="true" />
+                  <span className="text-sm">Image indisponible</span>
+                </div>
+              )}
+              {discount > 0 && <span className="absolute left-4 top-4 rounded-full bg-[#4B2E05] px-3 py-1.5 text-xs font-bold text-white">−{discount} %</span>}
             </div>
-
-            {/* Thumbnails */}
-            {product.images.length > 1 && (
-              <div
-                className="
-                  flex gap-2 sm:gap-3
-                  overflow-x-auto pb-2
-                  scrollbar-hide snap-x snap-mandatory
-                  sm:grid sm:grid-cols-4 sm:gap-3 md:gap-4
-                  sm:overflow-visible sm:pb-0
-                "
-              >
-                {product.images.map((image, index) => (
+            {images.length > 1 && (
+              <div className="flex gap-3 overflow-x-auto pb-2" aria-label="Photos du produit">
+                {images.map((image, index) => (
                   <button
-                    key={index}
-                    onClick={() => setSelectedImageIndex(index)}
-                    className={`
-                      flex-shrink-0 snap-start
-                      w-16 h-16 sm:w-auto sm:h-auto
-                      rounded-lg sm:rounded-xl
-                      overflow-hidden aspect-square
-                      border-2 transition-all
-                      ${selectedImageIndex === index
-                        ? 'border-[#357A32] shadow-md scale-105'
-                        : 'border-transparent opacity-50 hover:opacity-80'
-                      }
-                    `}
+                    key={`${image}-${index}`}
+                    type="button"
+                    onClick={() => { setSelectedImageIndex(index); setFailedImage(null); }}
+                    aria-label={`Voir la photo ${index + 1}`}
+                    aria-pressed={selectedImageIndex === index}
+                    className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white sm:h-20 sm:w-20 ${selectedImageIndex === index ? 'border-[#357A32]' : 'border-transparent'}`}
                   >
-                    <img
-                      src={image}
-                      alt=""
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
+                    <img src={image} alt="" className="h-full w-full object-cover" loading="lazy" />
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          {/* ═══════════════════
-              SECTION INFOS
-          ═══════════════════ */}
-          <div className="flex flex-col">
-
-            {/* Badge stock */}
-            <div
-              className="
-                inline-flex items-center gap-1.5 sm:gap-2
-                px-2 py-0.5 sm:px-2.5 sm:py-1
-                bg-[#357A32]/10 text-[#357A32]
-                rounded-full
-                text-[7px] sm:text-[8px] md:text-[9px]
-                font-black uppercase tracking-widest
-                w-fit mb-3 sm:mb-4
-              "
-            >
-              <div
-                className={`
-                  w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full
-                  ${isInStock ? 'bg-[#357A32] animate-pulse' : 'bg-red-500'}
-                `}
-              />
-              {isInStock ? 'En Stock' : 'Épuisé'}
-            </div>
-
-            {/* Nom du produit */}
-            <h1
-              className="
-                font-seasons text-[#4B2E05]
-                text-xl sm:text-3xl md:text-4xl lg:text-5xl
-                mb-2 sm:mb-3
-                leading-tight
-              "
-            >
-              {product.name}
-            </h1>
-
-            {/* Notes + Avis */}
-            <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
-              <div className="flex items-center text-yellow-400">
-                {[...Array(5)].map((_, i) => (
-                  <Star
-                    key={i}
-                    className={`
-                      h-3 w-3 sm:h-3.5 sm:w-3.5 md:h-4 md:w-4
-                      ${i < Math.floor(product.rating)
-                        ? 'fill-current'
-                        : 'text-gray-200'
-                      }
-                    `}
-                  />
-                ))}
-              </div>
-              <span
-                className="
-                  font-seasons text-gray-500
-                  text-[9px] sm:text-[10px] md:text-xs
-                  tracking-wider
-                "
-              >
-                {product.rating} ({product.reviewCount} avis)
+          <div className="flex flex-col lg:py-2">
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#66835b]">{product.category || 'Terroir tunisien'}</span>
+              <span className={`rounded-full px-3 py-1 text-xs font-semibold ${isInStock ? 'bg-[#eaf3e6] text-[#357A32]' : 'bg-[#f8eae7] text-[#9c4d40]'}`}>
+                {isInStock ? 'En stock' : 'Épuisé'}
               </span>
             </div>
+            <h1 className="font-seasons text-3xl leading-tight text-[#4B2E05] sm:text-4xl xl:text-5xl">{product.name}</h1>
+            <a href="#avis" className="mt-4 inline-flex w-fit items-center gap-2 text-sm text-gray-600 hover:text-[#357A32]">
+              {reviewCount > 0 && <Star className="h-4 w-4 fill-[#d6a846] text-[#d6a846]" aria-hidden="true" />}
+              {reviewCount > 0 ? `${averageRating} / 5 · ${reviewCount} avis` : 'Aucun avis pour le moment'}
+            </a>
 
-            {/* Prix */}
-            <div className="flex items-baseline gap-2 sm:gap-3 mb-4 sm:mb-6">
-              <span
-                className="
-                  font-seasons text-[#4B2E05]
-                  text-2xl sm:text-3xl md:text-4xl
-                  font-bold
-                "
-              >
-                {currentPrice.toFixed(3)}
-                <span className="text-base sm:text-lg md:text-xl ml-1">
-                  DT
-                </span>
+            <div className="mt-6 flex flex-wrap items-baseline gap-3 border-b border-[#e9e5dc] pb-6">
+              <span className="font-seasons text-3xl font-bold text-[#4B2E05] sm:text-4xl">
+                {currentPrice === null ? 'Prix à confirmer' : <>{currentPrice.toFixed(3)} <span className="text-lg">DT</span></>}
               </span>
-              {currentOriginalPrice &&
-                currentOriginalPrice > currentPrice && (
-                  <span
-                    className="
-                      font-seasons text-gray-300 line-through
-                      text-sm sm:text-base md:text-lg
-                    "
-                  >
-                    {currentOriginalPrice.toFixed(3)}
-                  </span>
-                )}
+              {discount > 0 && currentOriginalPrice !== null && <span className="text-base text-gray-400 line-through">{currentOriginalPrice.toFixed(3)} DT</span>}
             </div>
 
-            {/* Sélecteur de Variations */}
-            {product.variations && product.variations.length > 1 && (
-              <div className="mb-6 sm:mb-8">
-                <span className="block font-seasons uppercase tracking-widest text-gray-400 text-[9px] sm:text-[10px] md:text-xs mb-3">
-                  Choisir le format
-                </span>
+            {variations.length > 1 && (
+              <div className="mt-6">
+                <p className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-gray-500">Choisir le format</p>
                 <div className="flex flex-wrap gap-2">
-                  {product.variations.map((v, idx) => (
+                  {variations.map((variation, index) => (
                     <button
-                      key={idx}
-                      onClick={() => setSelectedVariationIndex(idx)}
-                      className={`
-                        px-4 py-2 rounded-xl font-seasons text-xs sm:text-sm border transition-all
-                        ${selectedVariationIndex === idx
-                          ? 'bg-[#4B2E05] text-white border-[#4B2E05] shadow-md'
-                          : 'bg-white text-gray-600 border-gray-100 hover:border-gray-300'
-                        }
-                      `}
+                      key={variation._id || index}
+                      type="button"
+                      onClick={() => { setSelectedVariationIndex(index); setQuantity(1); }}
+                      aria-pressed={selectedVariationIndex === index}
+                      className={`rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors ${selectedVariationIndex === index ? 'border-[#357A32] bg-[#edf5e9] text-[#285d26]' : 'border-[#e8e5dc] bg-white text-[#4B2E05] hover:border-[#357A32]'}`}
                     >
-                      {v.weight}
+                      {variation.weight || `Format ${index + 1}`}
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Description */}
-            <p
-              className="
-                font-seasons leading-relaxed
-                text-sm sm:text-base md:text-lg
-                text-gray-600
-                mb-6 sm:mb-8
-              "
-            >
-              {product.description}
-            </p>
+            {product.description && <p className="mt-6 font-seasons text-sm leading-7 text-gray-600 sm:text-base">{product.description}</p>}
 
-            {/* ── Spécifications ── */}
-            <div
-              className="
-                grid grid-cols-2 gap-3 sm:gap-4
-                p-4 sm:p-5
-                bg-white rounded-xl sm:rounded-2xl
-                border border-gray-100 shadow-sm
-                mb-6 sm:mb-8
-              "
-            >
+            <dl className="mt-6 grid grid-cols-2 gap-4 rounded-2xl border border-[#ece8df] bg-white p-5">
               <div>
-                <span
-                  className="
-                    block font-seasons uppercase tracking-widest
-                    text-gray-400
-                    text-[9px] sm:text-[10px] md:text-xs
-                    mb-0.5 sm:mb-1
-                  "
-                >
-                  Poids net
-                </span>
-                <span
-                  className="
-                    text-[#4B2E05] font-seasons font-medium
-                    text-xs sm:text-sm md:text-base
-                  "
-                >
-                  {currentWeight}
-                </span>
+                <dt className="text-xs font-bold uppercase tracking-wider text-gray-500">Poids net</dt>
+                <dd className="mt-1 font-seasons text-sm text-[#4B2E05] sm:text-base">{currentWeight || 'Non renseigné'}</dd>
               </div>
               <div>
-                <span
-                  className="
-                    block font-seasons uppercase tracking-widest
-                    text-gray-400
-                    text-[9px] sm:text-[10px] md:text-xs
-                    mb-0.5 sm:mb-1
-                  "
-                >
-                  Origine
-                </span>
-                <span
-                  className="
-                    text-[#4B2E05] font-seasons font-medium
-                    text-xs sm:text-sm md:text-base
-                  "
-                >
-                  {product.origin}
-                </span>
-                {producer ? (
-                  <Link
-                    to={`/producteurs/${producer.slug}`}
-                    className="block mt-1.5 text-[#357A32] hover:text-[#4B2E05] font-seasons font-medium text-xs sm:text-sm underline underline-offset-4 transition-colors"
-                  >
-                    Produit par {producer.name} · {producer.locality}
-                  </Link>
-                ) : null}
+                <dt className="text-xs font-bold uppercase tracking-wider text-gray-500">Origine</dt>
+                <dd className="mt-1 font-seasons text-sm text-[#4B2E05] sm:text-base">{product.origin || 'Non renseignée'}</dd>
+                {producer?.slug && <dd className="mt-1"><Link to={`/producteurs/${producer.slug}`} className="text-sm font-medium text-[#357A32] underline underline-offset-4">Produit par {producer.name}{producer.locality ? ` · ${producer.locality}` : ''}</Link></dd>}
               </div>
-
-              {/* Bienfaits */}
-              <div className="col-span-2 pt-3 border-t border-gray-50">
-                <span
-                  className="
-                    block font-seasons uppercase tracking-widest
-                    text-gray-400
-                    text-[9px] sm:text-[10px] md:text-xs
-                    mb-1.5 sm:mb-2
-                  "
-                >
-                  Bienfaits
-                </span>
-                <div className="flex flex-wrap gap-1 sm:gap-1.5">
-                  {product.benefits.map((benefit, index) => (
-                    <span
-                      key={index}
-                      className="
-                        font-seasons
-                        text-[#357A32] bg-[#357A32]/5
-                        px-1.5 py-0.5 sm:px-2 sm:py-1
-                        rounded sm:rounded-md
-                        text-[10px] sm:text-xs md:text-sm
-                      "
-                    >
-                      {benefit}
-                    </span>
-                  ))}
+              {ingredients.length > 0 && (
+                <div className="col-span-2 border-t border-[#f0ede7] pt-4">
+                  <dt className="text-xs font-bold uppercase tracking-wider text-gray-500">Ingrédients</dt>
+                  <dd className="mt-2 font-seasons text-sm leading-relaxed text-[#4B2E05]">{ingredients.join(', ')}</dd>
                 </div>
+              )}
+              {benefits.length > 0 && (
+                <div className="col-span-2 border-t border-[#f0ede7] pt-4">
+                  <dt className="text-xs font-bold uppercase tracking-wider text-gray-500">Bienfaits</dt>
+                  <dd className="mt-2 flex flex-wrap gap-2">{benefits.map((benefit, index) => <span key={`${benefit}-${index}`} className="rounded-full bg-[#edf5e9] px-3 py-1 text-xs font-medium text-[#357A32]">{benefit}</span>)}</dd>
+                </div>
+              )}
+            </dl>
+
+            <div className="mt-6 flex flex-wrap items-stretch gap-3">
+              <div role="group" aria-label="Quantité" className="flex h-12 items-center rounded-xl border border-[#e3dfd5] bg-white">
+                <button type="button" aria-label="Diminuer la quantité" disabled={quantity <= 1 || !isInStock} onClick={() => setQuantity((previous) => Math.max(1, previous - 1))} className="flex h-full w-11 items-center justify-center text-[#4B2E05] disabled:opacity-40"><Minus className="h-4 w-4" aria-hidden="true" /></button>
+                <span aria-live="polite" className="w-8 text-center text-sm font-semibold text-[#4B2E05]">{quantity}</span>
+                <button type="button" aria-label="Augmenter la quantité" disabled={!isInStock || quantity >= availableStock} onClick={() => setQuantity((previous) => Math.min(availableStock, previous + 1))} className="flex h-full w-11 items-center justify-center text-[#4B2E05] disabled:opacity-40"><Plus className="h-4 w-4" aria-hidden="true" /></button>
               </div>
-            </div>
-
-            {/* ── Actions (Desktop) ── */}
-            <div className="hidden sm:block space-y-4">
-              <div className="flex items-center gap-3">
-                {/* Quantité */}
-                <div
-                  className="
-                    flex items-center
-                    bg-white border border-gray-200
-                    rounded-lg sm:rounded-xl
-                    p-0.5 sm:p-1
-                    shadow-sm
-                  "
-                >
-                  <button
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="
-                      p-1.5 sm:p-2
-                      text-[#4B2E05]
-                      hover:bg-gray-50 rounded-md
-                      transition-colors
-                    "
-                  >
-                    <Minus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                  </button>
-                  <span
-                    className="
-                      w-8 sm:w-10
-                      text-center font-bold
-                      text-sm sm:text-base
-                    "
-                  >
-                    {quantity}
-                  </span>
-                  <button
-                    onClick={() =>
-                      setQuantity(
-                        Math.min(currentVariation ? currentVariation.countInStock : (product.countInStock || 0), quantity + 1)
-                      )
-                    }
-                    className="
-                      p-1.5 sm:p-2
-                      text-[#4B2E05]
-                      hover:bg-gray-50 rounded-md
-                      transition-colors
-                    "
-                  >
-                    <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                  </button>
-                </div>
-
-                {/* Ajouter au panier */}
-                <button
-                  onClick={handleAddToCart}
-                  disabled={!isInStock || isAdding}
-                  className={`
-                    flex-1 flex items-center justify-center gap-2
-                    h-11 sm:h-[52px]
-                    rounded-lg sm:rounded-xl
-                    font-seasons font-bold
-                    text-xs sm:text-sm md:text-base
-                    tracking-wider
-                    transition-all shadow-lg
-                    ${isInStock
-                      ? 'bg-[#4B2E05] text-white hover:bg-[#357A32] active:scale-[0.98]'
-                      : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    }
-                  `}
-                >
-                  {isAdding ? (
-                    <Loader2 className="animate-spin h-4 w-4" />
-                  ) : (
-                    <ShoppingCart className="h-4 w-4" />
-                  )}
-                  {isInStock ? 'Ajouter au panier' : 'Épuisé'}
-                </button>
-
-                {/* Favori 
-                <button
-                  className="
-                    h-11 sm:h-[52px] px-3 sm:px-4
-                    border border-gray-200
-                    rounded-lg sm:rounded-xl
-                    text-gray-400
-                    hover:text-red-400 hover:border-red-200
-                    active:bg-gray-50
-                    transition-all
-                  "
-                >
-                  <Heart className="h-4 w-4 sm:h-5 sm:w-5" />
-                </button>*/}
-              </div>
-            </div>
-
-            {/* ── Réassurance ── */}
-            <div
-              className="
-                mt-6 sm:mt-8 md:mt-10
-                grid grid-cols-3 gap-2 sm:gap-3
-                border-t border-gray-100
-                pt-6 sm:pt-8
-              "
-            >
-              {[
-                { icon: <Truck />, text: 'Livraison 48h' },
-                { icon: <Shield />, text: 'Paiement Cash' },
-                { icon: <Award />, text: 'Produit Pur' },
-              ].map((item, idx) => (
-                <div
-                  key={idx}
-                  className="flex flex-col items-center text-center"
-                >
-                  <div
-                    className="
-                      w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10
-                      bg-white rounded-lg sm:rounded-xl
-                      flex items-center justify-center
-                      shadow-sm border border-gray-50
-                      mb-1.5 sm:mb-2
-                    "
-                  >
-                    <span className="text-[#357A32]">
-                      {React.cloneElement(
-                        item.icon as React.ReactElement,
-                        {
-                          className:
-                            'h-3.5 w-3.5 sm:h-4 sm:w-4 md:h-[18px] md:w-[18px]',
-                        }
-                      )}
-                    </span>
-                  </div>
-                  <span
-                    className="
-                      font-seasons text-[#4B2E05]
-                      text-[9px] sm:text-xs md:text-sm
-                      leading-tight
-                    "
-                  >
-                    {item.text}
-                  </span>
-                </div>
-              ))}
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                disabled={!isInStock || currentPrice === null || isAdding}
+                className="flex h-12 min-w-[180px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#357A32] px-5 text-sm font-bold text-white transition-colors hover:bg-[#285d26] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
+              >
+                {isAdding ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShoppingCart className="h-4 w-4" aria-hidden="true" />}
+                {!isInStock ? 'Épuisé' : currentPrice === null ? 'Prix à confirmer' : 'Ajouter au panier'}
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* ═══════════════════════════════════════
-          SECTION AVIS CLIENTS
-      ═══════════════════════════════════════ */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 pb-16 sm:pb-24 pt-4 sm:pt-8 border-t border-[#4B2E05]/10 mt-8">
-        <h2 className="font-seasons text-2xl sm:text-3xl text-[#4B2E05] mb-6">Avis Clients</h2>
-        
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Formulaire d'ajout */}
-          <div className="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 h-fit">
-            <h3 className="font-seasons text-lg mb-4 text-[#4B2E05]">Laissez votre avis</h3>
+      <section id="avis" className="mx-auto mt-10 max-w-7xl scroll-mt-28 border-t border-[#e9e5dc] px-4 pt-10 sm:mt-16 sm:px-6 lg:px-8" aria-labelledby="reviews-title">
+        <h2 id="reviews-title" className="font-seasons text-2xl text-[#4B2E05] sm:text-3xl">Avis clients</h2>
+        <div className="mt-6 grid gap-6 lg:grid-cols-3">
+          <div className="h-fit rounded-2xl border border-[#ece8df] bg-white p-6">
+            <h3 className="font-seasons text-lg text-[#4B2E05]">Laissez votre avis</h3>
             {!isAuthenticated ? (
-              <div className="text-sm text-gray-500 bg-gray-50 p-4 rounded-xl text-center">
-                Veuillez vous <button onClick={() => navigate('/login')} className="text-[#357A32] font-bold underline">connecter</button> pour laisser un avis.
-              </div>
+              <p className="mt-4 text-sm leading-relaxed text-gray-600"><Link to="/login" state={{ from: { pathname: `/product/${id}` } }} className="font-semibold text-[#357A32] underline underline-offset-4">Connectez-vous</Link> pour laisser un avis.</p>
             ) : (
-              <form onSubmit={handleSubmitReview} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Note globale</label>
+              <form onSubmit={handleSubmitReview} className="mt-4 space-y-4">
+                <fieldset>
+                  <legend className="mb-2 text-xs font-bold uppercase text-gray-500">Votre note</legend>
                   <div className="flex gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => setRating(star)}
-                        className="focus:outline-none"
-                      >
-                        <Star className={`w-6 h-6 ${rating >= star ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} />
-                      </button>
-                    ))}
+                    {[1, 2, 3, 4, 5].map((star) => <button key={star} type="button" aria-label={`${star} étoile${star > 1 ? 's' : ''}`} aria-pressed={rating === star} onClick={() => setRating(star)}><Star className={`h-6 w-6 ${rating >= star ? 'fill-[#d6a846] text-[#d6a846]' : 'text-gray-300'}`} aria-hidden="true" /></button>)}
                   </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Votre commentaire</label>
-                  <textarea
-                    required
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    rows={4}
-                    className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-[#357A32] focus:border-transparent outline-none"
-                    placeholder="Qu'avez-vous pensé de ce produit ?"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={isSubmittingReview}
-                  className="w-full bg-[#4B2E05] text-white py-3 rounded-xl font-bold text-sm hover:bg-[#357A32] transition-colors flex justify-center items-center"
-                >
-                  {isSubmittingReview ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Publier mon avis'}
-                </button>
+                </fieldset>
+                <label className="block text-xs font-bold uppercase text-gray-500" htmlFor="review-comment">Votre commentaire</label>
+                <textarea id="review-comment" required value={comment} onChange={(event) => setComment(event.target.value)} rows={4} className="w-full rounded-xl border border-gray-200 p-3 text-sm outline-none focus:border-[#357A32]" placeholder="Qu'avez-vous pensé de ce produit ?" />
+                <button type="submit" disabled={isSubmittingReview} className="flex w-full items-center justify-center rounded-xl bg-[#4B2E05] px-4 py-3 text-sm font-semibold text-white hover:bg-[#357A32] disabled:opacity-60">{isSubmittingReview ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Publication en cours" /> : 'Publier mon avis'}</button>
               </form>
             )}
           </div>
-
-          {/* Liste des avis */}
-          <div className="lg:col-span-2 space-y-4">
-            {product.reviews && product.reviews.length > 0 ? (
-              product.reviews.map((review: any, idx: number) => (
-                <div key={idx} className="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-gray-100">
-                  <div className="flex justify-between items-start mb-3">
-                    <div>
-                      <span className="font-bold text-[#4B2E05] block">{review.name}</span>
-                      <span className="text-xs text-gray-400">
-                        {review.createdAt ? new Date(review.createdAt).toLocaleDateString('fr-FR') : 'Récemment'}
-                      </span>
-                    </div>
-                    <div className="flex text-yellow-400">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${i < review.rating ? 'fill-current' : 'text-gray-200'}`} />
-                      ))}
-                    </div>
+          <div className="space-y-4 lg:col-span-2">
+            {reviews.length > 0 ? reviews.map((review, index) => {
+              const date = review.createdAt ? new Date(review.createdAt) : null;
+              return (
+                <article key={review._id || index} className="rounded-2xl border border-[#ece8df] bg-white p-5 sm:p-6">
+                  <div className="flex items-start justify-between gap-4">
+                    <div><p className="font-semibold text-[#4B2E05]">{review.name || 'Client'}</p>{date && !Number.isNaN(date.getTime()) && <time dateTime={date.toISOString()} className="mt-1 block text-xs text-gray-500">{date.toLocaleDateString('fr-FR')}</time>}</div>
+                    <span className="inline-flex items-center gap-1 text-sm text-[#86651d]"><Star className="h-4 w-4 fill-[#d6a846] text-[#d6a846]" aria-hidden="true" /> {review.rating} / 5</span>
                   </div>
-                  <p className="text-sm text-gray-600 leading-relaxed">{review.comment}</p>
-                </div>
-              ))
-            ) : (
-              <div className="text-center py-12 bg-white rounded-2xl border border-dashed border-gray-200">
-                <p className="text-gray-500 font-seasons">Aucun avis pour le moment. Soyez le premier !</p>
-              </div>
-            )}
+                  <p className="mt-4 text-sm leading-relaxed text-gray-600">{review.comment}</p>
+                </article>
+              );
+            }) : <div className="rounded-2xl border border-dashed border-[#ded9ce] bg-white p-8 text-center text-sm text-gray-600">Aucun avis pour le moment. Soyez le premier !</div>}
           </div>
         </div>
-      </div>
-
-      {/* ═══════════════════════════════════════
-          BARRE D'ACTION STICKY — MOBILE UNIQUEMENT
-      ═══════════════════════════════════════ */}
-      <div
-        className="
-          fixed bottom-0 left-0 right-0 z-50
-          sm:hidden
-          bg-white/95 backdrop-blur-md
-          border-t border-gray-200
-          px-3 py-3
-          safe-area-bottom
-        "
-      >
-        <div className="flex items-center gap-2">
-          {/* Quantité compacte */}
-          <div
-            className="
-              flex items-center
-              bg-gray-50 border border-gray-200
-              rounded-lg
-              h-10
-            "
-          >
-            <button
-              onClick={() => setQuantity(Math.max(1, quantity - 1))}
-              className="px-2 h-full text-[#4B2E05]"
-            >
-              <Minus className="h-3 w-3" />
-            </button>
-            <span className="w-6 text-center font-bold text-xs">
-              {quantity}
-            </span>
-            <button
-              onClick={() =>
-                setQuantity(
-                  Math.min(currentVariation ? currentVariation.countInStock : (product.countInStock || 0), quantity + 1)
-                )
-              }
-              className="px-2 h-full text-[#4B2E05]"
-            >
-              <Plus className="h-3 w-3" />
-            </button>
-          </div>
-
-          {/* Bouton principal */}
-          <button
-            onClick={handleAddToCart}
-            disabled={!isInStock || isAdding}
-            className={`
-              flex-1 flex items-center justify-center gap-1.5
-              h-10 rounded-lg
-              font-seasons font-bold
-              text-[11px] tracking-wider
-              transition-all
-              ${isInStock
-                ? 'bg-[#4B2E05] text-white active:scale-[0.97]'
-                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-              }
-            `}
-          >
-            {isAdding ? (
-              <Loader2 className="animate-spin h-3.5 w-3.5" />
-            ) : (
-              <ShoppingCart className="h-3.5 w-3.5" />
-            )}
-            {isInStock
-              ? `Ajouter · ${(currentPrice * quantity).toFixed(3)} DT`
-              : 'Épuisé'}
-          </button>
-
-          {/* Favori 
-          <button
-            className="
-              h-10 w-10
-              flex items-center justify-center
-              border border-gray-200
-              rounded-lg
-              text-gray-400
-              active:text-red-400
-            "
-          >
-            <Heart className="h-4 w-4" />
-          </button>*/}
-        </div>
-      </div>
+      </section>
     </div>
   );
 };

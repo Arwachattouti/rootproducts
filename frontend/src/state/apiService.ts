@@ -27,8 +27,13 @@ const csrfBaseQuery: typeof rawBaseQuery = async (args, api, extraOptions) => {
 const unwrapList = <T,>(response: T[] | { data: T[] }): T[] =>
     Array.isArray(response) ? response : (response?.data ?? []);
 
-const unwrapItem = <T,>(response: T | { data: T | null }): T | null =>
-    (response as any)?.data ?? (response as T) ?? null;
+const unwrapItem = <T,>(response: T | { data: T | null } | null): T | null => {
+    if (response === null) return null;
+    if (typeof response === 'object' && 'data' in response) {
+        return (response as { data: T | null }).data ?? null;
+    }
+    return response;
+};
 
 export const apiService = createApi({
     reducerPath: 'api',
@@ -118,9 +123,12 @@ export const apiService = createApi({
                     : ['Product'],
         }),
 
-        getProductDetails: builder.query<Product, string>({
+        getProductDetails: builder.query<Product | null, string>({
             query: (id) => `products/${id}`,
-            providesTags: (result, error, id) => [{ type: 'Product', id }],
+            // L'API publique renvoie { success: true, data: produit }.
+            // Accepter aussi le produit brut pour les anciennes réponses en cache.
+            transformResponse: (response: Product | { data: Product | null }) => unwrapItem<Product>(response),
+            providesTags: (_result, _error, id) => [{ type: 'Product', id }],
         }),
 
         createProduct: builder.mutation<Product, Partial<Product>>({
