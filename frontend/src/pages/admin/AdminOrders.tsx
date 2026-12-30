@@ -35,7 +35,7 @@ import {
   type BadgeTone,
 } from '../../components/admin/ui';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
-import { writeHeaders } from '../../utils/csrf';
+import { readHeaders, writeHeaders } from '../../utils/csrf';
 
 type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
 
@@ -48,8 +48,13 @@ interface AdminOrder {
   isPaid?: boolean;
   createdAt?: string;
   trackingNumber?: string | null;
+  isDemo?: boolean;
+  notes?: string | null;
+  customerPhone?: string | null;
+  shippingCost?: number;
+  shippingAddress?: { street?: string; city?: string; postalCode?: string; country?: string; firstName?: string; lastName?: string; email?: string; phone?: string };
   user?: { firstName?: string; lastName?: string; email?: string } | null;
-  items?: Array<{ name?: string; quantity?: number; price?: number }>;
+  items?: Array<{ name?: string; quantity?: number; price?: number; variationWeight?: string | null }>;
 }
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
@@ -90,6 +95,7 @@ const AdminOrders: React.FC = () => {
   const [error, setError] = useState<FriendlyError | null>(null);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<'all' | OrderStatus>('all');
+  const [kind, setKind] = useState<'real' | 'demo' | 'all'>('real');
   // Le terme peut venir de la recherche globale de l'en-tête (`?q=`).
   const [searchParams] = useSearchParams();
   const [searchInput, setSearchInput] = useState(() => searchParams.get('q') || '');
@@ -102,9 +108,10 @@ const AdminOrders: React.FC = () => {
   const query = useMemo(() => {
     const params = new URLSearchParams({ page: String(page), limit: '20' });
     if (status !== 'all') params.set('status', status);
+    if (kind !== 'real') params.set('kind', kind);
     if (search.trim()) params.set('search', search.trim());
     return params.toString();
-  }, [page, search, status]);
+  }, [page, search, status, kind]);
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
@@ -112,7 +119,7 @@ const AdminOrders: React.FC = () => {
     try {
       const response = await fetch(`/api/orders?${query}`, {
         credentials: 'include',
-        headers: await writeHeaders({ 'Content-Type': 'application/json' }),
+        headers: readHeaders(),
       });
       if (!response.ok) {
         setError(await errorFromResponse(response, 'Impossible de charger les commandes.'));
@@ -142,7 +149,7 @@ const AdminOrders: React.FC = () => {
   // Changement de filtre → retour à la première page.
   useEffect(() => {
     setPage(1);
-  }, [status]);
+  }, [status, kind]);
 
   // Recherche « au repos » : on n'interroge le serveur qu'après 350 ms sans frappe.
   useEffect(() => {
@@ -160,6 +167,10 @@ const AdminOrders: React.FC = () => {
   }, [notice]);
 
   const changeStatus = async (order: AdminOrder, next: OrderStatus) => {
+    if (order.isDemo) {
+      setNotice({ type: 'error', text: 'Commande de démonstration : ne pas expédier.' });
+      return;
+    }
     const id = order.id || order._id;
     if (!id) return;
     setPendingId(id);
@@ -191,10 +202,10 @@ const AdminOrders: React.FC = () => {
     (order.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0);
 
   /* ── Statistiques : calculées depuis les données réellement chargées ── */
-  const pendingCount = orders.filter((order) => order.status === 'pending').length;
-  const paidTotal = orders.filter((order) => order.isPaid).reduce((sum, order) => sum + Number(order.total || 0), 0);
+  const pendingCount = orders.filter((order) => !order.isDemo && order.status === 'pending').length;
+  const paidTotal = orders.filter((order) => !order.isDemo && order.isPaid).reduce((sum, order) => sum + Number(order.total || 0), 0);
   const pageRevenue = orders
-    .filter((order) => order.status !== 'cancelled')
+    .filter((order) => !order.isDemo && order.status !== 'cancelled')
     .reduce((sum, order) => sum + Number(order.total || 0), 0);
 
   const statusActions = (order: AdminOrder) => {
@@ -204,7 +215,7 @@ const AdminOrders: React.FC = () => {
         <button type="button" onClick={() => setDetail(order)} className={ADMIN_ICON_BUTTON} aria-label="Voir le détail">
           <Eye className="h-4 w-4" aria-hidden="true" />
         </button>
-        {NEXT_STATUS[order.status]?.map((next) => (
+        {!order.isDemo && NEXT_STATUS[order.status]?.map((next) => (
           <AdminButton
             key={next}
             size="sm"
@@ -215,7 +226,7 @@ const AdminOrders: React.FC = () => {
             {next === 'cancelled' ? 'Annuler' : STATUS_LABEL[next]}
           </AdminButton>
         ))}
-        {id && (
+        {id && !order.isDemo && (
           <a
             href={`/api/orders/${id}/invoice`}
             target="_blank"
@@ -267,9 +278,9 @@ const AdminOrders: React.FC = () => {
         {/* 2. Cartes de statistiques — chiffres de la page courante */}
         <AdminStatGrid>
           <AdminStatCard
-            label="Commandes"
+            label={kind === 'demo' ? 'Démonstrations' : kind === 'all' ? 'Commandes et démonstrations' : 'Commandes réelles'}
             value={pagination.total}
-            hint="Toutes périodes confondues"
+            hint="Selon les filtres sélectionnés"
             icon={<ShoppingCart className="h-4 w-4" aria-hidden="true" />}
           />
           <AdminStatCard
@@ -278,8 +289,8 @@ const AdminOrders: React.FC = () => {
             hint={pendingCount > 0 ? 'À confirmer' : 'Rien à traiter'}
             tone={pendingCount > 0 ? 'warning' : 'neutral'}
           />
-          <AdminStatCard label="Montant de la page" value={money(pageRevenue)} hint="Hors commandes annulées" />
-          <AdminStatCard label="Encaissé (page)" value={money(paidTotal)} hint="Commandes marquées payées" />
+          <AdminStatCard label="Montant de la page" value={money(pageRevenue)} hint="Hors annulations et démonstrations" />
+          <AdminStatCard label="Encaissé (page)" value={money(paidTotal)} hint="Commandes réelles marquées payées" />
         </AdminStatGrid>
 
         {/* 3. Recherche et filtres */}
@@ -291,6 +302,15 @@ const AdminOrders: React.FC = () => {
             icon={<Search className="h-4 w-4" aria-hidden="true" />}
             label="Rechercher une commande"
           />
+          <AdminSelect
+            label="Type de commandes"
+            value={kind}
+            onChange={(event) => setKind(event.target.value as typeof kind)}
+          >
+            <option value="real">Commandes réelles</option>
+            <option value="demo">Démonstrations</option>
+            <option value="all">Toutes</option>
+          </AdminSelect>
           <AdminSelect
             label="Filtrer par statut"
             value={status}
@@ -313,11 +333,11 @@ const AdminOrders: React.FC = () => {
         ) : orders.length === 0 ? (
           <AdminCard flush>
             <AdminEmpty
-              title={search || status !== 'all' ? 'Aucune commande ne correspond' : 'Aucune commande pour le moment'}
+              title={search || status !== 'all' || kind !== 'real' ? 'Aucune commande ne correspond' : 'Aucune commande réelle pour le moment'}
               description={
-                search || status !== 'all'
-                  ? 'Modifiez le statut ou effacez la recherche pour voir les autres commandes.'
-                  : 'Les commandes passées sur la boutique apparaîtront ici dès la première vente.'
+                search || status !== 'all' || kind !== 'real'
+                  ? 'Modifiez les filtres ou effacez la recherche pour voir les autres commandes.'
+                  : 'Les ventes apparaîtront ici. Les commandes de démonstration restent accessibles via le filtre.'
               }
             />
           </AdminCard>
@@ -333,6 +353,7 @@ const AdminOrders: React.FC = () => {
                       <div className="min-w-0">
                         <p className="text-sm font-black text-gray-900">{id.slice(0, 8).toUpperCase()}</p>
                         <p className="text-xs text-gray-400">{date(order.createdAt)}</p>
+                        {order.isDemo && <AdminBadge tone="warning">DÉMO — NE PAS EXPÉDIER</AdminBadge>}
                       </div>
                       <AdminBadge tone={STATUS_TONE[order.status]} dot>
                         {STATUS_LABEL[order.status] || order.status}
@@ -375,6 +396,7 @@ const AdminOrders: React.FC = () => {
                         <AdminTd>
                           <p className="font-bold text-gray-900">{id.slice(0, 8).toUpperCase()}</p>
                           <p className="text-xs text-gray-400">{date(order.createdAt)}</p>
+                          {order.isDemo && <AdminBadge tone="warning">DÉMO — NE PAS EXPÉDIER</AdminBadge>}
                         </AdminTd>
                         <AdminTd>
                           {order.user ? (
@@ -438,7 +460,7 @@ const AdminOrderDetail: React.FC<{
     footer={
       order ? (
         <>
-          {NEXT_STATUS[order.status]?.map((next) => (
+          {!order.isDemo && NEXT_STATUS[order.status]?.map((next) => (
             <AdminButton
               key={next}
               size="sm"
@@ -458,6 +480,7 @@ const AdminOrderDetail: React.FC<{
   >
     {order && (
       <div className="space-y-5">
+        {order.isDemo && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-900">Commande de démonstration — ne pas expédier. {order.notes || ''}</div>}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <AdminField label="Client">
             <p className="text-sm font-semibold text-gray-800">
@@ -479,6 +502,17 @@ const AdminOrderDetail: React.FC<{
           </AdminField>
         </div>
 
+        {order.shippingAddress && (
+          <AdminField label="Destinataire et livraison">
+            <p className="text-sm font-semibold text-gray-800">{[order.shippingAddress.firstName, order.shippingAddress.lastName].filter(Boolean).join(' ') || 'Destinataire non renseigné'}</p>
+            <p className="text-sm text-gray-600">{order.shippingAddress.street}</p>
+            <p className="text-sm text-gray-600">{[order.shippingAddress.postalCode, order.shippingAddress.city, order.shippingAddress.country].filter(Boolean).join(' ')}</p>
+            <p className="text-sm text-gray-600">{order.shippingAddress.phone || order.customerPhone || 'Téléphone non renseigné'}</p>
+            {order.shippingAddress.email && <p className="text-sm text-gray-600">{order.shippingAddress.email}</p>}
+            {typeof order.shippingCost === 'number' && <p className="mt-1 text-xs text-gray-500">Livraison : {money(order.shippingCost)}</p>}
+          </AdminField>
+        )}
+
         <div>
           <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gray-400">Articles</p>
           {order.items?.length ? (
@@ -486,7 +520,7 @@ const AdminOrderDetail: React.FC<{
               {order.items.map((item, index) => (
                 <li key={`${item.name}-${index}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                   <span className="min-w-0 truncate text-gray-700">
-                    {item.name || 'Article'} <span className="text-gray-400">x {item.quantity || 0}</span>
+                    {item.name || 'Article'}{item.variationWeight ? ` (${item.variationWeight})` : ''} <span className="text-gray-400">x {item.quantity || 0}</span>
                   </span>
                   <span className="shrink-0 font-semibold text-gray-900">
                     {money(Number(item.price || 0) * Number(item.quantity || 0))}

@@ -155,15 +155,20 @@ function timingSafeEqual(a: string, b: string): boolean {
  * })
  */
 export const getCsrfToken = (req: Request, res: Response) => {
-  const token = generateCsrfToken();
+  const existing = req.cookies?.[CSRF_COOKIE_NAME];
+  const validExisting = typeof existing === 'string' && /^[0-9a-f]{64}$/i.test(existing);
+  // Ne pas remplacer le cookie à chaque requête : des écritures simultanées
+  // doivent pouvoir utiliser le même jeton pendant sa durée de vie.
+  const token = validExisting ? existing : generateCsrfToken();
 
-  res.cookie(CSRF_COOKIE_NAME, token, {
+  if (!validExisting) res.cookie(CSRF_COOKIE_NAME, token, {
     httpOnly: false,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     maxAge: 60 * 60 * 1000,
   });
 
+  res.setHeader('Cache-Control', 'no-store');
   res.json({
     success: true,
     csrfToken: token,

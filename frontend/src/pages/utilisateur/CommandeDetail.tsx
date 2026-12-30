@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useGetOrderByIdQuery } from '../../state/apiService';
 import {
   ArrowLeft,
@@ -10,32 +10,6 @@ import {
   AlertCircle,
   Loader2,
 } from 'lucide-react';
-
-interface OrderItem {
-  product: any;
-  name: string;
-  quantity: number;
-  price: number;
-  image?: string;
-}
-
-interface Order {
-  _id: string;
-  items: OrderItem[];
-  total: number;
-  status: string;
-  paymentStatus: string;
-  paymentMethod: string;
-  shippingAddress: {
-    street: string;
-    city: string;
-    postalCode: string;
-    country: string;
-  };
-  trackingNumber?: string;
-  discountApplied?: number;
-  createdAt: string;
-}
 
 const CommandeDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -106,6 +80,9 @@ const CommandeDetail: React.FC = () => {
     });
   };
 
+  const subtotal = order.items.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
+  const shippingCost = Number(order.shippingCost || 0);
+  const discount = Number(order.discountApplied || 0);
   const statusOrder = ['pending', 'confirmed', 'shipped', 'delivered'];
   const currentStatusIndex = statusOrder.indexOf(order.status);
 
@@ -190,7 +167,7 @@ const CommandeDetail: React.FC = () => {
                       />
                     )}
                     <div className="flex-1">
-                      <h4 className="font-semibold text-gray-900 mb-1">{item.name}</h4>
+                      <h4 className="font-semibold text-gray-900 mb-1">{item.name}{item.variationWeight ? ` (${item.variationWeight})` : ''}</h4>
                       <p className="text-sm text-gray-600 mb-2">Quantité: {item.quantity}</p>
                       <p className="font-semibold text-[#357A32]">{item.price} DT</p>
                     </div>
@@ -232,17 +209,21 @@ const CommandeDetail: React.FC = () => {
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Sous-total</span>
-                  <span className="font-semibold">{(order.total + (order.discountApplied || 0)).toFixed(2)} DT</span>
+                  <span className="font-semibold">{subtotal.toFixed(3)} DT</span>
                 </div>
-                {order.discountApplied && order.discountApplied > 0 && (
+                {discount > 0 && (
                   <div className="flex justify-between text-green-700">
                     <span>Réduction</span>
-                    <span className="font-semibold">-{order.discountApplied.toFixed(2)} DT</span>
+                    <span className="font-semibold">-{discount.toFixed(3)} DT</span>
                   </div>
                 )}
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Livraison</span>
+                  <span className="font-semibold">{shippingCost.toFixed(3)} DT</span>
+                </div>
                 <div className="border-t pt-3 flex justify-between text-base font-bold">
                   <span>Total</span>
-                  <span className="text-[#357A32]">{order.total.toFixed(2)} DT</span>
+                  <span className="text-[#357A32]">{Number(order.total).toFixed(3)} DT</span>
                 </div>
               </div>
             </div>
@@ -271,9 +252,9 @@ const CommandeDetail: React.FC = () => {
             {/* Need Help */}
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
               <p className="text-sm text-gray-700 mb-4">Vous avez une question sur votre commande ?</p>
-              <button className="w-full bg-[#357A32] text-white py-2 rounded-lg hover:bg-[#2a5c24] transition-colors text-sm font-semibold">
+              <Link to="/contact" className="block w-full rounded-lg bg-[#357A32] py-2 text-center text-sm font-semibold text-white hover:bg-[#2a5c24]">
                 Contacter le support
-              </button>
+              </Link>
             </div>
           </div>
         </div>

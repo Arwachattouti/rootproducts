@@ -39,7 +39,7 @@ jest.mock('../db/supabaseRest', () => ({
 }));
 
 import { loginUser } from '../controllers/UserController';
-import { csrfProtection } from '../middleware/CsrfMiddleware';
+import { csrfProtection, getCsrfToken } from '../middleware/CsrfMiddleware';
 import { protect, admin } from '../middleware/AuthMiddleware';
 
 const buildApp = () => {
@@ -92,6 +92,31 @@ describe('connexion administrateur', () => {
             .send({ email: ADMIN.email, password: 'MauvaisMotDePasse1!' });
         expect(response.status).toBe(401);
         expect(response.headers['set-cookie']).toBeUndefined();
+    });
+});
+
+describe('jeton CSRF', () => {
+    it('garde le même jeton entre requêtes concurrentes et ne le met pas en cache', async () => {
+        const app = express();
+        app.use(cookieParser());
+        app.get('/api/csrf-token', getCsrfToken);
+        const agent = request.agent(app);
+        const first = await agent.get('/api/csrf-token');
+        expect(first.body.csrfToken).toMatch(/^[0-9a-f]{64}$/);
+        const [second, third] = await Promise.all([agent.get('/api/csrf-token'), agent.get('/api/csrf-token')]);
+        expect(second.body.csrfToken).toBe(first.body.csrfToken);
+        expect(third.body.csrfToken).toBe(first.body.csrfToken);
+        expect(second.headers['cache-control']).toBe('no-store');
+        expect(second.headers['set-cookie']).toBeUndefined();
+    });
+
+    it('remplace un cookie mal formé', async () => {
+        const app = express();
+        app.use(cookieParser());
+        app.get('/api/csrf-token', getCsrfToken);
+        const response = await request(app).get('/api/csrf-token').set('Cookie', 'csrf-token=incorrect');
+        expect(response.body.csrfToken).toMatch(/^[0-9a-f]{64}$/);
+        expect(response.headers['set-cookie']).toBeDefined();
     });
 });
 

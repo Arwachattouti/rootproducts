@@ -13,18 +13,20 @@ import {
 import {
   useGetCartQuery,
   useUpdateCartMutation,
-  useRemoveFromCartMutation,
+  useGetShippingSettingsQuery,
 } from '../../state/apiService';
 import { useSelector } from 'react-redux';
+import toast from 'react-hot-toast';
 import { selectUser } from '../../state/slices/userSlice';
-import { getLineUnitPrice } from '../../utils/pricing';
+import { computeShippingCost, getLineUnitPrice } from '../../utils/pricing';
+import ProductImage from '../../components/ProductImage';
 
 const Cart: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useSelector(selectUser);
-  const { data: cart, isLoading } = useGetCartQuery(undefined, { skip: !isAuthenticated });
+  const { data: cart, isLoading, isError, refetch } = useGetCartQuery(undefined, { skip: !isAuthenticated });
+  const { data: shippingSettings } = useGetShippingSettingsQuery();
   const [updateCart, { isLoading: isUpdating }] = useUpdateCartMutation();
-  const [removeItem] = useRemoveFromCartMutation();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -33,25 +35,42 @@ const Cart: React.FC = () => {
   const totalAmount = useMemo(() => {
     // C-03 : prix de la variante choisie quand applicable
     return (
-      cart?.items.reduce((acc: number, item: any) => {
+      cart?.items.reduce((acc, item) => {
         return acc + getLineUnitPrice(item) * (item.quantity || 0);
       }, 0) || 0
     );
   }, [cart]);
 
-  const handleQuantityChange = async (
-    productId: string,
-    currentQty: number,
-    delta: number
-  ) => {
+  const shippingCost = shippingSettings
+    ? computeShippingCost(totalAmount, shippingSettings.standardShippingCost, shippingSettings.freeShippingThreshold)
+    : null;
+
+  const setQuantity = async (productId: string, variationId: string | null | undefined, quantity: number) => {
     if (isUpdating) return;
-    const newQuantity = currentQty + delta;
-    if (newQuantity <= 0) {
-      await removeItem(productId);
-    } else {
-      await updateCart({ productId, quantity: newQuantity });
+    try {
+      await updateCart({ productId, variationId: variationId || undefined, quantity: Math.max(0, quantity) }).unwrap();
+    } catch (caught) {
+      const error = caught as { status?: number; data?: { message?: string } };
+      if (error.status === 401) {
+        toast.error('Votre session a expiré. Reconnectez-vous.');
+        navigate('/login', { state: { from: { pathname: '/panier' } } });
+      } else {
+        toast.error(error.data?.message || 'Impossible de modifier le panier. Réessayez.');
+      }
     }
   };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex min-h-[55vh] items-center justify-center px-4 text-center">
+        <div className="max-w-md">
+          <h1 className="font-seasons text-3xl text-[#4B2E05]">Connectez-vous pour retrouver votre panier</h1>
+          <p className="mt-4 text-gray-600">Votre panier est associé à votre compte et reste privé.</p>
+          <Link to="/login" state={{ from: { pathname: '/panier' } }} className="mt-6 inline-block rounded-xl bg-[#357A32] px-6 py-3 font-semibold text-white">Se connecter</Link>
+        </div>
+      </div>
+    );
+  }
 
   // 1. Chargement
   if (isLoading) {
@@ -61,6 +80,18 @@ const Cart: React.FC = () => {
         <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-center">
           Récupération de votre sélection
         </span>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div role="alert" className="flex min-h-[55vh] items-center justify-center px-4 text-center">
+        <div>
+          <h1 className="font-seasons text-2xl text-[#4B2E05]">Impossible de charger votre panier</h1>
+          <p className="mt-3 text-gray-600">Vérifiez votre connexion et réessayez.</p>
+          <button type="button" onClick={() => refetch()} className="mt-5 rounded-xl bg-[#357A32] px-5 py-3 font-semibold text-white">Réessayer</button>
+        </div>
       </div>
     );
   }
@@ -125,23 +156,23 @@ const Cart: React.FC = () => {
 
        {/* LISTE PRODUITS */}
         <div className="lg:col-span-2 space-y-4 sm:space-y-6 md:space-y-8">
-          {cart.items.map((item: any) => {
+          {cart.items.map((item) => {
             if (!item.product) return null;
 
-            const { _id, name, images, weight } = item.product;
-            const imageUrl = images?.[0] || '/images/placeholder.png';
-            // C-03 : prix unitaire de la variante choisie (repli prix produit)
+            const { _id, name, images, weight, variations } = item.product;
+            const selectedVariation = variations?.find((variation: { _id?: string }) => variation._id === item.variationId);
+            // Chaque format est une ligne indépendante dans le panier.
             const formattedPrice = getLineUnitPrice(item).toFixed(3);
 
             return (
               <div
-                key={_id}
+                key={`${_id}-${item.variationId || 'standard'}`}
                 className="group relative bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem] border border-gray-50 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 md:gap-10 transition-all hover:shadow-2xl hover:shadow-gray-200/40"
               >
                 {/* Image produit */}
                 <div className="relative w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 shrink-0 overflow-hidden rounded-xl sm:rounded-2xl md:rounded-[2rem] bg-[#FDFCF9]">
-                  <img
-                    src={imageUrl}
+                  <ProductImage
+                    src={images?.[0]}
                     alt={name}
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
@@ -153,7 +184,7 @@ const Cart: React.FC = () => {
                     {name}
                   </h3>
                   <div className="inline-block px-2 sm:px-3 py-0.5 sm:py-1 bg-gray-50 rounded-md sm:rounded-lg text-xs sm:text-sm md:text-base lg:text-lg font-seasons uppercase tracking-widest mb-2 sm:mb-3 md:mb-4">
-                    {weight || 'Format Standard'}
+                    {selectedVariation?.weight || weight || 'Format Standard'}
                   </div>
                   <p className="text-[#357A32] font-seasons text-lg sm:text-xl md:text-2xl">
                     {formattedPrice}{' '}
@@ -166,7 +197,7 @@ const Cart: React.FC = () => {
                   <div className="flex items-center bg-[#FDFCF9] rounded-xl sm:rounded-2xl border border-gray-100 p-0.5 sm:p-1">
                     <button
                       disabled={isUpdating}
-                      onClick={() => handleQuantityChange(_id, item.quantity, -1)}
+                      onClick={() => setQuantity(_id, item.variationId, item.quantity - 1)}
                       className="p-2 sm:p-2.5 md:p-3 hover:text-[#357A32] text-gray-300 transition-colors disabled:opacity-20"
                       aria-label="Diminuer la quantité"
                     >
@@ -177,7 +208,7 @@ const Cart: React.FC = () => {
                     </span>
                     <button
                       disabled={isUpdating}
-                      onClick={() => handleQuantityChange(_id, item.quantity, 1)}
+                      onClick={() => setQuantity(_id, item.variationId, item.quantity + 1)}
                       className="p-2 sm:p-2.5 md:p-3 hover:text-[#357A32] text-gray-300 transition-colors disabled:opacity-20"
                       aria-label="Augmenter la quantité"
                     >
@@ -186,7 +217,8 @@ const Cart: React.FC = () => {
                   </div>
 
                   <button
-                    onClick={() => removeItem(_id)}
+                    onClick={() => setQuantity(_id, item.variationId, 0)}
+                    disabled={isUpdating}
                     className="h-10 w-10 sm:h-12 sm:w-12 md:h-14 md:w-14 flex items-center justify-center bg-red-50 text-red-400 hover:bg-red-500 hover:text-white rounded-xl sm:rounded-2xl transition-all shadow-sm"
                     title="Supprimer"
                     aria-label={`Supprimer ${name}`}
@@ -221,10 +253,10 @@ const Cart: React.FC = () => {
 
               <div className="flex justify-between items-center">
                 <span className="font-seasons text-sm sm:text-base">
-                  Frais de port
+                  Livraison estimée
                 </span>
-                <span className="text-[#357A32] font-bold uppercase text-[8px] sm:text-[9px] tracking-[0.15em] sm:tracking-[0.2em] bg-[#357A32]/5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
-                  Offerts
+                <span className="text-[#357A32] font-bold text-xs sm:text-sm">
+                  {shippingCost === null ? 'Calculée à l’étape suivante' : shippingCost === 0 ? 'Offerte' : `${shippingCost.toFixed(3)} DT`}
                 </span>
               </div>
 
@@ -232,12 +264,12 @@ const Cart: React.FC = () => {
 
               <div className="flex justify-between items-center pt-2 sm:pt-4">
                 <span className="font-seasons text-sm sm:text-base tracking-[0.15em] sm:tracking-[0.2em] text-[#4B2E05]">
-                  Total TTC
+                  {shippingCost === null ? 'Sous-total' : 'Total estimé'}
                 </span>
                 <div className="text-right">
                   <div className="flex items-baseline justify-end gap-1">
                     <span className="font-seasons text-2xl sm:text-3xl text-[#4B2E05]">
-                      {totalAmount.toFixed(3)}
+                      {(totalAmount + (shippingCost ?? 0)).toFixed(3)}
                     </span>
                     <span className="font-seasons text-sm sm:text-base text-[#357A32] tracking-widest">
                       DT

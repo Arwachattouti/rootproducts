@@ -96,11 +96,12 @@ export const sendPasswordResetEmail = async (email: string, resetUrl: string): P
 };
 
 export const sendOrderConfirmationEmail = async (order: any, user: any) => {
+  const subtotal = order.items.reduce((sum: number, item: any) => sum + Number(item.price) * Number(item.quantity), 0);
   const itemsList = order.items
     .map(
       (item: any) =>
         `<tr>
-        <td style="padding: 10px; border-bottom: 1px solid #ddd;">${item.name}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #ddd;">${escapeHtml(String(item.name || 'Produit'))}${item.variationWeight ? ` (${escapeHtml(String(item.variationWeight))})` : ''}</td>
         <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: center;">${item.quantity}</td>
         <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right;">${item.price} DT</td>
       </tr>`
@@ -133,7 +134,7 @@ export const sendOrderConfirmationEmail = async (order: any, user: any) => {
             <p>Merci de votre confiance !</p>
           </div>
           <div class="content">
-            <p>Bonjour ${user.name || 'Cher client'},</p>
+            <p>Bonjour ${escapeHtml(String(user.firstName || user.name || 'Cher client'))},</p>
             <p>Votre commande a été reçue avec succès et est en attente de confirmation.</p>
 
             <div class="order-info">
@@ -158,17 +159,18 @@ export const sendOrderConfirmationEmail = async (order: any, user: any) => {
             </table>
 
             <div style="text-align: right;">
-              ${order.discountApplied > 0 ? `<p><strong>Sous-total:</strong> ${order.total + order.discountApplied} DT</p>` : ''}
-              ${order.discountApplied > 0 ? `<p style="color: green;"><strong>Réduction:</strong> -${order.discountApplied} DT</p>` : ''}
-              <div class="total">Total: ${order.total} DT</div>
+              <p><strong>Sous-total:</strong> ${subtotal.toFixed(3)} DT</p>
+              ${Number(order.discountApplied) > 0 ? `<p style="color: green;"><strong>Réduction:</strong> -${Number(order.discountApplied).toFixed(3)} DT</p>` : ''}
+              <p><strong>Livraison:</strong> ${Number(order.shippingCost || 0).toFixed(3)} DT</p>
+              <div class="total">Total: ${Number(order.total).toFixed(3)} DT</div>
             </div>
 
             <div class="order-info">
               <p><strong>Adresse de livraison:</strong></p>
               <p>
-                ${order.shippingAddress.street}<br>
-                ${order.shippingAddress.postalCode} ${order.shippingAddress.city}<br>
-                ${order.shippingAddress.country}
+                ${escapeHtml(String(order.shippingAddress.street || ''))}<br>
+                ${escapeHtml(String(order.shippingAddress.postalCode || ''))} ${escapeHtml(String(order.shippingAddress.city || ''))}<br>
+                ${escapeHtml(String(order.shippingAddress.country || ''))}
               </p>
             </div>
 
@@ -181,7 +183,7 @@ export const sendOrderConfirmationEmail = async (order: any, user: any) => {
             <p>L'équipe Root Products</p>
           </div>
           <div class="footer">
-            <p>Ce message a été envoyé à ${user.email}</p>
+            <p>Ce message a été envoyé à ${escapeHtml(String(user.email))}</p>
             <p>© 2026 Root Products. Tous droits réservés.</p>
           </div>
         </div>

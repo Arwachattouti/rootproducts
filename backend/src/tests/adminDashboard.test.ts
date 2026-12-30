@@ -72,6 +72,14 @@ describe('getAdminDashboardStats', () => {
         expect(body.cancelledOrders).toBe(1);
     });
 
+    it('exclut les commandes de démonstration des ventes et des compteurs', async () => {
+        rows.orders.push({ id: 'demo', userId: 'u1', total: 999, status: 'pending', isDemo: true, createdAt: iso(0), items: [] });
+        const { body } = await run(getAdminDashboardStats);
+        expect(body.totalRevenue).toBe(74);
+        expect(body.totalOrders).toBe(5);
+        expect(body.pendingOrders).toBe(1);
+    });
+
     it('renvoie le contrat complet attendu par le frontend', async () => {
         const { body } = await run(getAdminDashboardStats);
         for (const key of [
@@ -167,6 +175,13 @@ describe('getAdminDashboardStats — robustesse (cas de la base presque vide)', 
 });
 
 describe('getAdminAnalytics', () => {
+    it('ne compte pas les commandes de démonstration', async () => {
+        rows.orders.push({ id: 'demo', userId: 'u1', total: 999, status: 'delivered', isDemo: true, createdAt: iso(0), items: [] });
+        const { body } = await run(getAdminAnalytics, { query: { days: '30' } });
+        expect(body.totalRevenue).toBe(74);
+        expect(body.totalOrders).toBe(4);
+    });
+
     it('calcule un panier moyen cohérent et exclut les annulées', async () => {
         const { body } = await run(getAdminAnalytics, { query: { days: '30' } });
         expect(body.totalOrders).toBe(4);

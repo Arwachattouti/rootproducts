@@ -18,6 +18,7 @@ interface InvoiceData {
     }>;
     total: number;
     discountApplied?: number;
+    shippingCost?: number;
     shippingAddress: {
       street?: string;
       city: string;
@@ -212,8 +213,8 @@ const drawInvoiceContent = (doc: PDFKit.PDFDocument, invoiceData: InvoiceData): 
     doc.fontSize(9).font('Helvetica').fillColor('#000');
     doc.text(productName, col1, yPos, { width: 250 });
     doc.text(item.quantity.toString(), col2, yPos, { width: 80, align: 'center' });
-    doc.text(item.price.toFixed(2), col3, yPos, { width: 50, align: 'right' });
-    doc.text(itemTotal.toFixed(2), col4, yPos, { width: 60, align: 'right' });
+    doc.text(Number(item.price).toFixed(3), col3, yPos, { width: 50, align: 'right' });
+    doc.text(itemTotal.toFixed(3), col4, yPos, { width: 60, align: 'right' });
 
     yPos += 25;
     itemCount++;
@@ -224,52 +225,27 @@ const drawInvoiceContent = (doc: PDFKit.PDFDocument, invoiceData: InvoiceData): 
     }
   }
 
-  // Totals section
+  // Totaux cohérents avec les montants enregistrés par la RPC.
   yPos += 15;
-  const totalsSectionY = yPos;
-
-  // Subtotal
-  if (invoiceData.order.discountApplied && invoiceData.order.discountApplied > 0) {
-    const subtotal = invoiceData.order.total + invoiceData.order.discountApplied;
-    doc
-      .fontSize(10)
-      .font('Helvetica')
-      .text('Sous-total:', col3, totalsSectionY, { width: 50, align: 'right' });
-    doc.text(subtotal.toFixed(2), col4, totalsSectionY, { width: 60, align: 'right' });
-
-    // Discount
-    doc.text('Réduction:', col3, totalsSectionY + 20, { width: 50, align: 'right' });
-    doc.fillColor('#28a745').text(`-${invoiceData.order.discountApplied.toFixed(2)}`, col4, totalsSectionY + 20, {
-      width: 60,
-      align: 'right',
-    });
-
-    // Total
-    doc
-      .fontSize(12)
-      .font('Helvetica-Bold')
-      .fillColor('#000')
-      .rect(col3 - 5, totalsSectionY + 45, 120, 25)
-      .fillAndStroke('#f0f0f0', '#333');
-
-    doc.fontSize(12).font('Helvetica-Bold').fillColor('#000');
-    doc.text('Total (DT):', col3, totalsSectionY + 50, { width: 50, align: 'right' });
-    doc.text(invoiceData.order.total.toFixed(2), col4, totalsSectionY + 50, { width: 60, align: 'right' });
-  } else {
-    // No discount, just show total
-    doc
-      .fontSize(12)
-      .font('Helvetica-Bold')
-      .rect(col3 - 5, totalsSectionY, 120, 25)
-      .fillAndStroke('#f0f0f0', '#333');
-
-    doc.fontSize(12).font('Helvetica-Bold').fillColor('#000');
-    doc.text('Total (DT):', col3, totalsSectionY + 5, { width: 50, align: 'right' });
-    doc.text(invoiceData.order.total.toFixed(2), col4, totalsSectionY + 5, { width: 60, align: 'right' });
+  const subtotal = invoiceData.order.items.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
+  const discount = Number(invoiceData.order.discountApplied || 0);
+  const shipping = Number(invoiceData.order.shippingCost || 0);
+  const totals = [
+    { label: 'Sous-total :', amount: subtotal },
+    ...(discount > 0 ? [{ label: 'Réduction :', amount: -discount }] : []),
+    { label: 'Livraison :', amount: shipping },
+    { label: 'Total (DT) :', amount: Number(invoiceData.order.total) },
+  ];
+  for (const [index, line] of totals.entries()) {
+    const isTotal = index === totals.length - 1;
+    doc.fontSize(isTotal ? 11 : 9).font(isTotal ? 'Helvetica-Bold' : 'Helvetica').fillColor('#000');
+    doc.text(line.label, col3 - 35, yPos, { width: 85, align: 'right' });
+    doc.text(line.amount.toFixed(3), col4, yPos, { width: 60, align: 'right' });
+    yPos += 20;
   }
 
   // Payment info
-  yPos = totalsSectionY + 80;
+  yPos += 20;
   doc.fontSize(10).font('Helvetica-Bold').text('Informations de paiement:', margin, yPos);
   doc.fontSize(9).font('Helvetica');
   doc.text(`Méthode: ${invoiceData.order.paymentMethod === 'cod' ? 'Paiement à la livraison' : invoiceData.order.paymentMethod || 'À déterminer'}`, margin, yPos + 20);

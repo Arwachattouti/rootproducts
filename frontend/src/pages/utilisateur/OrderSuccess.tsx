@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   CheckCircle2,
   Truck,
@@ -12,11 +12,24 @@ import {
 const OrderSuccess: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const orderId = (location.state as any)?.orderId;
+  const orderId = (location.state as { orderId?: string; total?: number; wasReplayed?: boolean } | null)?.orderId;
+  const total = (location.state as { total?: number } | null)?.total;
+  const wasReplayed = (location.state as { wasReplayed?: boolean } | null)?.wasReplayed;
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  if (!orderId) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center px-4 text-center">
+        <div><h1 className="font-seasons text-3xl text-[#4B2E05]">Aucune confirmation à afficher</h1>
+          <p className="mt-4 text-gray-600">Retrouvez vos achats enregistrés dans votre espace commandes.</p>
+          <Link to="/mes-commandes" className="mt-6 inline-block rounded-xl bg-[#357A32] px-5 py-3 font-semibold text-white">Mes commandes</Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
@@ -39,15 +52,15 @@ const OrderSuccess: React.FC = () => {
             Commande confirmée !
           </h1>
           <p className="font-seasons text-sm sm:text-base md:text-lg mb-8 sm:mb-10 md:mb-12 leading-relaxed max-w-lg mx-auto">
-            Merci pour votre confiance. Votre commande a été enregistrée avec
-            succès et est en cours de préparation.
+            {wasReplayed ? 'Votre commande précédente a bien été retrouvée.' : 'Merci pour votre confiance. Votre commande a bien été enregistrée.'}
           </p>
 
           {/* Order ID Display */}
           {orderId && (
             <div className="bg-[#357A32]/5 border border-[#357A32]/20 rounded-lg p-4 mb-8">
               <p className="text-xs sm:text-sm text-gray-600 mb-1">Numéro de commande</p>
-              <p className="text-lg sm:text-xl font-mono text-[#4B2E05]">#{orderId}</p>
+              <p className="break-all text-lg sm:text-xl font-mono text-[#4B2E05]">#{orderId}</p>
+              {typeof total === 'number' && Number.isFinite(total) && <p className="mt-2 text-sm font-semibold text-[#357A32]">Total enregistré : {total.toFixed(3)} DT</p>}
             </div>
           )}
 
@@ -83,7 +96,7 @@ const OrderSuccess: React.FC = () => {
                 1
               </div>
               <p className="font-seasons text-sm sm:text-base md:text-lg">
-                Vous allez recevoir un SMS de confirmation.
+                Retrouvez le suivi et le détail dans vos commandes.
               </p>
             </div>
             <div className="flex items-start sm:items-center gap-3 sm:gap-4">
@@ -128,10 +141,8 @@ const OrderSuccess: React.FC = () => {
 
         {/* Message de support */}
         <p className="text-center mt-6 sm:mt-8 text-xs sm:text-sm md:text-base font-seasons leading-relaxed px-2">
-          Une question ? Contactez notre service client au{' '}
-          <span className="text-[#357A32] font-bold whitespace-nowrap">
-            +216 -- --- ---
-          </span>
+          Une question ?{' '}
+          <Link to="/contact" className="font-bold text-[#357A32] underline underline-offset-4">Contactez-nous</Link>.
         </p>
       </div>
     </div>

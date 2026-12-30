@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import {
-  User as UserIcon, Package, Heart, Settings, LogOut,
-  MapPin, Lock, ChevronDown, CheckCircle2, Loader2, X, Eye, ShoppingCart, AlertTriangle
+  User as UserIcon, Package, Settings, LogOut,
+  MapPin, Lock, ChevronDown, CheckCircle2, Loader2, X, Eye, AlertTriangle
 } from 'lucide-react';
 import {
   useGetProfileQuery,
   useUpdateProfileMutation,
   useGetUserOrdersQuery,
-  useLogoutMutation,
-  useUpdateCartMutation
+  useLogoutMutation
 } from '../../state/apiService';
 import { useNavigate } from 'react-router-dom';
 
@@ -18,7 +17,7 @@ interface OrderItem {
   name: string;
   quantity: number;
   price: number;
-  image: string;
+  image?: string;
 }
 
 interface Order {
@@ -28,7 +27,7 @@ interface Order {
   status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
   items: OrderItem[];
   shippingAddress?: {
-    street: string;
+    street?: string;
     city: string;
     postalCode: string;
     country: string;
@@ -54,19 +53,7 @@ const Account: React.FC = () => {
     ? rawOrders 
     : (rawOrders && typeof rawOrders === 'object' && 'orders' in rawOrders ? (rawOrders as any).orders : []);
   
-  // ════════ BLOC DE DEBUG ════════
-  useEffect(() => {
-    console.log("🚀 === DEBUG : MON ESPACE === 🚀");
-    console.log("👤 Utilisateur connecté :", user);
-    console.log("🔑 ID Utilisateur :", user?._id || user?.id);
-    console.log("📦 Données brutes de l'API (rawOrders) :", rawOrders);
-    console.log("✅ Liste des commandes traitée (ordersList) :", ordersList);
-    console.log("----------------------------------");
-  }, [user, rawOrders, ordersList]);
-  // ════════════════════════════════
-
   const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
-  const [updateCart, { isLoading: isAddingToCart }] = useUpdateCartMutation();
   const [logout] = useLogoutMutation();
 
   const [formData, setFormData] = useState({

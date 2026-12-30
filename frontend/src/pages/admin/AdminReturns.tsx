@@ -24,7 +24,7 @@ import {
   type BadgeTone,
 } from '../../components/admin/ui';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
-import { writeHeaders } from '../../utils/csrf';
+import { readHeaders, writeHeaders } from '../../utils/csrf';
 
 type ReturnStatus = 'requested' | 'approved' | 'rejected' | 'in_transit' | 'received' | 'completed';
 
@@ -101,7 +101,7 @@ const AdminReturns: React.FC = () => {
       const params = status !== 'all' ? `?status=${status}` : '';
       const response = await fetch(`/api/returns${params}`, {
         credentials: 'include',
-        headers: await writeHeaders({ 'Content-Type': 'application/json' }),
+        headers: readHeaders(),
       });
       if (!response.ok) {
         setError(await errorFromResponse(response, 'Impossible de charger les retours.'));

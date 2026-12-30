@@ -1,8 +1,12 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Star, ShoppingCart, Loader2, Eye } from 'lucide-react';
+import { useSelector } from 'react-redux';
+import toast from 'react-hot-toast';
 import { Product } from '../types';
 import { useUpdateCartMutation } from '../state/apiService';
+import { selectUser } from '../state/slices/userSlice';
+import ProductImage from './ProductImage';
 
 interface ProductCardProps {
     product: Product;
@@ -10,6 +14,7 @@ interface ProductCardProps {
 
 const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     const navigate = useNavigate();
+    const { isAuthenticated } = useSelector(selectUser);
     const hasVariations = product.variations && product.variations.length > 0;
     
     const minPrice = hasVariations 
@@ -38,14 +43,27 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         e.preventDefault();
         e.stopPropagation();
 
-        if (isInStock) {
-            try {
-                await updateCart({ productId: product._id, quantity: 1 }).unwrap();
-            } catch (err) {
-                console.error("Erreur ajout panier:", err);
-                if ((err as any).status === 401) {
-                    navigate('/login');
-                }
+        if (!isInStock) return;
+        // Un produit avec formats doit d'abord être choisi sur sa fiche.
+        if (hasVariations) {
+            navigate(`/product/${product._id}`);
+            return;
+        }
+        if (!isAuthenticated) {
+            toast.error('Connectez-vous pour ajouter ce produit au panier.');
+            navigate('/login', { state: { from: { pathname: `/product/${product._id}` } } });
+            return;
+        }
+        try {
+            await updateCart({ productId: product._id, quantity: 1, increment: true }).unwrap();
+            toast.success('Produit ajouté au panier.');
+        } catch (err) {
+            const apiError = err as { status?: number; data?: { message?: string } };
+            if (apiError.status === 401) {
+                toast.error('Votre session a expiré. Reconnectez-vous.');
+                navigate('/login', { state: { from: { pathname: `/product/${product._id}` } } });
+            } else {
+                toast.error(apiError.data?.message || "Impossible d'ajouter ce produit au panier.");
             }
         }
     };
@@ -56,8 +74,8 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             
             {/* 1. Image & Badges */}
             <div className="relative h-48 md:h-64 overflow-hidden bg-gray-50 flex-shrink-0">
-                <img
-                    src={product.images[0]}
+                <ProductImage
+                    src={product.images?.[0]}
                     alt={product.name}
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     loading="lazy"
@@ -120,6 +138,8 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                     </div>
 
                     <button
+                        type="button"
+                        aria-label={hasVariations ? `Voir les formats de ${product.name}` : `Ajouter ${product.name} au panier`}
                         onClick={handleAddToCart}
                         disabled={!isInStock || isAdding}
                         className={`relative flex items-center justify-center h-9 w-9 md:h-12 md:w-12 rounded-lg md:rounded-xl transition-all duration-300 ${

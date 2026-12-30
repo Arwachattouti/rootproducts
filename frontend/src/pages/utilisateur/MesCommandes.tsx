@@ -3,20 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useGetUserOrdersQuery } from '../../state/apiService';
 import { Package, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
 
-interface OrderItem {
-  product: any;
-  quantity: number;
-  price: number;
-}
-
-interface Order {
-  _id: string;
-  items: OrderItem[];
-  total: number;
-  status: string;
-  paymentStatus: string;
-  createdAt: string;
-}
+import type { Order } from '../../types';
 
 const MesCommandes: React.FC = () => {
   const navigate = useNavigate();

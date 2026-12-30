@@ -38,6 +38,7 @@ describe('navigation et logo', () => {
     expect(within(navigation).getByRole('link', { name: 'Blog' }).getAttribute('href')).toBe('/blog');
     expect(within(navigation).getByRole('link', { name: 'Carte' }).getAttribute('href')).toBe('/carte');
     expect(within(navigation).queryByText(/producteurs|ateliers|contact|conseils/i)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Contact' }).getAttribute('href')).toBe('/contact');
     expect(screen.getByRole('link', { name: 'Connexion' }).getAttribute('href')).toBe('/login');
     expect(screen.getByRole('link', { name: 'Inscription' }).getAttribute('href')).toBe('/register');
     expect(screen.getByRole('img', { name: 'ROOT history' }).getAttribute('src')).toBe('/images/logo-root-history.png');
@@ -53,6 +54,7 @@ describe('navigation et logo', () => {
     const navigation = within(drawer).getByRole('navigation', { name: 'Navigation mobile' });
     expect(within(navigation).getByRole('link', { name: 'Blog' }).getAttribute('href')).toBe('/blog');
     expect(within(navigation).queryByText(/producteurs|ateliers|contact|conseils/i)).toBeNull();
+    expect(within(drawer).getByRole('link', { name: 'Contact' }).getAttribute('href')).toBe('/contact');
     expect(within(drawer).getByRole('link', { name: 'Connexion' }).getAttribute('href')).toBe('/login');
     expect(within(drawer).getByRole('link', { name: 'Inscription' }).getAttribute('href')).toBe('/register');
     expect(open.getAttribute('aria-expanded')).toBe('true');

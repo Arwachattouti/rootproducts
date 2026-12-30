@@ -14,7 +14,7 @@ import {
   SURFACE,
 } from '../../components/admin/ui';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
-import { writeHeaders } from '../../utils/csrf';
+import { readHeaders } from '../../utils/csrf';
 
 interface Analytics {
   totalRevenue: number;
@@ -47,7 +47,7 @@ const AdminAnalytics: React.FC = () => {
     try {
       const response = await fetch(`/api/orders/admin/analytics?days=${days}`, {
         credentials: 'include',
-        headers: await writeHeaders({ 'Content-Type': 'application/json' }),
+        headers: readHeaders(),
       });
       if (!response.ok) {
         setError(await errorFromResponse(response, 'Impossible de calculer les statistiques.'));
