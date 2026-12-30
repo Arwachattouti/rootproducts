@@ -10,6 +10,7 @@ import {
   useLogoutMutation
 } from '../../state/apiService';
 import { useNavigate } from 'react-router-dom';
+import { formatOrderReference } from '../../utils/orderReference';
 
 // ════════ INTERFACES TYPESCRIPT (Synchronisées avec le Backend) ════════
 interface OrderItem {
@@ -22,6 +23,8 @@ interface OrderItem {
 
 interface Order {
   _id: string;
+  orderNumber?: number | null;
+  isDemo?: boolean;
   createdAt: string;
   total: number;
   status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
@@ -336,7 +339,7 @@ const Account: React.FC = () => {
                               </div>
                               <div className="flex-1">
                                 <p className="text-[10px] sm:text-[11px] font-black text-gray-500 uppercase tracking-widest">
-                                  CMD-{String(order._id || '').slice(-6).toUpperCase()}
+                                  {formatOrderReference(order.orderNumber, order.isDemo)}
                                 </p>
                                 <p className="font-serif italic text-[#000000] text-sm sm:text-base font-bold">
                                   {order.createdAt ? new Date(order.createdAt).toLocaleDateString('fr-FR', {

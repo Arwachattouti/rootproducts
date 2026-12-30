@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { logger } from './logger';
+import { formatOrderReference } from './orderReference';
 
 interface EmailOptions {
   to: string;
@@ -96,6 +97,7 @@ export const sendPasswordResetEmail = async (email: string, resetUrl: string): P
 };
 
 export const sendOrderConfirmationEmail = async (order: any, user: any) => {
+  const reference = formatOrderReference(order.orderNumber, order.isDemo);
   const subtotal = order.items.reduce((sum: number, item: any) => sum + Number(item.price) * Number(item.quantity), 0);
   const itemsList = order.items
     .map(
@@ -138,7 +140,7 @@ export const sendOrderConfirmationEmail = async (order: any, user: any) => {
             <p>Votre commande a été reçue avec succès et est en attente de confirmation.</p>
 
             <div class="order-info">
-              <p><strong>Numéro de commande:</strong> #${order._id}</p>
+              <p><strong>Référence de commande:</strong> ${escapeHtml(reference)}</p>
               <p><strong>Date:</strong> ${new Date(order.createdAt).toLocaleDateString('fr-FR')}</p>
               <p><strong>Statut:</strong> En attente</p>
               <p><strong>Méthode de paiement:</strong> Paiement à la livraison (COD)</p>
@@ -193,12 +195,13 @@ export const sendOrderConfirmationEmail = async (order: any, user: any) => {
 
   await sendEmail({
     to: user.email,
-    subject: `Commande #${order._id} - Confirmée`,
+    subject: `${reference} - Confirmée`,
     html,
   });
 };
 
 export const sendOrderStatusEmail = async (order: any, user: any, newStatus: string) => {
+  const reference = formatOrderReference(order.orderNumber, order.isDemo);
   const statusMessages: { [key: string]: { icon: string; message: string } } = {
     confirmed: {
       icon: '✅',
@@ -253,7 +256,7 @@ export const sendOrderStatusEmail = async (order: any, user: any, newStatus: str
             <p>${status.message}</p>
 
             <div class="order-info">
-              <p><strong>Numéro de commande:</strong> #${order._id}</p>
+              <p><strong>Référence de commande:</strong> ${escapeHtml(reference)}</p>
               <p><strong>Date de la commande:</strong> ${new Date(order.createdAt).toLocaleDateString('fr-FR')}</p>
               <p><strong>Montant total:</strong> ${order.total} DT</p>
               ${order.trackingNumber ? `<p><strong>Numéro de suivi:</strong> ${order.trackingNumber}</p>` : ''}
@@ -280,7 +283,7 @@ export const sendOrderStatusEmail = async (order: any, user: any, newStatus: str
 
   await sendEmail({
     to: user.email,
-    subject: `Commande #${order._id} - ${newStatus === 'confirmed' ? 'Confirmée' : newStatus === 'shipped' ? 'En livraison' : newStatus === 'delivered' ? 'Livrée' : 'Mise à jour'}`,
+    subject: `${reference} - ${newStatus === 'confirmed' ? 'Confirmée' : newStatus === 'shipped' ? 'En livraison' : newStatus === 'delivered' ? 'Livrée' : 'Mise à jour'}`,
     html,
   });
 };

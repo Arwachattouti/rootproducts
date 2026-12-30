@@ -36,12 +36,14 @@ import {
 } from '../../components/admin/ui';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
 import { readHeaders, writeHeaders } from '../../utils/csrf';
+import { formatOrderReference } from '../../utils/orderReference';
 
 type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
 
 interface AdminOrder {
   _id?: string;
   id?: string;
+  orderNumber?: number | null;
   userId?: string;
   status: OrderStatus;
   total: number;
@@ -351,7 +353,7 @@ const AdminOrders: React.FC = () => {
                   <div key={id} className={`${SURFACE} p-4`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-sm font-black text-gray-900">{id.slice(0, 8).toUpperCase()}</p>
+                        <p className="text-sm font-black text-gray-900">{formatOrderReference(order.orderNumber, order.isDemo)}</p>
                         <p className="text-xs text-gray-400">{date(order.createdAt)}</p>
                         {order.isDemo && <AdminBadge tone="warning">DÉMO — NE PAS EXPÉDIER</AdminBadge>}
                       </div>
@@ -394,7 +396,7 @@ const AdminOrders: React.FC = () => {
                     return (
                       <tr key={id} className={ADMIN_ROW}>
                         <AdminTd>
-                          <p className="font-bold text-gray-900">{id.slice(0, 8).toUpperCase()}</p>
+                          <p className="font-bold text-gray-900">{formatOrderReference(order.orderNumber, order.isDemo)}</p>
                           <p className="text-xs text-gray-400">{date(order.createdAt)}</p>
                           {order.isDemo && <AdminBadge tone="warning">DÉMO — NE PAS EXPÉDIER</AdminBadge>}
                         </AdminTd>
@@ -455,7 +457,7 @@ const AdminOrderDetail: React.FC<{
     open={Boolean(order)}
     onClose={onClose}
     size="md"
-    title={`Commande ${(order?.id || order?._id || '').slice(0, 8).toUpperCase()}`}
+    title={formatOrderReference(order?.orderNumber, order?.isDemo)}
     description={date(order?.createdAt)}
     footer={
       order ? (

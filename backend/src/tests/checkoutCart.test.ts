@@ -32,7 +32,7 @@ jest.mock('../db/supabaseRest', () => ({
   callRpc: jest.fn(async (_name: string, args: any) => ({
     id: 'order-1', user_id: args.p_user_id, items: args.p_items,
     shipping_address: args.p_shipping_address, total: 10.5, shipping_cost: 5,
-    was_replayed: true,
+    order_number: 1, was_replayed: true,
   })),
   toApiRow: (row: Record<string, unknown>) => Object.fromEntries([
     ...Object.entries(row).map(([key, value]) => [key.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()), value]),
@@ -59,6 +59,7 @@ import couponRoutes from '../routes/CouponRoutes';
 import { csrfProtection } from '../middleware/CsrfMiddleware';
 import { callRpc, updateRows } from '../db/supabaseRest';
 import { validateCreateOrder } from '../validations/OrderValidation';
+import { smsService } from '../utils/smsService';
 
 const app = express();
 app.use(express.json());
@@ -117,12 +118,24 @@ describe('validation et création de commande', () => {
   it('crée avec une session et délègue prix, livraison et stock à la RPC', async () => {
     const response = await request(app).post('/api/orders').set('Cookie', cookies()).set('x-csrf-token', TOKEN).send(payload);
     expect(response.status).toBe(201);
-    expect(response.body.data).toMatchObject({ _id: 'order-1', total: 10.5, shippingCost: 5 });
+    expect(response.body.data).toMatchObject({ _id: 'order-1', orderNumber: 1, total: 10.5, shippingCost: 5 });
     expect(callRpc).toHaveBeenCalledWith('create_order', expect.objectContaining({
       p_items: [{ product: PRODUCT_ID, variationId: VARIATION_ID, quantity: 2 }],
       p_shipping_address: expect.objectContaining({ street: '12 rue du Marché', phone: '20123456' }),
       p_idempotency_key: payload.idempotencyKey,
     }));
+  });
+
+  it('transmet le numéro public et garde l’UUID technique pour la notification', async () => {
+    (callRpc as jest.MockedFunction<typeof callRpc>).mockResolvedValueOnce({
+      id: 'order-notification-uuid', user_id: USER_ID, order_number: 5,
+      customer_phone: '20123456', items: [], shipping_address: payload.shippingAddress,
+      total: 10.5, was_replayed: false,
+    });
+    const response = await request(app).post('/api/orders').set('Cookie', cookies()).set('x-csrf-token', TOKEN).send(payload);
+    expect(response.status).toBe(201);
+    expect(response.body.data).toMatchObject({ _id: 'order-notification-uuid', orderNumber: 5 });
+    expect(smsService.sendOrderConfirmationSMS).toHaveBeenCalledWith('20123456', 'order-notification-uuid', 5);
   });
 
   it('signale une tentative incohérente sans créer de nouvelle commande', async () => {
@@ -138,6 +151,24 @@ describe('panier et sécurité de session', () => {
     expect((await request(app).get('/api/cart')).status).toBe(401);
     expect((await request(app).post('/api/orders').send(payload)).status).toBe(401);
     expect((await request(app).get('/api/orders').set('Cookie', cookies())).status).toBe(403);
+  });
+
+  it('conserve les liens par UUID et l’isolation des commandes entre comptes', async () => {
+    const otherId = '5fbbe38e-6b1b-4da1-94b5-66daa82fd972';
+    tables.app_users.push({ id: otherId, _id: otherId, isActive: true, role: 'customer' });
+    tables.orders = [
+      { id: 'uuid-one', _id: 'uuid-one', userId: USER_ID, orderNumber: 1, isDemo: false, status: 'pending' },
+      { id: 'uuid-two', _id: 'uuid-two', userId: otherId, orderNumber: 2, isDemo: false, status: 'pending' },
+      { id: 'uuid-demo', _id: 'uuid-demo', userId: USER_ID, orderNumber: null, isDemo: true, status: 'pending' },
+    ];
+    const mine = await request(app).get('/api/orders/myorders').set('Cookie', cookies());
+    expect(mine.body.data.map((row: any) => row.orderNumber)).toEqual([1]);
+    const detail = await request(app).get('/api/orders/uuid-one').set('Cookie', cookies());
+    expect(detail.status).toBe(200);
+    expect(detail.body.data).toMatchObject({ id: 'uuid-one', orderNumber: 1 });
+    expect((await request(app).get('/api/orders/uuid-two').set('Cookie', cookies())).status).toBe(403);
+    expect((await request(app).get('/api/orders/uuid-demo').set('Cookie', cookies())).status).toBe(404);
+    expect((await request(app).get('/api/orders/1').set('Cookie', cookies())).status).toBe(404);
   });
 
   it('charge le panier avec une session valide', async () => {

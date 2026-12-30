@@ -25,6 +25,7 @@ import {
 } from '../../components/admin/ui';
 import { errorFromException, errorFromResponse, type FriendlyError } from '../../utils/apiError';
 import { readHeaders, writeHeaders } from '../../utils/csrf';
+import { formatOrderReference } from '../../utils/orderReference';
 
 type ReturnStatus = 'requested' | 'approved' | 'rejected' | 'in_transit' | 'received' | 'completed';
 
@@ -32,7 +33,7 @@ interface AdminReturn {
   id?: string;
   _id?: string;
   orderId?: string;
-  orderNumber?: string | null;
+  orderNumber?: number | string | null;
   userId?: string;
   reason: string;
   status: ReturnStatus;
@@ -174,7 +175,7 @@ const AdminReturns: React.FC = () => {
     const term = search.trim().toLowerCase();
     if (!term) return returns;
     return returns.filter((item) =>
-      [item.orderNumber, item.orderId, item.reason, REASON_LABEL[item.reason], item.notes]
+      [item.orderNumber, formatOrderReference(item.orderNumber), item.orderId, item.reason, REASON_LABEL[item.reason], item.notes]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term)),
     );
@@ -227,7 +228,7 @@ const AdminReturns: React.FC = () => {
     const id = item.id || item._id || '';
     return {
       key: id,
-      reference: item.orderNumber || id.slice(0, 8).toUpperCase(),
+      reference: formatOrderReference(item.orderNumber),
       createdAt: date(item.createdAt),
       reason: REASON_LABEL[item.reason] || item.reason,
       notes: item.notes,
@@ -395,7 +396,7 @@ const AdminReturns: React.FC = () => {
         title={decision?.kind === 'approve' ? 'Approuver le retour' : 'Refuser le retour'}
         description={
           decision
-            ? `Commande ${decision.item.orderNumber || (decision.item.id || decision.item._id || '').slice(0, 8).toUpperCase()} — ${money(amount(decision.item))}`
+            ? `${formatOrderReference(decision.item.orderNumber)} — ${money(amount(decision.item))}`
             : undefined
         }
         footer={

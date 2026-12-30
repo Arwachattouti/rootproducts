@@ -125,6 +125,8 @@ export interface OrderedItem {
 export interface Order {
   id?: string;
   _id: string;
+  orderNumber?: number | null;
+  isDemo?: boolean;
   user?: string | User;
   items: OrderedItem[];
   total: number;

@@ -20,7 +20,13 @@ const inserts: { table: string; payload: any }[] = [];
 
 jest.mock('../db/supabaseRest', () => {
   const matches = (row: any, filters: Record<string, any> = {}) =>
-    Object.entries(filters).every(([key, value]) => row[key] === value);
+    Object.entries(filters).every(([key, value]) => {
+      if (value && typeof value === 'object' && value.operator === 'in') {
+        const ids = JSON.parse(`[${String(value.value).slice(1, -1)}]`) as string[];
+        return ids.includes(row[key]);
+      }
+      return row[key] === value;
+    });
 
   return {
     selectRows: jest.fn(async (table: string, options: any = {}) =>
@@ -49,6 +55,7 @@ jest.mock('../db/supabaseRest', () => {
 });
 
 import { returnService } from '../services/ReturnService';
+import { selectRows } from '../db/supabaseRest';
 
 const seed = () => {
   for (const key of Object.keys(tables)) delete tables[key];
@@ -56,8 +63,8 @@ const seed = () => {
   inserts.length = 0;
 
   tables.orders = [
-    { id: 'order-1', userId: 'user-1', status: 'delivered', total: 120.5 },
-    { id: 'order-2', userId: 'user-2', status: 'pending', total: 40 },
+    { id: 'order-1', userId: 'user-1', status: 'delivered', total: 120.5, orderNumber: 1, invoiceNumber: 'INV-OTHER' },
+    { id: 'order-2', userId: 'user-2', status: 'pending', total: 40, orderNumber: 2 },
   ];
   tables.returns = [
     {
@@ -105,12 +112,27 @@ describe('ReturnService — lecture des retours (Postgres)', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].id).toBe('ret-1');
     expect(rows[0].order).toEqual({ id: 'order-1', status: 'delivered', total: 120.5 });
-    expect(rows[0].orderNumber).toBe('ORDER-1');
+    expect(rows[0].orderNumber).toBe(1);
     expect(rows[0].user).toEqual({
       firstName: 'Amine',
       lastName: 'Ben Salah',
       email: 'a@example.tn',
     });
+  });
+
+  it('retrouve le bon numéro même si des commandes et comptes non liés précèdent les résultats', async () => {
+    tables.orders.unshift({ id: 'unrelated', orderNumber: 99, total: 8 });
+    tables.app_users = [
+      { id: 'other', firstName: 'Autre' },
+      { id: 'user-1', firstName: 'Amine', email: 'a@example.tn' },
+      { id: 'user-2', firstName: 'Yasmin', email: 'b@example.tn' },
+    ];
+    const rows = await returnService.getAllReturns(undefined, 50);
+    expect(rows.map((row) => row.orderNumber)).toEqual([1, 2]);
+    expect(rows.map((row) => row.user?.firstName)).toEqual(['Amine', 'Yasmin']);
+    expect(selectRows).toHaveBeenCalledWith('orders', expect.objectContaining({
+      filters: { id: { operator: 'in', value: '("order-1","order-2")' } },
+    }));
   });
 
   it('filtre par statut', async () => {

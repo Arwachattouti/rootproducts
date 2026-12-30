@@ -38,7 +38,7 @@ export interface ReturnRow {
   notes?: string | null;
   createdAt?: string;
   // Champs joints pour l'affichage (facultatifs).
-  orderNumber?: string | null;
+  orderNumber?: number | null;
   order?: { id: string; status?: string; total?: number | string } | null;
   user?: { firstName?: string | null; lastName?: string | null; email?: string | null } | null;
 }
@@ -57,20 +57,24 @@ const requireReturn = async (id: string): Promise<ReturnRow> => {
   return row;
 };
 
-/** Enrichit les retours avec la commande et le client, en une requête par colonne. */
+/** Enrichit chaque retour avec sa propre commande et son propre client. */
 const withRelations = async (rows: ReturnRow[]): Promise<ReturnRow[]> => {
   if (rows.length === 0) return [];
 
   const orderIds = [...new Set(rows.map((row) => row.orderId).filter(Boolean))];
   const userIds = [...new Set(rows.map((row) => row.userId).filter(Boolean))] as string[];
 
-  const orders = orderIds.length
-    ? await selectRows<Record<string, any>>('orders', { limit: orderIds.length }).catch(() => [])
-    : [];
-  const users = userIds.length
-    ? await selectRows<Record<string, any>>('app_users', { limit: userIds.length }).catch(() => [])
-    : [];
-
+  // Un simple LIMIT sans filtre peut renvoyer d'autres commandes. Le filtre
+  // PostgREST « in » permet de charger uniquement les UUID liés, en deux appels.
+  const inIds = (ids: string[]) => ({ operator: 'in', value: `(${ids.map((id) => JSON.stringify(id)).join(',')})` });
+  const [orders, users] = await Promise.all([
+    orderIds.length
+      ? selectRows<Record<string, any>>('orders', { filters: { id: inIds(orderIds) }, select: 'id,status,total,order_number,is_demo', limit: orderIds.length }).catch(() => [])
+      : Promise.resolve([]),
+    userIds.length
+      ? selectRows<Record<string, any>>('app_users', { filters: { id: inIds(userIds) }, select: 'id,first_name,last_name,email', limit: userIds.length }).catch(() => [])
+      : Promise.resolve([]),
+  ]);
   const orderById = new Map(orders.map((order) => [String(order.id), order]));
   const userById = new Map(users.map((user) => [String(user.id), user]));
 
@@ -79,11 +83,8 @@ const withRelations = async (rows: ReturnRow[]): Promise<ReturnRow[]> => {
     const user = userById.get(String(row.userId));
     return {
       ...row,
-      // Référence lisible pour le back-office : facture si elle existe, sinon
-      // les 8 premiers caractères de l'identifiant technique.
-      orderNumber: order
-        ? String(order.invoiceNumber || String(order.id).slice(0, 8).toUpperCase())
-        : String(row.orderId).slice(0, 8).toUpperCase(),
+      // Le numéro de commande est distinct du numéro de facture et de l'UUID.
+      orderNumber: order?.orderNumber ?? null,
       order: order ? { id: String(order.id), status: order.status, total: asNumber(order.total) } : null,
       user: user
         ? { firstName: user.firstName, lastName: user.lastName, email: user.email }

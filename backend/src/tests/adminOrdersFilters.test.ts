@@ -52,6 +52,7 @@ const run = async (query: Record<string, string>) =>
 const order = (id: string, status: string, userId: string) => ({
   id,
   userId,
+  orderNumber: /^o\d+$/.test(id) ? Number(id.slice(1)) : null,
   status,
   total: '10.00',
   createdAt: new Date().toISOString(),
@@ -119,10 +120,13 @@ describe('GET /api/orders — filtres du back-office', () => {
     expect(body.data[0].id).toBe('o2');
   });
 
-  it('recherche par référence de commande', async () => {
-    const { body } = await run({ search: 'o3' });
-    expect(body.pagination.total).toBe(1);
-    expect(body.data[0].id).toBe('o3');
+  it('recherche par UUID technique ou par numéro affiché', async () => {
+    const byId = await run({ search: 'o3' });
+    expect(byId.body.pagination.total).toBe(1);
+    expect(byId.body.data[0].id).toBe('o3');
+    const byNumber = await run({ search: 'COMMANDE N°3' });
+    expect(byNumber.body.pagination.total).toBe(1);
+    expect(byNumber.body.data[0]).toMatchObject({ id: 'o3', orderNumber: 3 });
   });
 
   it('combine statut et recherche', async () => {

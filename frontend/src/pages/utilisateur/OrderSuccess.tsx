@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useGetOrderByIdQuery } from '../../state/apiService';
+import { formatOrderReference } from '../../utils/orderReference';
 import {
   CheckCircle2,
   Truck,
@@ -12,9 +14,15 @@ import {
 const OrderSuccess: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const orderId = (location.state as { orderId?: string; total?: number; wasReplayed?: boolean } | null)?.orderId;
-  const total = (location.state as { total?: number } | null)?.total;
-  const wasReplayed = (location.state as { wasReplayed?: boolean } | null)?.wasReplayed;
+  const state = location.state as { orderId?: string; orderNumber?: number | null; total?: number; wasReplayed?: boolean } | null;
+  const orderId = state?.orderId;
+  const total = state?.total;
+  const wasReplayed = state?.wasReplayed;
+  // Un ancien onglet peut avoir mémorisé la confirmation avant la mise à jour.
+  const { data: savedOrder } = useGetOrderByIdQuery(orderId || '', {
+    skip: !orderId || state?.orderNumber != null,
+  });
+  const reference = formatOrderReference(state?.orderNumber ?? savedOrder?.orderNumber);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -59,7 +67,7 @@ const OrderSuccess: React.FC = () => {
           {orderId && (
             <div className="bg-[#357A32]/5 border border-[#357A32]/20 rounded-lg p-4 mb-8">
               <p className="text-xs sm:text-sm text-gray-600 mb-1">Numéro de commande</p>
-              <p className="break-all text-lg sm:text-xl font-mono text-[#4B2E05]">#{orderId}</p>
+              <p className="text-lg sm:text-xl font-semibold text-[#4B2E05]">{reference}</p>
               {typeof total === 'number' && Number.isFinite(total) && <p className="mt-2 text-sm font-semibold text-[#357A32]">Total enregistré : {total.toFixed(3)} DT</p>}
             </div>
           )}

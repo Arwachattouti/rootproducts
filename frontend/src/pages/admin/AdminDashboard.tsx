@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, Package, ShoppingCart, Undo2, Wallet } from 'lucide-react';
 import { AdminShell } from '../../components/AdminLayout';
 import { AdminEmpty, AdminError, AdminLoading } from '../../components/admin/AdminState';
+import { formatOrderReference } from '../../utils/orderReference';
 import {
   AdminBadge,
   AdminButton,
@@ -148,7 +149,7 @@ const AdminDashboard: React.FC = () => {
                               <tr key={order.id || order._id || index} className={ADMIN_ROW}>
                                 <td className="px-5 py-3 sm:px-6">
                                   <p className="text-sm font-bold text-gray-900">
-                                    {String(order.id || order._id || '').slice(0, 8).toUpperCase()}
+                                    {formatOrderReference(order.orderNumber, order.isDemo)}
                                   </p>
                                   <p className="text-xs text-gray-400">
                                     {order.createdAt

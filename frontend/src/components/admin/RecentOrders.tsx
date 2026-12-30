@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
+import { formatOrderReference } from '../../utils/orderReference';
 
 interface Order {
   _id: string;
-  orderNumber: string;
+  orderNumber?: number | string | null;
+  isDemo?: boolean;
   customer: string;
   total: number;
   status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
@@ -120,7 +122,7 @@ const RecentOrders: React.FC<RecentOrdersProps> = ({ orders }) => {
             <tr key={order._id}>
               <td>
                 <OrderLink to={`/admin/orders/${order._id}`}>
-                  #{order.orderNumber}
+                  {formatOrderReference(order.orderNumber, order.isDemo)}
                 </OrderLink>
               </td>
               <td>{order.customer}</td>

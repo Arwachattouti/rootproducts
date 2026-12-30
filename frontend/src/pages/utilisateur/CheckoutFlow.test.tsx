@@ -10,6 +10,7 @@ import Cart from './Panier';
 import OrderSuccess from './OrderSuccess';
 import MesCommandes from './MesCommandes';
 import CommandeDetail from './CommandeDetail';
+import Account from './Account';
 
 const nativeRequest = globalThis.Request;
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
@@ -32,7 +33,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); sessionStorage.clear(); });
 
-const renderRoutes = (path: string, authenticated = true) => {
+const renderRoutes = (path: string | { pathname: string; state: unknown }, authenticated = true) => {
   const store = configureStore({
     reducer: {
       user: (state = { user: authenticated ? user : null, isAuthenticated: authenticated, isLoading: false }) => state,
@@ -46,6 +47,7 @@ const renderRoutes = (path: string, authenticated = true) => {
     <Route path="/order-success" element={<OrderSuccess />} />
     <Route path="/mes-commandes" element={<MesCommandes />} />
     <Route path="/commande/:id" element={<CommandeDetail />} />
+    <Route path="/account" element={<Account />} />
     <Route path="/login" element={<h1>Connexion</h1>} />
   </Routes></MemoryRouter></Provider>);
 };
@@ -76,7 +78,7 @@ describe('panier et validation de commande', () => {
       if (path === '/api/orders' && req.method === 'POST') {
         bodies.push(await req.json());
         cart = [];
-        return json({ success: true, data: { id: 'order-123', _id: 'order-123', total: 19, shippingCost: 5 } }, 201);
+        return json({ success: true, data: { id: 'order-123', _id: 'order-123', orderNumber: 1, total: 19, shippingCost: 5 } }, 201);
       }
       return json({ message: 'Introuvable' }, 404);
     }));
@@ -85,7 +87,8 @@ describe('panier et validation de commande', () => {
     expect(screen.getAllByText(/19\.000 DT/).length).toBeGreaterThan(0);
     await actor.click(screen.getByRole('button', { name: /Confirmer la commande/i }));
     expect(await screen.findByRole('heading', { name: 'Commande confirmée !' })).toBeTruthy();
-    expect(screen.getByText('#order-123')).toBeTruthy();
+    expect(screen.getByText('Commande n°1')).toBeTruthy();
+    expect(screen.queryByText(/order-123/)).toBeNull();
     expect(screen.getByText('Total enregistré : 19.000 DT')).toBeTruthy();
     expect(bodies).toHaveLength(1);
     expect(bodies[0].items).toEqual([{ product: 'product-uuid', variationId: 'product-uuid-variation-1', quantity: 2 }]);
@@ -107,7 +110,7 @@ describe('panier et validation de commande', () => {
       if (path === '/api/cart') return json({ items: [item] });
       if (path === '/api/orders') {
         keys.push((await req.json()).idempotencyKey);
-        return keys.length === 1 ? json({ message: 'Erreur temporaire' }, 503) : json({ data: { _id: 'existing-order', total: 19, wasReplayed: true } }, 201);
+        return keys.length === 1 ? json({ message: 'Erreur temporaire' }, 503) : json({ data: { _id: 'existing-order', orderNumber: 2, total: 19, wasReplayed: true } }, 201);
       }
       return json({}, 404);
     }));
@@ -117,7 +120,8 @@ describe('panier et validation de commande', () => {
     await waitFor(() => expect(keys).toHaveLength(1));
     await waitFor(() => expect(screen.getByRole('button', { name: /Confirmer la commande/i }).hasAttribute('disabled')).toBe(false));
     await actor.click(screen.getByRole('button', { name: /Confirmer la commande/i }));
-    expect(await screen.findByText('#existing-order')).toBeTruthy();
+    expect(await screen.findByText('Commande n°2')).toBeTruthy();
+    expect(screen.queryByText(/existing-order/)).toBeNull();
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
     expect(screen.getByText(/commande précédente a bien été retrouvée/i)).toBeTruthy();
@@ -170,9 +174,43 @@ describe('panier et validation de commande', () => {
     expect(csrfRequests).toBe(2);
   });
 
+  it('retrouve le numéro d’une ancienne confirmation et garde le lien par UUID', async () => {
+    const actor = userEvent.setup();
+    const requests: string[] = [];
+    const order = { _id: 'old-uuid', id: 'old-uuid', orderNumber: 7, items: [], total: 12, status: 'pending', createdAt: '2026-12-30T10:00:00Z', shippingAddress: { street: '12 rue du Marché', city: 'Tunis', postalCode: '1000', country: 'Tunisie' } };
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      requests.push(path);
+      return path === '/api/orders/old-uuid' ? json({ success: true, data: order }) : json({}, 404);
+    }));
+    renderRoutes({ pathname: '/order-success', state: { orderId: 'old-uuid' } });
+    expect(await screen.findByText('Commande n°7')).toBeTruthy();
+    expect(screen.queryByText(/old-uuid/)).toBeNull();
+    await actor.click(screen.getByRole('button', { name: /Suivre ma commande/i }));
+    expect(await screen.findByText('12 rue du Marché')).toBeTruthy();
+    expect(screen.getByText('Commande n°7')).toBeTruthy();
+    expect(requests).toContain('/api/orders/old-uuid');
+  });
+
+  it('affiche le même numéro dans l’espace client', async () => {
+    const actor = userEvent.setup();
+    const order = { _id: 'account-uuid', orderNumber: 3, items: [], total: 19, status: 'pending', createdAt: '2026-12-30T10:00:00Z' };
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      if (path === '/api/users/profile') return json(user);
+      if (path === '/api/orders/myorders') return json({ data: [order] });
+      return json({}, 404);
+    }));
+    renderRoutes('/account');
+    await screen.findByText(/Bienvenue, Amina/);
+    await actor.click(screen.getAllByRole('button', { name: 'Commandes' })[0]);
+    expect(await screen.findByText('Commande n°3')).toBeTruthy();
+    expect(screen.queryByText(/account-uuid/)).toBeNull();
+  });
+
   it('ouvre l’historique et le détail depuis les réponses enveloppées', async () => {
     const actor = userEvent.setup();
-    const order = { _id: 'order-123', id: 'order-123', items: [{ product: 'product-uuid', name: 'Produit test', quantity: 2, price: 7 }], total: 19, shippingCost: 5, discountApplied: 0, status: 'pending', paymentStatus: 'pending', createdAt: '2026-12-30T10:00:00Z', shippingAddress: { street: '12 rue du Marché', city: 'Tunis', postalCode: '1000', country: 'Tunisie' } };
+    const order = { _id: 'order-123', id: 'order-123', orderNumber: 1, items: [{ product: 'product-uuid', name: 'Produit test', quantity: 2, price: 7 }], total: 19, shippingCost: 5, discountApplied: 0, status: 'pending', paymentStatus: 'pending', createdAt: '2026-12-30T10:00:00Z', shippingAddress: { street: '12 rue du Marché', city: 'Tunis', postalCode: '1000', country: 'Tunisie' } };
     vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
       const path = new URL(req.url).pathname;
       if (path === '/api/orders/myorders') return json({ data: [order], pagination: { total: 1 } });
@@ -180,8 +218,11 @@ describe('panier et validation de commande', () => {
       return json({}, 404);
     }));
     renderRoutes('/mes-commandes');
+    expect(await screen.findByText('Commande n°1')).toBeTruthy();
     await actor.click(await screen.findByRole('button', { name: /Détails/i }));
     expect(await screen.findByText('12 rue du Marché')).toBeTruthy();
+    expect(screen.getByText('Commande n°1')).toBeTruthy();
+    expect(screen.queryByText(/order-123/)).toBeNull();
     expect(screen.getByText('5.000 DT')).toBeTruthy();
     expect(screen.getByText('19.000 DT')).toBeTruthy();
   });
