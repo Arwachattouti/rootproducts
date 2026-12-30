@@ -19,7 +19,7 @@ const BrandMarquee: React.FC = () => {
           <div key={i} className="flex items-center">
             {words.map((word, index) => (
               <React.Fragment key={index}>
-                <span className="text-[#F5F2EA] font-seasons text-xl md:text-2xl mx-8 uppercase tracking-widest">
+                <span className="text-white font-seasons text-xl md:text-2xl mx-8 uppercase tracking-widest">
                   {word}
                 </span>
                 <span className="text-[#357A32] text-2xl">✦</span>

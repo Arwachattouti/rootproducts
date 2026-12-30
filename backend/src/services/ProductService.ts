@@ -3,10 +3,39 @@ import { logger } from '../utils/logger';
 import { errors } from '../middleware/AsyncHandler';
 import { visibleProductImages } from '../utils/productImages';
 
+// Sélection éditoriale de l'accueil, indépendante de l'ordre et de la
+// pagination du catalogue. Les slugs identifient les produits réels du seed.
+const featuredProductSlugs = [
+  'harissa-traditionnelle-a-la-vapeur',
+  'corete-finement-moulue-mloukhia',
+  'sauce-pesto-artisanale',
+  'confiture-aux-agrumes',
+  'couscous-complet-de-ble-dur',
+  'cafe-turc-aux-agrumes',
+  'miel-naturel-extra',
+  'huile-de-lentisque',
+];
+
 /**
  * ProductService - Logique métier pour les produits
  */
 export class ProductService {
+  /** Produits de l'accueil, dans l'ordre choisi, sans inventer les absents. */
+  async getFeaturedProducts(): Promise<any[]> {
+    const products = await selectRows('products', {
+      filters: {
+        isDemo: false,
+        slug: { operator: 'in', value: `(${featuredProductSlugs.map((slug) => JSON.stringify(slug)).join(',')})` },
+      },
+      limit: featuredProductSlugs.length,
+    });
+    const bySlug = new Map(products.filter((product) => !product.isDemo).map((product) => [product.slug, product]));
+    return featuredProductSlugs.flatMap((slug) => {
+      const product = bySlug.get(slug);
+      return product ? [visibleProductImages(product)] : [];
+    });
+  }
+
   /**
    * Récupérer tous les produits avec pagination et filtres
    */

@@ -25,7 +25,7 @@ class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F5F2EA] flex items-center justify-center px-4">
+        <div className="min-h-screen bg-white flex items-center justify-center px-4">
           <div className="max-w-md w-full bg-white rounded-[2rem] p-10 shadow-2xl text-center border border-[#4B2E05]/10">
             <div className="bg-red-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
               <AlertTriangle className="h-10 w-10 text-red-600" />
@@ -47,7 +47,7 @@ class ErrorBoundary extends Component<Props, State> {
               
               <a
                 href="/"
-                className="flex items-center justify-center gap-2 border border-[#4B2E05] text-[#4B2E05] py-4 rounded-xl font-seasons hover:bg-[#F5F2EA] transition-colors"
+                className="flex items-center justify-center gap-2 border border-[#4B2E05] text-[#4B2E05] py-4 rounded-xl font-seasons hover:border-[#357A32] hover:text-[#357A32] transition-colors"
               >
                 <Home className="h-5 w-5" />
                 Retour à l'accueil

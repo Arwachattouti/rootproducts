@@ -2,7 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Header from './Header';
 import Footer from './Footer';
@@ -14,37 +14,57 @@ vi.mock('../state/apiService', () => ({
 }));
 vi.mock('../state/slices/userSlice', () => ({ selectUser: (state: { user: unknown }) => state.user }));
 
-const renderHeader = (authenticated = false) => {
+const Location = () => <span data-testid="location">{useLocation().pathname}</span>;
+
+const renderHeader = (authenticated = false, role = 'customer') => {
   const store = configureStore({
     reducer: {
       user: (state = {
         isAuthenticated: authenticated,
         isLoading: false,
-        user: authenticated ? { firstName: 'Amira', lastName: 'Ben Ali', role: 'customer' } : null,
+        user: authenticated ? { firstName: 'Amira', lastName: 'Ben Ali', role } : null,
       }) => state,
     },
   });
-  return render(<Provider store={store}><MemoryRouter><Header /></MemoryRouter></Provider>);
+  return render(<Provider store={store}><MemoryRouter><Header /><Location /></MemoryRouter></Provider>);
 };
 
 afterEach(() => cleanup());
 
-describe('navigation et logo', () => {
-  it('affiche le nouveau logo et les liens demandés sur ordinateur', () => {
+describe('navigation et espace client', () => {
+  it('remplace Carte par Notre histoire dans la navigation principale', () => {
     renderHeader();
     const navigation = screen.getByRole('navigation', { name: 'Navigation principale' });
     expect(within(navigation).getByRole('link', { name: 'Accueil' }).getAttribute('href')).toBe('/');
     expect(within(navigation).getByRole('link', { name: /Nos produits/ }).getAttribute('href')).toBe('/products');
     expect(within(navigation).getByRole('link', { name: 'Blog' }).getAttribute('href')).toBe('/blog');
-    expect(within(navigation).getByRole('link', { name: 'Carte' }).getAttribute('href')).toBe('/carte');
+    expect(within(navigation).getByRole('link', { name: 'Notre histoire' }).getAttribute('href')).toBe('/about');
+    expect(within(navigation).queryByRole('link', { name: 'Carte' })).toBeNull();
     expect(within(navigation).queryByText(/producteurs|ateliers|contact|conseils/i)).toBeNull();
-    expect(screen.getByRole('link', { name: 'Contact' }).getAttribute('href')).toBe('/contact');
-    expect(screen.getByRole('link', { name: 'Connexion' }).getAttribute('href')).toBe('/login');
-    expect(screen.getByRole('link', { name: 'Inscription' }).getAttribute('href')).toBe('/register');
     expect(screen.getByRole('img', { name: 'ROOT history' }).getAttribute('src')).toBe('/images/logo-root-history.png');
   });
 
-  it('propose les mêmes liens et les accès au compte dans le menu mobile', async () => {
+  it('regroupe Contact avec Connexion et Inscription pour les visiteurs sur ordinateur', async () => {
+    const user = userEvent.setup();
+    renderHeader();
+    const account = screen.getByRole('button', { name: 'Espace client' });
+    expect(screen.queryByRole('link', { name: 'Contact' })).toBeNull();
+    expect(account.getAttribute('aria-expanded')).toBe('false');
+
+    await user.click(account);
+    const links = screen.getByRole('navigation', { name: 'Liens de l’espace client' });
+    expect(within(links).getByRole('link', { name: 'Contact' }).getAttribute('href')).toBe('/contact');
+    expect(within(links).getByRole('link', { name: 'Connexion' }).getAttribute('href')).toBe('/login');
+    expect(within(links).getByRole('link', { name: 'Inscription' }).getAttribute('href')).toBe('/register');
+    expect(account.getAttribute('aria-expanded')).toBe('true');
+
+    await user.click(within(links).getByRole('link', { name: 'Contact' }));
+    expect(screen.getByTestId('location').textContent).toBe('/contact');
+    expect(account.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('navigation', { name: 'Liens de l’espace client' })).toBeNull();
+  });
+
+  it('propose les mêmes liens dans le menu mobile et ferme le menu avec Échap', async () => {
     const user = userEvent.setup();
     renderHeader();
     const open = screen.getByRole('button', { name: 'Ouvrir le menu' });
@@ -53,33 +73,58 @@ describe('navigation et logo', () => {
     const drawer = screen.getByRole('dialog', { name: 'Menu' });
     const navigation = within(drawer).getByRole('navigation', { name: 'Navigation mobile' });
     expect(within(navigation).getByRole('link', { name: 'Blog' }).getAttribute('href')).toBe('/blog');
+    expect(within(navigation).getByRole('link', { name: 'Notre histoire' }).getAttribute('href')).toBe('/about');
+    expect(within(navigation).queryByRole('link', { name: 'Carte' })).toBeNull();
     expect(within(navigation).queryByText(/producteurs|ateliers|contact|conseils/i)).toBeNull();
-    expect(within(drawer).getByRole('link', { name: 'Contact' }).getAttribute('href')).toBe('/contact');
-    expect(within(drawer).getByRole('link', { name: 'Connexion' }).getAttribute('href')).toBe('/login');
-    expect(within(drawer).getByRole('link', { name: 'Inscription' }).getAttribute('href')).toBe('/register');
+    const account = within(drawer).getByRole('navigation', { name: 'Espace client mobile' });
+    expect(within(account).getByRole('link', { name: 'Contact' }).getAttribute('href')).toBe('/contact');
+    expect(within(account).getByRole('link', { name: 'Connexion' }).getAttribute('href')).toBe('/login');
+    expect(within(account).getByRole('link', { name: 'Inscription' }).getAttribute('href')).toBe('/register');
     expect(open.getAttribute('aria-expanded')).toBe('true');
 
+    within(account).getByRole('link', { name: 'Connexion' }).focus();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
     expect(open.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(open);
   });
 
-  it('remplace connexion et inscription par le compte pour les utilisateurs connectés', async () => {
+  it('place Contact dans le compte connecté sur ordinateur et mobile', async () => {
     const user = userEvent.setup();
-    renderHeader(true);
-    expect(screen.queryByRole('link', { name: 'Connexion' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Inscription' })).toBeNull();
+    renderHeader(true, 'admin');
+    const accountButton = screen.getByRole('button', { name: 'Espace client' });
+    await user.click(accountButton);
+    const links = screen.getByRole('navigation', { name: 'Liens de l’espace client' });
+    expect(within(links).getByRole('link', { name: 'Mon compte' }).getAttribute('href')).toBe('/account');
+    expect(within(links).getByRole('link', { name: 'Administration' }).getAttribute('href')).toBe('/admin');
+    expect(within(links).getByRole('link', { name: 'Contact' }).getAttribute('href')).toBe('/contact');
+    expect(within(links).getByRole('button', { name: 'Déconnexion' })).toBeTruthy();
+    expect(within(links).queryByRole('link', { name: 'Connexion' })).toBeNull();
+    expect(within(links).queryByRole('link', { name: 'Inscription' })).toBeNull();
+    within(links).getByRole('link', { name: 'Contact' }).focus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('navigation', { name: 'Liens de l’espace client' })).toBeNull();
+    expect(document.activeElement).toBe(accountButton);
+
     await user.click(screen.getByRole('button', { name: 'Ouvrir le menu' }));
     const drawer = screen.getByRole('dialog', { name: 'Menu' });
-    expect(within(drawer).getByRole('link', { name: 'Mon compte' }).getAttribute('href')).toBe('/account');
-    expect(within(drawer).getByRole('button', { name: 'Déconnexion' })).toBeTruthy();
+    const account = within(drawer).getByRole('navigation', { name: 'Espace client mobile' });
+    expect(within(account).getByRole('link', { name: 'Mon compte' }).getAttribute('href')).toBe('/account');
+    expect(within(account).getByRole('link', { name: 'Administration' }).getAttribute('href')).toBe('/admin');
+    expect(within(account).getByRole('link', { name: 'Contact' }).getAttribute('href')).toBe('/contact');
+    expect(within(account).getByRole('button', { name: 'Déconnexion' })).toBeTruthy();
+    await user.click(within(account).getByRole('link', { name: 'Contact' }));
+    expect(screen.getByTestId('location').textContent).toBe('/contact');
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
   });
 
-  it('garde le pied de page cohérent sans supprimer l’accès au contact', () => {
+  it('met aussi Notre histoire dans la navigation du pied de page, sans doublon', () => {
     render(<MemoryRouter><Footer /></MemoryRouter>);
     const navigation = screen.getByRole('heading', { name: 'Navigation' }).parentElement!;
     expect(within(navigation).getByRole('link', { name: 'Blog' }).getAttribute('href')).toBe('/blog');
-    expect(within(navigation).queryByText(/producteurs|ateliers|contact|conseils/i)).toBeNull();
+    expect(within(navigation).getByRole('link', { name: 'Notre histoire' }).getAttribute('href')).toBe('/about');
+    expect(within(navigation).queryByRole('link', { name: 'Carte' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Notre histoire' })).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Nous contacter' }).getAttribute('href')).toBe('/contact');
   });
 });

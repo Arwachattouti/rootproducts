@@ -142,7 +142,7 @@ const AtelierDetail: React.FC = () => {
         />
       </Helmet>
 
-      <section className="py-12 sm:py-16 bg-[#F5F2EA] border-b border-[#4B2E05]/10">
+      <section className="py-12 sm:py-16 bg-white border-b border-[#4B2E05]/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <Link
             to="/ateliers"
@@ -207,7 +207,7 @@ const AtelierDetail: React.FC = () => {
             {workshop.description || workshop.summary || 'Le déroulé détaillé sera communiqué avec la confirmation.'}
           </div>
 
-          <div className="mt-10 bg-[#F5F2EA] border border-[#4B2E05]/10 rounded-2xl p-6">
+          <div className="mt-10 bg-white border border-[#4B2E05]/10 rounded-2xl p-6">
             <h3 className="font-seasons text-xl text-[#4B2E05] mb-3">Comment ça marche</h3>
             <ol className="font-seasons text-sm text-[#4B2E05]/75 space-y-2 list-decimal list-inside">
               <li>Vous envoyez une demande de réservation depuis cette page (aucun paiement en ligne).</li>

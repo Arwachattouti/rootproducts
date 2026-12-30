@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Menu, Search, ShoppingCart, User, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -18,7 +18,7 @@ const categories = [
 
 const navLinks = [
   { name: 'Blog', path: '/blog' },
-  { name: 'Carte', path: '/carte' },
+  { name: 'Notre histoire', path: '/about' },
 ];
 
 const desktopLink = 'whitespace-nowrap font-seasons text-base xl:text-lg text-[#4B2E05] hover:text-[#357A32] transition-colors';
@@ -28,6 +28,8 @@ const Header: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProductsOpen, setIsProductsOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const accountButton = useRef<HTMLButtonElement>(null);
+  const mobileMenuButton = useRef<HTMLButtonElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [language, setLanguage] = useState(window.appTranslate?.currentLanguage || 'fr');
@@ -64,6 +66,8 @@ const Header: React.FC = () => {
     if (!isMenuOpen && !isAccountOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (isMenuOpen) mobileMenuButton.current?.focus();
+        else if (isAccountOpen) accountButton.current?.focus();
         setIsMenuOpen(false);
         setIsAccountOpen(false);
       }
@@ -122,7 +126,7 @@ const Header: React.FC = () => {
             </Link>
             <div className="invisible absolute left-0 top-full z-50 grid w-[480px] grid-cols-2 gap-2 rounded-2xl border border-[#eeeae2] bg-white p-3 opacity-0 shadow-xl transition-all group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
               {categories.map((category) => (
-                <button key={category.id} type="button" onClick={() => goToProductsCategory(category.value)} className="rounded-xl p-3 text-left hover:bg-[#F5F2EA] focus:bg-[#F5F2EA]">
+                <button key={category.id} type="button" onClick={() => goToProductsCategory(category.value)} className="rounded-xl p-3 text-left hover:ring-1 hover:ring-[#357A32]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#357A32]">
                   <span className="block font-seasons font-semibold text-[#4B2E05]">{category.label}</span>
                   <span className="mt-1 block text-xs text-gray-500">{category.description}</span>
                 </button>
@@ -171,33 +175,45 @@ const Header: React.FC = () => {
             {totalItems > 0 && <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#357A32] px-1 text-[10px] font-bold text-white">{totalItems}</span>}
           </Link>
 
-          <Link to="/contact" className="hidden whitespace-nowrap px-1 py-2 text-sm font-semibold text-[#4B2E05] hover:text-[#357A32] lg:block">Contact</Link>
-
-          {authState.isAuthenticated ? (
-            <div className="relative hidden lg:block" onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsAccountOpen(false);
-            }}>
-              <button type="button" onClick={() => setIsAccountOpen(!isAccountOpen)} aria-expanded={isAccountOpen} aria-haspopup="true" className="flex items-center gap-1 rounded-lg p-2 text-[#4B2E05] hover:text-[#357A32]">
-                <User className="h-5 w-5" aria-hidden="true" />
-                <span className="max-w-20 truncate text-sm font-medium">{authState.user?.firstName || 'Compte'}</span>
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
-              </button>
-              {isAccountOpen && (
-                <div className="absolute right-0 top-full z-50 w-52 rounded-xl border border-[#eeeae2] bg-white py-2 shadow-xl">
-                  <Link to="/account" onClick={() => setIsAccountOpen(false)} className="block px-4 py-2 text-sm text-[#4B2E05] hover:bg-[#F5F2EA]">Mon compte</Link>
-                  {authState.user?.role === 'admin' && <Link to="/admin" onClick={() => setIsAccountOpen(false)} className="block px-4 py-2 text-sm text-[#4B2E05] hover:bg-[#F5F2EA]">Administration</Link>}
-                  <button type="button" onClick={handleLogout} className="w-full px-4 py-2 text-left text-sm text-red-700 hover:bg-red-50">Déconnexion</button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="hidden items-center gap-2 lg:flex">
-              <Link to="/login" className="whitespace-nowrap px-1 py-2 text-sm font-semibold text-[#4B2E05] hover:text-[#357A32]">Connexion</Link>
-              <Link to="/register" className="whitespace-nowrap rounded-full bg-[#357A32] px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#285d26]">Inscription</Link>
-            </div>
-          )}
+          <div className="relative hidden lg:block" onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsAccountOpen(false);
+          }}>
+            <button
+              ref={accountButton}
+              type="button"
+              onClick={() => setIsAccountOpen(!isAccountOpen)}
+              aria-label="Espace client"
+              aria-expanded={isAccountOpen}
+              aria-controls={isAccountOpen ? 'desktop-account-links' : undefined}
+              className="flex items-center gap-1 rounded-lg p-2 text-[#4B2E05] hover:text-[#357A32]"
+            >
+              <User className="h-5 w-5" aria-hidden="true" />
+              <span className="max-w-20 truncate text-sm font-medium">{authState.user?.firstName || 'Compte'}</span>
+              <ChevronDown className="h-4 w-4" aria-hidden="true" />
+            </button>
+            {isAccountOpen && (
+              <nav id="desktop-account-links" aria-label="Liens de l’espace client" className="absolute right-0 top-full z-50 w-52 rounded-xl border border-[#eeeae2] bg-white py-2 shadow-xl">
+                <ul>
+                  {authState.isAuthenticated ? (
+                    <>
+                      <li><Link to="/account" onClick={() => setIsAccountOpen(false)} className="block px-4 py-2 text-sm text-[#4B2E05] hover:text-[#357A32]">Mon compte</Link></li>
+                      {authState.user?.role === 'admin' && <li><Link to="/admin" onClick={() => setIsAccountOpen(false)} className="block px-4 py-2 text-sm text-[#4B2E05] hover:text-[#357A32]">Administration</Link></li>}
+                    </>
+                  ) : (
+                    <>
+                      <li><Link to="/login" onClick={() => setIsAccountOpen(false)} className="block px-4 py-2 text-sm text-[#4B2E05] hover:text-[#357A32]">Connexion</Link></li>
+                      <li><Link to="/register" onClick={() => setIsAccountOpen(false)} className="block px-4 py-2 text-sm text-[#4B2E05] hover:text-[#357A32]">Inscription</Link></li>
+                    </>
+                  )}
+                  <li><Link to="/contact" onClick={() => setIsAccountOpen(false)} className="block px-4 py-2 text-sm text-[#4B2E05] hover:text-[#357A32]">Contact</Link></li>
+                  {authState.isAuthenticated && <li><button type="button" onClick={handleLogout} className="w-full px-4 py-2 text-left text-sm text-red-700 hover:bg-red-50">Déconnexion</button></li>}
+                </ul>
+              </nav>
+            )}
+          </div>
 
           <button
+            ref={mobileMenuButton}
             type="button"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label={isMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
@@ -225,7 +241,7 @@ const Header: React.FC = () => {
       >
         <div className="flex items-center justify-between border-b border-[#eeeae2] px-5 py-4">
           <span id="mobile-menu-title" className="font-seasons text-2xl text-[#4B2E05]">Menu</span>
-          <button type="button" onClick={() => setIsMenuOpen(false)} aria-label="Fermer le menu" className="rounded-full p-2 text-[#4B2E05] hover:bg-[#F5F2EA]">
+          <button type="button" onClick={() => setIsMenuOpen(false)} aria-label="Fermer le menu" className="rounded-full p-2 text-[#4B2E05] hover:text-[#357A32]">
             <X className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>
@@ -265,22 +281,24 @@ const Header: React.FC = () => {
             </nav>
           </div>
           <div className="border-t border-[#eeeae2] bg-[#faf9f5] p-4">
-            <Link to="/contact" onClick={() => setIsMenuOpen(false)} className="mb-3 block text-sm font-semibold text-[#4B2E05] hover:text-[#357A32]">Contact</Link>
-            {authState.isAuthenticated ? (
-              <div className="space-y-3">
-                <p className="truncate text-sm font-semibold text-[#4B2E05]">{authState.user?.firstName} {authState.user?.lastName}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Link to="/account" onClick={() => setIsMenuOpen(false)} className="rounded-lg border border-[#e5e2d9] bg-white px-4 py-2 text-sm font-semibold text-[#4B2E05]">Mon compte</Link>
-                  {authState.user?.role === 'admin' && <Link to="/admin" onClick={() => setIsMenuOpen(false)} className="rounded-lg border border-[#e5e2d9] bg-white px-4 py-2 text-sm font-semibold text-[#4B2E05]">Administration</Link>}
-                  <button type="button" onClick={handleLogout} className="rounded-lg bg-red-50 px-4 py-2 text-sm font-semibold text-red-700">Déconnexion</button>
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                <Link to="/login" onClick={() => setIsMenuOpen(false)} className="rounded-xl border border-[#d9ded5] bg-white px-3 py-3 text-center text-sm font-semibold text-[#4B2E05]">Connexion</Link>
-                <Link to="/register" onClick={() => setIsMenuOpen(false)} className="rounded-xl bg-[#357A32] px-3 py-3 text-center text-sm font-semibold text-white">Inscription</Link>
-              </div>
-            )}
+            <nav aria-label="Espace client mobile">
+              {authState.isAuthenticated && <p className="mb-3 truncate text-sm font-semibold text-[#4B2E05]">{authState.user?.firstName} {authState.user?.lastName}</p>}
+              <ul className="grid grid-cols-2 gap-2">
+                {authState.isAuthenticated ? (
+                  <>
+                    <li><Link to="/account" onClick={() => setIsMenuOpen(false)} className="block rounded-lg border border-[#e5e2d9] bg-white px-3 py-2 text-center text-sm font-semibold text-[#4B2E05]">Mon compte</Link></li>
+                    {authState.user?.role === 'admin' && <li><Link to="/admin" onClick={() => setIsMenuOpen(false)} className="block rounded-lg border border-[#e5e2d9] bg-white px-3 py-2 text-center text-sm font-semibold text-[#4B2E05]">Administration</Link></li>}
+                  </>
+                ) : (
+                  <>
+                    <li><Link to="/login" onClick={() => setIsMenuOpen(false)} className="block rounded-xl border border-[#d9ded5] bg-white px-3 py-3 text-center text-sm font-semibold text-[#4B2E05]">Connexion</Link></li>
+                    <li><Link to="/register" onClick={() => setIsMenuOpen(false)} className="block rounded-xl bg-[#357A32] px-3 py-3 text-center text-sm font-semibold text-white">Inscription</Link></li>
+                  </>
+                )}
+                <li className={authState.isAuthenticated ? '' : 'col-span-2'}><Link to="/contact" onClick={() => setIsMenuOpen(false)} className="block rounded-lg border border-[#e5e2d9] bg-white px-3 py-2 text-center text-sm font-semibold text-[#4B2E05] hover:text-[#357A32]">Contact</Link></li>
+                {authState.isAuthenticated && <li className="col-span-2"><button type="button" onClick={handleLogout} className="w-full rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">Déconnexion</button></li>}
+              </ul>
+            </nav>
           </div>
         </div>
       </div>

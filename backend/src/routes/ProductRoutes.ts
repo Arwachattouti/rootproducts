@@ -8,6 +8,7 @@ import {
     updateExistingProducts,
     createProductReview,
     getPopularProducts,
+    getFeaturedProducts,
     getLowStockProducts,
 } from '../controllers/ProductController';
 import { protect, admin } from '../middleware/AuthMiddleware';
@@ -18,6 +19,7 @@ const router = express.Router();
 
 // Route de recherche (avec rate limiting)
 router.get('/popular', searchLimiter, asyncHandler(getPopularProducts));
+router.get('/featured', searchLimiter, asyncHandler(getFeaturedProducts));
 router.get('/low-stock', protect, admin, asyncHandler(getLowStockProducts));
 
 // Routes CRUD principales

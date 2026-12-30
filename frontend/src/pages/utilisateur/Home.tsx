@@ -1,14 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Eye, Users, Award, Leaf,
-  ArrowRight,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import FeaturedProductsCarousel from '../../components/FeaturedProductsCarousel';
 import HeritageStory from '../../components/HeritageStory';
 import ProducersTeaser from '../../components/ProducersTeaser';
 import Newsletter from '../../components/Newsletter';
-import { useGetProductsQuery } from '../../state/apiService';
+import { useGetFeaturedProductsQuery } from '../../state/apiService';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 import { Helmet } from 'react-helmet-async';
 import { getSiteUrl } from '../../config/company';
@@ -36,12 +33,10 @@ const categories = [
 
 const Home: React.FC = () => {
   const {
-    data: products = [],
+    data: featuredProducts = [],
     isLoading,
     error,
-  } = useGetProductsQuery();
-
-  const featuredProducts = products.slice(0, 8);
+  } = useGetFeaturedProductsQuery();
 
   // ── Hero entrance state ──
   const [heroLoaded, setHeroLoaded] = useState(false);
@@ -54,10 +49,6 @@ const Home: React.FC = () => {
   const productsSection = useScrollReveal(0.1);
   const categoriesTitle = useScrollReveal(0.15);
   const categoriesGrid = useScrollReveal(0.1);
-  const storyLeft = useScrollReveal(0.15);
-  const storyRight = useScrollReveal(0.1);
-  const valuesTitle = useScrollReveal(0.15);
-  const valuesGrid = useScrollReveal(0.08);
 
   return (
     <div className="min-h-screen bg-white overflow-x-hidden">
@@ -74,7 +65,7 @@ const Home: React.FC = () => {
       {/* ═══════════════════════════════════════
           1. HERO SECTION
       ═══════════════════════════════════════ */}
-      <section className="relative w-full bg-[#f4f1ea]">
+      <section className="relative w-full bg-white">
         <div className="relative w-full h-auto aspect-[16/9] md:aspect-[21/9] lg:aspect-[2.5/1] overflow-hidden">
 
           {/* Image avec zoom lent */}
@@ -116,7 +107,7 @@ const Home: React.FC = () => {
                 `}
                 style={{ transitionDelay: '300ms' }}
               >
-                <span className="px-2 py-0.5 rounded bg-[#357A32]/90 text-[#F5F2EA] text-[8px] md:text-xs font-bold tracking-[0.15em] uppercase">
+                <span className="px-2 py-0.5 rounded bg-[#357A32]/90 text-white text-[8px] md:text-xs font-bold tracking-[0.15em] uppercase">
                   Produit du Terroir
                 </span>
               </div>
@@ -134,7 +125,7 @@ const Home: React.FC = () => {
                 style={{ transitionDelay: '500ms' }}
               >
                 L'excellence de la <br />
-                <span className="text-[#F5F2EA] font-seasons">tradition tunisienne</span>
+                <span className="text-white font-seasons">tradition tunisienne</span>
               </h1>
 
               {/* Description — fade-in-up */}
@@ -210,7 +201,7 @@ const Home: React.FC = () => {
       </section>
 
       {/* ═══════════════════════════════════════
-          1.5 BRAND MARQUEE
+          1.5 PRODUCTEURS
       ═══════════════════════════════════════ */}
       <ProducersTeaser />
 
@@ -396,116 +387,15 @@ const Home: React.FC = () => {
       </section>
 
       {/* ═══════════════════════════════════════
-          4. NOTRE HISTOIRE (REFACTORED)
+          4. NOTRE HISTOIRE
       ═══════════════════════════════════════ */}
       <HeritageStory />
 
       {/* ═══════════════════════════════════════
-          5. NOS VALEURS
-      ═══════════════════════════════════════ */}
-      <section className="py-10 sm:py-16 md:py-24 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div
-            ref={valuesTitle.ref}
-            className={`text-center mb-8 sm:mb-12 md:mb-20 transition-all duration-700 ease-out ${
-              valuesTitle.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
-            }`}
-          >
-            <h2 className="font-seasons text-[#4B2E05] text-2xl sm:text-3xl md:text-5xl mb-3 sm:mb-4">
-              Nos valeurs
-            </h2>
-            <div
-              className={`h-px bg-[#357A32]/30 mx-auto transition-all duration-1000 ease-out ${
-                valuesTitle.isVisible ? 'w-20 sm:w-32' : 'w-0'
-              }`}
-              style={{ transitionDelay: '400ms' }}
-            />
-          </div>
-
-          <div
-            ref={valuesGrid.ref}
-            className="grid gap-4 sm:gap-6 md:gap-8 grid-cols-2 lg:grid-cols-4"
-          >
-            {[
-              {
-                Icon: Award,
-                color: 'text-yellow-600',
-                title: 'Qualité',
-                desc: 'Soutenir les petits agriculteurs pour offrir des produits sains et de haute qualité.',
-              },
-              {
-                Icon: Leaf,
-                color: 'text-green-700',
-                title: 'Durabilité',
-                desc: 'Une agriculture respectueuse pour un impact positif sur les générations futures.',
-              },
-              {
-                Icon: Users,
-                color: 'text-blue-600',
-                title: 'Solidarité',
-                desc: 'Valoriser le travail local et contribuer au développement du terroir tunisien.',
-              },
-              {
-                Icon: Eye,
-                color: 'text-purple-600',
-                title: 'Transparence',
-                desc: "Un processus clair et responsable de la terre jusqu'à votre table.",
-              },
-            ].map((val, index) => (
-              <div
-                key={val.title}
-                className={`
-                  text-center p-4 sm:p-6
-                  bg-white rounded-xl
-                  shadow-md hover:shadow-xl
-                  hover:-translate-y-2
-                  transition-all duration-500
-                  ${valuesGrid.isVisible
-                    ? 'opacity-100 translate-y-0 scale-100'
-                    : 'opacity-0 translate-y-12 scale-95'}
-                `}
-                style={{
-                  transitionDelay: valuesGrid.isVisible
-                    ? `${index * 120}ms`
-                    : '0ms',
-                  transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                }}
-              >
-                <val.Icon
-                  className={`
-                    h-8 w-8 sm:h-10 sm:w-10
-                    ${val.color} mx-auto mb-3 sm:mb-4
-                  `}
-                />
-                <h3
-                  className="
-                    font-seasons text-gray-900
-                    text-base sm:text-xl md:text-2xl lg:text-3xl
-                    mb-1 sm:mb-2
-                  "
-                >
-                  {val.title}
-                </h3>
-                <p
-                  className="
-                    font-seasons
-                    text-xs sm:text-sm md:text-base lg:text-xl
-                    text-gray-600
-                  "
-                >
-                  {val.desc}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════
-          6. ENGAGEMENTS (aucun avis client n'est affiché tant qu'il
+          5. ENGAGEMENTS (aucun avis client n'est affiché tant qu'il
              n'est pas vérifié après un achat réel)
       ═══════════════════════════════════════ */}
-      <section className="py-10 sm:py-16 md:py-20 bg-[#F5F2EA]">
+      <section className="py-10 sm:py-16 md:py-20 bg-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <p className="font-seasons uppercase tracking-[0.25em] text-[#357A32] text-[10px] sm:text-xs mb-3">
             Notre engagement
@@ -523,7 +413,7 @@ const Home: React.FC = () => {
       </section>
 
       {/* ═══════════════════════════════════════
-          7. NEWSLETTER
+          6. NEWSLETTER
       ═══════════════════════════════════════ */}
       <Newsletter />
     </div>

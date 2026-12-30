@@ -122,7 +122,7 @@ const Footer: React.FC = () => {
                 { name: 'Accueil', path: '/' },
                 { name: 'Nos produits', path: '/products' },
                 { name: 'Blog', path: '/blog' },
-                { name: 'Carte', path: '/carte' },
+                { name: 'Notre histoire', path: '/about' },
                 { name: 'Questions fréquentes', path: '/faq' },
                 { name: 'Livraison et retours', path: '/livraison-retours' },
                 { name: 'Plan du site', path: '/plan-du-site' },
@@ -209,7 +209,6 @@ const Footer: React.FC = () => {
             </h3>
             <ul className="space-y-1.5 sm:space-y-2">
               {[
-                { name: 'Notre histoire', path: '/about' },
                 { name: 'Préférences de confidentialité', path: '/privacy/preferences' },
               ].map((link) => (
                 <li key={link.path}>

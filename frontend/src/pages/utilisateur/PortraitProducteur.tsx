@@ -155,7 +155,7 @@ const PortraitProducteur: React.FC = () => {
         />
       </Helmet>
 
-      <section className="py-12 sm:py-16 bg-[#F5F2EA] border-b border-[#4B2E05]/10">
+      <section className="py-12 sm:py-16 bg-white border-b border-[#4B2E05]/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <Link
             to="/producteurs"
