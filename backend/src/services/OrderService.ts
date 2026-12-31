@@ -1,6 +1,5 @@
 import { callRpc, selectOne, selectRows, updateRows, toApiRow } from '../db/supabaseRest';
 import { logger } from '../utils/logger';
-import { generateAndSaveInvoicePDF, generateInvoiceNumber } from '../utils/invoiceService';
 import { sendOrderConfirmationEmail, sendOrderStatusEmail } from '../utils/emailService';
 import { smsService } from '../utils/smsService';
 import { formatOrderReference } from '../utils/orderReference';
@@ -62,10 +61,12 @@ export class OrderService {
       throw error;
     }
 
-    // Une réponse perdue peut être rejouée avec la même clé. Ne pas renvoyer
-    // d'e-mail/SMS ni régénérer la facture pour cette commande déjà traitée.
+    // L'émission automatique de factures est suspendue : le modèle, l'identité
+    // et le stockage doivent être validés avant toute reprise. Cela ne doit pas
+    // empêcher l'enregistrement d'une commande. Ne pas renvoyer les notifications
+    // lors d'une reprise idempotente.
     if (!order.wasReplayed) {
-      this.generateInvoiceAsync(order).catch(error => logger.error('Invoice generation failed', { orderId: order._id, error: error.message }));
+      logger.warn('Invoice issuance suspended for new order', { orderId: order._id });
       this.sendConfirmationEmailAsync(order, userId).catch(error => logger.error('Order email failed', { orderId: order._id, error: error.message }));
       if (order.customerPhone) {
         this.sendConfirmationSMSAsync(order).catch(error => logger.error('Order SMS failed', { orderId: order._id, error: error.message }));
@@ -73,37 +74,6 @@ export class OrderService {
     }
     logger.info('Order created through Supabase', { orderId: order._id, userId, total: order.total });
     return order;
-  }
-
-  private async generateInvoiceAsync(order: any): Promise<void> {
-    try {
-      const user = await selectOne('app_users', { id: order.userId }, 'id,first_name,last_name,email,phone');
-      if (!user) return;
-      const invoiceNumber = generateInvoiceNumber(order._id);
-      await generateAndSaveInvoicePDF({
-        invoiceNumber,
-        invoiceDate: new Date(),
-        order: {
-          _id: order._id,
-          items: order.items,
-          total: Number(order.total),
-          discountApplied: Number(order.discountApplied || 0),
-          shippingCost: Number(order.shippingCost || 0),
-          shippingAddress: order.shippingAddress,
-          paymentMethod: order.paymentMethod,
-          trackingNumber: order.trackingNumber,
-        },
-        customer: {
-          firstName: order.shippingAddress?.firstName || user.firstName,
-          lastName: order.shippingAddress?.lastName || user.lastName,
-          email: order.shippingAddress?.email || user.email,
-          phone: order.customerPhone || user.phone,
-        },
-      });
-      await updateRows('orders', { id: order._id }, { invoiceNumber, invoiceGeneratedAt: new Date().toISOString() });
-    } catch (error) {
-      logger.error('Failed to generate invoice', { orderId: order._id, error });
-    }
   }
 
   private async sendConfirmationEmailAsync(order: any, userId: string): Promise<void> {

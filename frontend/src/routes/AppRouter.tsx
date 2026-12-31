@@ -33,20 +33,20 @@ import AtelierProducteurs from '../pages/utilisateur/AtelierProducteurs';
 import Blog from '../pages/utilisateur/Blog';
 import BlogDetail from '../pages/utilisateur/BlogDetail'; 
 import Account from '../pages/utilisateur/Account';
-// F-04 (audit Phase 1) : Legal, Privacy, Terms, FAQ et DeliveryReturns ne sont
-// pas montées tant que les informations d'entreprise valent « [À COMPLÉTER] »
-// (décision propriétaire). Les composants restent dans le dépôt, prêts à être
-// branchés dès que frontend/src/config/company.ts est complété — voir
-// docs/producteurs-et-ateliers.md §6. Seule /privacy/preferences est active.
+// Les pages publiques légales restent fermées tant que les informations et les
+// politiques réelles ne sont pas validées. Les maquettes ci-dessous ne sont
+// routées que dans l'aperçu isolé, sous /apercu/.
 import PrivacyPreferences from '../pages/utilisateur/PrivacyPreferences';
 import SiteMapPage from '../pages/utilisateur/SiteMapPage';
 import NotFound from '../pages/utilisateur/NotFound';
 import RouteMetadata from '../components/RouteMetadata';
 import { isIsolatedPreview } from '../features/partnerPreview/sandbox';
+import { legalExampleLinks } from '../features/partnerPreview/legalExampleRoutes';
 import Login from '../pages/authentification/Login';
 import Register from '../pages/authentification/Register';
 import ForgotPassword from '../pages/authentification/ForgotPassword';
 import ResetPassword from '../pages/authentification/ResetPassword';
+const LegalExamples = lazy(() => import('../features/partnerPreview/LegalExamples'));
 const Partenaires = lazy(() => import('../pages/utilisateur/Partenaires'));
 const PartnerApplication = lazy(() => import('../pages/utilisateur/PartnerApplication'));
 const PartnerApplicationsPreview = lazy(() => import('../pages/admin/PartnerApplicationsPreview'));
@@ -154,6 +154,11 @@ const AppRoutes = () => {
                   </ProtectedRoute>
                 } />
                 <Route path="/privacy/preferences" element={<PrivacyPreferences />} />
+                {legalExampleLinks.map(({ path, kind }) => <Route
+                  key={path}
+                  path={path}
+                  element={isIsolatedPreview() ? <PartnerPage><LegalExamples kind={kind} /></PartnerPage> : <NotFound />}
+                />)}
                 <Route path="/plan-du-site" element={<SiteMapPage />} />
                 <Route path="/order-confirmation" element={
                   <div className="min-h-screen bg-gray-50 flex items-center justify-center">

@@ -3,6 +3,7 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
+import { Readable } from 'stream';
 
 const USER_ID = 'c37b2116-3e7b-4a6a-b052-355b18a70aad';
 const ADMIN_ID = '1ff39ecb-51de-49ac-965b-934e6c71ee87';
@@ -60,6 +61,7 @@ import { csrfProtection } from '../middleware/CsrfMiddleware';
 import { callRpc, updateRows } from '../db/supabaseRest';
 import { validateCreateOrder } from '../validations/OrderValidation';
 import { smsService } from '../utils/smsService';
+import { generateAndSaveInvoicePDF, generateInvoiceNumber, streamInvoicePDF } from '../utils/invoiceService';
 
 const app = express();
 app.use(express.json());
@@ -138,6 +140,20 @@ describe('validation et création de commande', () => {
     expect(smsService.sendOrderConfirmationSMS).toHaveBeenCalledWith('20123456', 'order-notification-uuid', 5);
   });
 
+  it('enregistre une nouvelle commande sans créer ni numéroter de facture', async () => {
+    (callRpc as jest.MockedFunction<typeof callRpc>).mockResolvedValueOnce({
+      id: 'new-order-uuid', user_id: USER_ID, order_number: 9,
+      items: [], shipping_address: payload.shippingAddress, total: 10.5, was_replayed: false,
+    });
+    const response = await request(app).post('/api/orders').set('Cookie', cookies()).set('x-csrf-token', TOKEN).send(payload);
+    expect(response.status).toBe(201);
+    expect(response.body.data).toMatchObject({ _id: 'new-order-uuid', orderNumber: 9 });
+    expect(response.body.data.invoiceNumber).toBeUndefined();
+    expect(generateInvoiceNumber).not.toHaveBeenCalled();
+    expect(generateAndSaveInvoicePDF).not.toHaveBeenCalled();
+    expect(updateRows).not.toHaveBeenCalledWith('orders', expect.anything(), expect.objectContaining({ invoiceNumber: expect.anything() }));
+  });
+
   it('signale une tentative incohérente sans créer de nouvelle commande', async () => {
     (callRpc as jest.MockedFunction<typeof callRpc>).mockRejectedValueOnce(new Error('ORDER_IDEMPOTENCY_CONFLICT'));
     const response = await request(app).post('/api/orders').set('Cookie', cookies()).set('x-csrf-token', TOKEN).send(payload);
@@ -169,6 +185,34 @@ describe('panier et sécurité de session', () => {
     expect((await request(app).get('/api/orders/uuid-two').set('Cookie', cookies())).status).toBe(403);
     expect((await request(app).get('/api/orders/uuid-demo').set('Cookie', cookies())).status).toBe(404);
     expect((await request(app).get('/api/orders/1').set('Cookie', cookies())).status).toBe(404);
+  });
+
+  it('préserve l’accès autorisé aux anciennes factures sans en créer de nouvelles', async () => {
+    const otherId = '5fbbe38e-6b1b-4da1-94b5-66daa82fd972';
+    tables.app_users.push({ id: otherId, _id: otherId, isActive: true, role: 'customer' });
+    tables.orders = [
+      { id: 'old-order', _id: 'old-order', userId: USER_ID, isDemo: false, invoiceNumber: 'INV-OLD' },
+      { id: 'new-order', _id: 'new-order', userId: USER_ID, isDemo: false },
+    ];
+    expect((await request(app).get('/api/orders/old-order/invoice').set('Cookie', cookies(otherId))).status).toBe(403);
+    expect(streamInvoicePDF).not.toHaveBeenCalled();
+    const missing = await request(app).get('/api/orders/new-order/invoice').set('Cookie', cookies());
+    expect(missing.status).toBe(400);
+    expect(missing.body.code).toBe('NO_INVOICE');
+    expect(missing.body.message).toMatch(/suspendue/i);
+    (streamInvoicePDF as jest.MockedFunction<typeof streamInvoicePDF>).mockReturnValueOnce(Readable.from([Buffer.from('%PDF-1.4\nancien test')]));
+    const old = await request(app).get('/api/orders/old-order/invoice').set('Cookie', cookies());
+    expect(old.status).toBe(200);
+    expect(old.headers['content-type']).toMatch(/application\/pdf/);
+    expect(streamInvoicePDF).toHaveBeenCalledWith('INV-OLD');
+    (streamInvoicePDF as jest.MockedFunction<typeof streamInvoicePDF>).mockReturnValueOnce(Readable.from([Buffer.from('%PDF-1.4\nancien test')]));
+    expect((await request(app).get('/api/orders/old-order/invoice').set('Cookie', cookies(ADMIN_ID))).status).toBe(200);
+    (streamInvoicePDF as jest.MockedFunction<typeof streamInvoicePDF>).mockReturnValueOnce(null);
+    const unavailable = await request(app).get('/api/orders/old-order/invoice').set('Cookie', cookies());
+    expect(unavailable.status).toBe(404);
+    expect(unavailable.body.code).toBe('INVOICE_FILE_NOT_FOUND');
+    expect(tables.orders[0].invoiceNumber).toBe('INV-OLD');
+    expect(updateRows).not.toHaveBeenCalled();
   });
 
   it('charge le panier avec une session valide', async () => {

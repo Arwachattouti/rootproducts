@@ -14,7 +14,9 @@ await db.exec(`
   insert into public.products(id,name,price,variations,images,count_in_stock) values
     ('plain','Produit simple',5.5,'[]','[]',20),
     ('var','Produit format',4,'[{"weight":"Grand","price":7,"countInStock":5}]','[]',0),
-    ('other','Autre',3,'[]','[]',10);
+    ('other','Autre',3,'[]','[]',10),
+    ('threshold','Seuil exact',25,'[]','[]',5),
+    ('below-threshold','Sous le seuil',24.999,'[]','[]',5);
   insert into public.products(id,name,price,variations,images,count_in_stock,is_demo) values ('demo','Démo',2,'[]','[]',10,true);
   insert into public.carts values ('user-test','[{"product":"plain","quantity":1},{"product":"var","variationId":"var-variation-1","quantity":3},{"product":"other","quantity":1}]');
   insert into public.store_settings values ('default',5,25);
@@ -116,6 +118,15 @@ begin
     if sqlerrm <> 'DEMO_ORDER' then raise; end if;
   end;
   if (select status from public.orders where id='demo-order') <> 'pending' then raise exception 'commande démo modifiée'; end if;
+  -- Tarifs standard confirmés : le seuil de 25 DT s'apprécie après remise.
+  first_order := public.create_order('user-test', '[{"product":"below-threshold","quantity":1}]', address, null, 'shipping-below');
+  if (first_order->>'shipping_cost')::numeric <> 5 or (first_order->>'total')::numeric <> 29.999 then raise exception 'frais sous le seuil incorrects: %', first_order; end if;
+  first_order := public.create_order('user-test', '[{"product":"threshold","quantity":1}]', address, null, 'shipping-exact');
+  if (first_order->>'shipping_cost')::numeric <> 0 or (first_order->>'total')::numeric <> 25 then raise exception 'gratuité au seuil incorrecte: %', first_order; end if;
+  first_order := public.create_order('user-test', '[{"product":"threshold","quantity":1}]', address, 'TEST10', 'shipping-discount');
+  if (first_order->>'discount_applied')::numeric <> 2.5 or (first_order->>'shipping_cost')::numeric <> 5 or (first_order->>'total')::numeric <> 27.5 then
+    raise exception 'seuil après réduction incorrect: %', first_order;
+  end if;
 end $$;
 `);
 console.log('Migration PostgreSQL : totaux, téléphone, variantes, rollback, version du panier, démos et idempotence vérifiés.');

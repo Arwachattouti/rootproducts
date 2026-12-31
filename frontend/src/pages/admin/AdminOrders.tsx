@@ -44,6 +44,7 @@ interface AdminOrder {
   _id?: string;
   id?: string;
   orderNumber?: number | null;
+  invoiceNumber?: string | null;
   userId?: string;
   status: OrderStatus;
   total: number;
@@ -228,15 +229,15 @@ const AdminOrders: React.FC = () => {
             {next === 'cancelled' ? 'Annuler' : STATUS_LABEL[next]}
           </AdminButton>
         ))}
-        {id && !order.isDemo && (
+        {id && !order.isDemo && order.invoiceNumber && (
           <a
             href={`/api/orders/${id}/invoice`}
             target="_blank"
             rel="noreferrer"
             className={adminButtonClass('secondary', 'sm')}
-            title="Télécharger la facture (si elle a été générée)"
+            title="Ancienne facture : fichier et conformité à vérifier"
           >
-            <Receipt className="h-3.5 w-3.5" aria-hidden="true" /> Facture
+            <Receipt className="h-3.5 w-3.5" aria-hidden="true" /> Facture existante
           </a>
         )}
       </div>
@@ -260,6 +261,11 @@ const AdminOrders: React.FC = () => {
             </AdminButton>
           }
         />
+
+        <div role="note" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p className="font-semibold">Émission de nouvelles factures suspendue</p>
+          <p className="mt-1">Les commandes restent enregistrables sans facture automatique ; aucune émission ultérieure n’est prévue automatiquement. Les factures existantes ne sont pas supprimées, mais leur disponibilité et leur conformité restent à vérifier. Faites valider la procédure temporaire par votre conseil comptable ou juridique avant toute vente.</p>
+        </div>
 
         {notice && (
           <div

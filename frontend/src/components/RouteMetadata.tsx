@@ -13,6 +13,11 @@ const publicTitles: Record<string, string> = {
   '/producteurs': 'Nos producteurs',
   '/partenaires': 'Devenir producteur partenaire',
   '/plan-du-site': 'Plan du site',
+  '/apercu/mentions-legales': 'Mentions légales — exemple',
+  '/apercu/confidentialite': 'Confidentialité — exemple',
+  '/apercu/cgv': 'Conditions de vente — exemple',
+  '/apercu/faq': 'FAQ — exemple',
+  '/apercu/livraison-retours': 'Livraison et retours — exemple',
 };
 
 const privatePatterns = [

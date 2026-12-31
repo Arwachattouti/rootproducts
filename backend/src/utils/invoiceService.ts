@@ -5,6 +5,25 @@ import fs from 'fs';
 import os from 'os';
 import { logger } from './logger';
 
+/**
+ * L'ancien modèle et son stockage ne sont pas encore validés. Il faut une
+ * modification de code et une revue métier/juridique explicites pour rétablir
+ * l'émission ; aucune variable d'environnement ne peut lever cette suspension.
+ * La lecture des fichiers historiques reste indépendante de cette garde.
+ */
+export class InvoiceIssuanceSuspendedError extends Error {
+  readonly code = 'INVOICE_ISSUANCE_SUSPENDED';
+
+  constructor() {
+    super('Émission de nouvelles factures suspendue en attente de validation.');
+    this.name = 'InvoiceIssuanceSuspendedError';
+  }
+}
+
+const requireValidatedInvoiceModel = (): void => {
+  throw new InvoiceIssuanceSuspendedError();
+};
+
 interface InvoiceData {
   invoiceNumber: string;
   invoiceDate: Date;
@@ -59,6 +78,7 @@ const getInvoicesDir = (): string => {
  * Retourne le chemin du fichier sauvegardé
  */
 export const generateAndSaveInvoicePDF = async (invoiceData: InvoiceData): Promise<string> => {
+  requireValidatedInvoiceModel();
   const fileName = `${invoiceData.invoiceNumber}.pdf`;
   const filePath = path.join(getInvoicesDir(), fileName);
 
@@ -265,6 +285,7 @@ const drawInvoiceContent = (doc: PDFKit.PDFDocument, invoiceData: InvoiceData): 
 };
 
 export const generateInvoicePDF = (invoiceData: InvoiceData): Readable => {
+  requireValidatedInvoiceModel();
   const doc = new PDFDocument({
     size: 'A4',
     margin: 40,

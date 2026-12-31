@@ -5,9 +5,12 @@ import {MapPin, Phone, Mail,Facebook, Instagram,
 } from 'lucide-react';
 import { FaTiktok } from "react-icons/fa";
 import { company, isCompanyValueComplete } from '../config/company';
+import { isIsolatedPreview } from '../features/partnerPreview/sandbox';
+import { legalExampleLinks } from '../features/partnerPreview/legalExampleRoutes';
 
 const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
+  const exampleLinks = isIsolatedPreview() ? legalExampleLinks : [];
 
   return (
     <footer className="bg-[#373E02] text-white">
@@ -124,8 +127,8 @@ const Footer: React.FC = () => {
                 { name: 'Notre histoire', path: '/about' },
                 { name: 'Blog', path: '/blog' },
                 { name: 'Devenir partenaire', path: '/partenaires' },
-                { name: 'Questions fréquentes', path: '/faq' },
-                { name: 'Livraison et retours', path: '/livraison-retours' },
+                ...exampleLinks.filter((link) => link.kind === 'faq' || link.kind === 'delivery')
+                  .map((link) => ({ name: `${link.label} (exemple)`, path: link.path })),
                 { name: 'Plan du site', path: '/plan-du-site' },
               ].map((link) => (
                 <li key={link.path}>
@@ -202,7 +205,7 @@ const Footer: React.FC = () => {
               className="
                font-seasons text-[#C8AD7F] uppercase
                 tracking-wider
-                text-sm sm:text-lg md:text-xl lg:text-3xl
+                text-sm sm:text-lg md:text-xl lg:text-2xl xl:text-3xl
                 mb-3 sm:mb-4
               "
             >
@@ -210,6 +213,8 @@ const Footer: React.FC = () => {
             </h3>
             <ul className="space-y-1.5 sm:space-y-2">
               {[
+                ...exampleLinks.filter((link) => link.kind === 'legal' || link.kind === 'privacy' || link.kind === 'terms')
+                  .map((link) => ({ name: `${link.label} (exemple)`, path: link.path })),
                 { name: 'Préférences de confidentialité', path: '/privacy/preferences' },
               ].map((link) => (
                 <li key={link.path}>

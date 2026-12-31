@@ -8,6 +8,15 @@ describe('réglages de livraison affichables', () => {
     expect(computeShippingCost(25, 5, 25)).toBe(0);
   });
 
+  it('applique les 5 DT au-dessous de 25 DT après réduction, puis la gratuité au seuil', () => {
+    expect(computeShippingCost(0, 5, 25)).toBe(0);
+    expect(computeShippingCost(0.001, 5, 25)).toBe(5);
+    expect(computeShippingCost(24.999, 5, 25)).toBe(5);
+    expect(computeShippingCost(25, 5, 25)).toBe(0);
+    expect(computeShippingCost(25.001, 5, 25)).toBe(0);
+    expect(computeShippingCost(25 - 2.5, 5, 25)).toBe(5);
+  });
+
   it('refuse les réglages absents, incomplets, négatifs ou non finis', () => {
     expect(hasUsableShippingSettings(undefined)).toBe(false);
     expect(hasUsableShippingSettings({ standardShippingCost: 5 })).toBe(false);

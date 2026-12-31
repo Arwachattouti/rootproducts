@@ -120,7 +120,7 @@ export const getOrderInvoice = async (req: AuthenticatedRequest, res: Response):
     if (!order || (order.isDemo && req.user.role !== 'admin')) throw errors.notFound('Commande non trouvée', 'ORDER_NOT_FOUND');
     const isOwner = String(order.userId) === String(req.user._id);
     if (!isOwner && req.user.role !== 'admin') throw errors.forbidden('Accès refusé');
-    if (!order.invoiceNumber) throw errors.badRequest('Aucune facture générée pour cette commande', 'NO_INVOICE');
+    if (!order.invoiceNumber) throw errors.badRequest('Aucune facture enregistrée pour cette commande. L’émission de nouvelles factures est suspendue.', 'NO_INVOICE');
     const pdfStream = streamInvoicePDF(order.invoiceNumber);
     if (!pdfStream) throw errors.notFound('Fichier de facture non trouvé', 'INVOICE_FILE_NOT_FOUND');
     logger.info('Invoice downloaded', { orderId: id, invoiceNumber: order.invoiceNumber });

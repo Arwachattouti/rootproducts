@@ -43,6 +43,21 @@ describe('commandes dans le back-office', () => {
     expect(within(dialog).getByRole('link', { name: /Page client/i }).getAttribute('href')).toBe(`/commande/${technicalId}`);
   });
 
+  it('signale la suspension et ne propose un lien que pour une ancienne facture enregistrée', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({
+      data: [
+        { id: 'new-1', isDemo: false, status: 'pending', total: 19, items: [] },
+        { id: 'old-1', isDemo: false, status: 'delivered', total: 30, invoiceNumber: 'INV-OLD', items: [] },
+      ],
+      pagination: { page: 1, pages: 1, total: 2 },
+    })));
+    render(<MemoryRouter><AdminOrders /></MemoryRouter>);
+    expect(screen.getByText('Émission de nouvelles factures suspendue')).toBeTruthy();
+    const links = await screen.findAllByRole('link', { name: /Facture existante/i });
+    expect(links.every((link) => link.getAttribute('href') === '/api/orders/old-1/invoice')).toBe(true);
+    expect(screen.queryByRole('link', { name: /^Facture$/i })).toBeNull();
+  });
+
   it('inclut un jeton CSRF pour changer le statut d’une vraie commande', async () => {
     const actor = userEvent.setup();
     let write: RequestInit | undefined;

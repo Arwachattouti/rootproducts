@@ -23,6 +23,11 @@ const Breadcrumbs: React.FC = () => {
     product: 'Boutique',
     partenaires: 'Partenaires',
     candidature: 'Candidature',
+    'mentions-legales': 'Mentions légales (exemple)',
+    confidentialite: 'Confidentialité (exemple)',
+    cgv: 'CGV (exemple)',
+    faq: 'FAQ (exemple)',
+    'livraison-retours': 'Livraison et retours (exemple)',
   };
 
   return (
@@ -41,8 +46,8 @@ const Breadcrumbs: React.FC = () => {
           const last = index === pathnames.length - 1;
           const to = value === 'product' ? '/products' : `/${pathnames.slice(0, index + 1).join('/')}`;
 
-          // Ne jamais exposer l'identifiant technique dans le fil d'Ariane.
-          if (pathnames[index - 1] === 'blog') return null;
+          // Pas de lien intermédiaire /apercu sans page, ni d'identifiant technique.
+          if (value === 'apercu' || pathnames[index - 1] === 'blog') return null;
           const label = pathnames[index - 1] === 'product' ? 'Produit' : (pathMap[value] || value);
 
           return (
