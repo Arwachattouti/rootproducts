@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { previewCsp, previewDevCsp } from './src/features/partnerPreview/previewPolicy';
 
@@ -7,27 +7,32 @@ import { previewCsp, previewDevCsp } from './src/features/partnerPreview/preview
  * Le navigateur reçoit aussi une CSP qui bloque les ressources externes et les
  * formulaires natifs ; le transport fictif n'est qu'une défense supplémentaire.
  */
+const blockIsolatedPaths: Connect.NextHandleFunction = (request, response, next) => {
+  let pathname: string;
+  try {
+    pathname = decodeURIComponent(new URL(request.url || '/', 'http://preview.invalid').pathname);
+  } catch {
+    response.statusCode = 400;
+    response.end();
+    return;
+  }
+  if (/^\/(?:api|uploads)(?:\/|$)/i.test(pathname) || /^\/(?:sitemap\.xml|robots\.txt)$/i.test(pathname)) {
+    response.statusCode = 503;
+    response.setHeader('Content-Type', 'application/json; charset=utf-8');
+    response.setHeader('Cache-Control', 'no-store');
+    response.end(JSON.stringify({ code: 'ISOLATED_PREVIEW', message: 'Aucun backend connecté à cet aperçu.' }));
+    return;
+  }
+  next();
+};
+
 const isolatePreviewApi = (): Plugin => ({
   name: 'isolate-preview-api',
   configureServer(server) {
-    server.middlewares.use((request, response, next) => {
-      let pathname: string;
-      try {
-        pathname = decodeURIComponent(new URL(request.url || '/', 'http://preview.invalid').pathname);
-      } catch {
-        response.statusCode = 400;
-        response.end();
-        return;
-      }
-      if (/^\/(?:api|uploads)(?:\/|$)/i.test(pathname) || /^\/(?:sitemap\.xml|robots\.txt)$/i.test(pathname)) {
-        response.statusCode = 503;
-        response.setHeader('Content-Type', 'application/json; charset=utf-8');
-        response.setHeader('Cache-Control', 'no-store');
-        response.end(JSON.stringify({ code: 'ISOLATED_PREVIEW', message: 'Aucun backend connecté à cet aperçu.' }));
-        return;
-      }
-      next();
-    });
+    server.middlewares.use(blockIsolatedPaths);
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use(blockIsolatedPaths);
   },
 });
 
@@ -79,6 +84,10 @@ export default defineConfig(({ mode, command }) => {
           changeOrigin: true,
         },
       },
+    },
+    // Le build servi par « vite preview » n'a pas besoin des exceptions HMR.
+    preview: {
+      headers: isolatedPreview ? { 'Content-Security-Policy': previewCsp, 'X-Robots-Tag': 'noindex, nofollow' } : undefined,
     },
     assetsInclude: ['**/*.JPG'],
     optimizeDeps: {

@@ -81,7 +81,6 @@ export interface PortraitDraft {
 
 interface DemoOrder {
   id: string;
-  deadline: string;
   product: string;
   quantity: number;
   fulfilledBy: ShippingMode;
@@ -116,7 +115,7 @@ const fakeApplication: DemoApplication = {
   categories: 'Huiles et condiments',
   examples: [{ name: 'Produit fictif', photoName: 'photo-exemple.jpg' }],
   capacity: 'Exemple : petite série',
-  preparationDelay: 'Exemple à définir',
+  preparationDelay: '',
   shippingMode: 'root',
   social: '',
   accepted: true,
@@ -149,7 +148,6 @@ export const PartnerDemoProvider = ({ children }: { children: ReactNode }) => {
   const [portrait, setPortrait] = useState<PortraitDraft>(initialPortrait);
   const [orders, setOrders] = useState<DemoOrder[]>([{
     id: 'COMMANDE-FICTIVE-001',
-    deadline: 'À définir',
     product: 'Produit fictif',
     quantity: 2,
     fulfilledBy: 'producer',
@@ -157,7 +155,6 @@ export const PartnerDemoProvider = ({ children }: { children: ReactNode }) => {
     tracking: '',
   }, {
     id: 'COMMANDE-FICTIVE-002',
-    deadline: 'À définir',
     product: 'Autre produit fictif',
     quantity: 1,
     fulfilledBy: 'root',

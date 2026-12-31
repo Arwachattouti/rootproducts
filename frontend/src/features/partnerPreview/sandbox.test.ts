@@ -12,7 +12,13 @@ describe('transport de l’aperçu isolé', () => {
     installPreviewTransport();
 
     const products = await fetch('/api/products');
-    expect((await products.json()).data[0].isDemo).toBe(true);
+    expect((await products.json()).data).toEqual([]);
+    const featured = await fetch('/api/products/featured');
+    expect((await featured.json()).data).toEqual([]);
+    const producers = await fetch('/api/producers');
+    expect((await producers.json()).data).toEqual([]);
+    const oldProduct = await fetch('/api/products/produit-apercu');
+    expect(oldProduct.status).toBe(404);
     const write = await fetch('/api/messages', { method: 'POST', body: 'données fictives' });
     expect(write.status).toBe(403);
     const external = await fetch('https://example.invalid/donnees');

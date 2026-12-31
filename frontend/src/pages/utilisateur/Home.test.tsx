@@ -56,6 +56,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 const mockApi = (featured: Response = response({ success: true, data: products })) => {
@@ -107,6 +108,16 @@ describe('accueil et page Notre histoire', () => {
     renderPage(<Home />);
     expect(await screen.findByText('Sélection indisponible')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: names[0] })).toBeNull();
+  });
+
+  it('conserve les catégories sans charger de photos externes dans la simulation isolée', async () => {
+    vi.stubEnv('VITE_ISOLATED_PREVIEW', 'true');
+    mockApi(response({ success: true, data: [] }));
+    renderPage(<Home />);
+    await screen.findByText('Aucun produit phare disponible pour le moment.');
+    const categories = screen.getByRole('heading', { name: 'Nos Catégories' }).closest('section')!;
+    expect(within(categories).getByText('Douceurs & confiture')).toBeTruthy();
+    expect(categories.querySelector('img')).toBeNull();
   });
 
   it('garde les valeurs détaillées sur Notre histoire et seulement une invitation sur l’accueil', async () => {

@@ -1,18 +1,16 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useState, useMemo } from 'react';
 import {
   Search,
   Loader2,
-  AlertCircle,
   MapPin,
   Package,
-  X,
   Map,
   List,
   ChevronRight,
 } from 'lucide-react';
 import { Product } from '../../types';
 import MapView from '../../components/MapView';
+import { isIsolatedPreview } from '../../features/partnerPreview/sandbox';
 import { useGetProductsQuery } from '../../state/apiService';
 
 // Descriptions statiques pour les régions
@@ -27,7 +25,6 @@ const regionDescriptions: Record<string, string> = {
 };
 
 const Carte: React.FC = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   
@@ -176,12 +173,12 @@ const Carte: React.FC = () => {
               <MapView products={products} onProductClick={() => {}} />
               
               {/* Overlay d'aide sur la carte */}
-              <div className="absolute bottom-6 left-6 right-6 bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-lg lg:max-w-xs">
+              {!isIsolatedPreview() && <div className="absolute bottom-6 left-6 right-6 bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-lg lg:max-w-xs">
                 <p className="text-[11px] font-seasons text-gray-600 flex items-center gap-2">
                   <Package className="w-4 h-4 text-[#357A32]" />
                   Cliquez sur un marqueur pour voir les produits de la zone.
                 </p>
-              </div>
+              </div>}
             </div>
           </main>
 

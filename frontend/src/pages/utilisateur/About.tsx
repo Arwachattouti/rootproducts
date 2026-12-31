@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Award,
   Leaf,
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Product } from '../../types';
 import MapView from '../../components/MapView';
+import { isIsolatedPreview } from '../../features/partnerPreview/sandbox';
 import { useGetProductsQuery } from '../../state/apiService';
 
 // Descriptions statiques pour les régions
@@ -31,7 +32,6 @@ const regionDescriptions: Record<string, string> = {
 
 const About: React.FC = () => {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
 
@@ -160,11 +160,9 @@ const About: React.FC = () => {
                 </p>
 
                 <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-gray-600">
-                  Nous mettons en lumière le savoir-faire inestimable de nos
-                  producteurs artisans et de nos petits agriculteurs. En leur
-                  offrant visibilité et soutien technique, nous contribuons à
-                  développer une production d'une qualité exceptionnelle, dans le
-                  respect de la terre.
+                  Notre projet souhaite mettre en lumière le savoir-faire des
+                  producteurs artisans et des agriculteurs tunisiens, ainsi que
+                  les produits de leurs régions.
                 </p>
 
                 {/* Citation stylisée */}
@@ -177,47 +175,6 @@ const About: React.FC = () => {
                     pour une alimentation saine et responsable.
                   </p>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ════════ IMPACT / CHIFFRES CLÉS (Section sombre) ════════ */}
-      <section className="py-12 sm:py-16 lg:py-20 bg-[#4B2E05] relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] mix-blend-overlay"></div>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 sm:gap-12 text-center divide-x-0 md:divide-x divide-white/10">
-            <div className="space-y-2">
-              <div className="text-3xl sm:text-4xl lg:text-5xl font-serif italic text-[#357A32]">
-                35+
-              </div>
-              <div className="text-[10px] sm:text-xs font-bold text-white/80 uppercase tracking-widest">
-                Années d'expertise
-              </div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-3xl sm:text-4xl lg:text-5xl font-serif italic text-[#357A32]">
-                100%
-              </div>
-              <div className="text-[10px] sm:text-xs font-bold text-white/80 uppercase tracking-widest">
-                Naturel & Pur
-              </div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-3xl sm:text-4xl lg:text-5xl font-serif italic text-[#357A32]">
-                50+
-              </div>
-              <div className="text-[10px] sm:text-xs font-bold text-white/80 uppercase tracking-widest">
-                Artisans soutenus
-              </div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-3xl sm:text-4xl lg:text-5xl font-serif italic text-[#357A32]">
-                24h
-              </div>
-              <div className="text-[10px] sm:text-xs font-bold text-white/80 uppercase tracking-widest">
-                Livraison rapide
               </div>
             </div>
           </div>
@@ -243,11 +200,11 @@ const About: React.FC = () => {
                 <Award className="w-7 h-7 sm:w-8 sm:h-8" strokeWidth={1.5} />
               </div>
               <h3 className="text-xl sm:text-2xl font-serif text-gray-900 mb-3 group-hover:text-[#357A32] transition-colors">
-                Qualité absolue
+                Sélection des produits
               </h3>
               <p className="font-seasons text-sm sm:text-base text-gray-500 leading-relaxed">
-                Une sélection rigoureuse pour vous offrir des produits sains,
-                riches en goût et d'une qualité irréprochable.
+                Découvrez les produits proposés et leurs caractéristiques
+                sur chaque fiche.
               </p>
             </div>
 
@@ -257,11 +214,11 @@ const About: React.FC = () => {
                 <Leaf className="w-7 h-7 sm:w-8 sm:h-8" strokeWidth={1.5} />
               </div>
               <h3 className="text-xl sm:text-2xl font-serif text-gray-900 mb-3 group-hover:text-[#357A32] transition-colors">
-                Éco-responsabilité
+                Respect du terroir
               </h3>
               <p className="font-seasons text-sm sm:text-base text-gray-500 leading-relaxed">
-                Une agriculture respectueuse de l'environnement pour laisser un
-                impact positif aux générations futures.
+                Mettre en valeur les pratiques et les origines documentées
+                lorsqu’elles sont disponibles.
               </p>
             </div>
 
@@ -288,8 +245,8 @@ const About: React.FC = () => {
                 Transparence
               </h3>
               <p className="font-seasons text-sm sm:text-base text-gray-500 leading-relaxed">
-                Une traçabilité totale et un processus clair et honnête, de la
-                terre de nos ancêtres jusqu'à votre table.
+                Les informations disponibles sur l’origine et la composition
+                figurent sur les fiches produits.
               </p>
             </div>
           </div>
@@ -436,12 +393,12 @@ const About: React.FC = () => {
                 <MapView products={products} onProductClick={() => {}} />
 
                 {/* Overlay d'aide sur la carte */}
-                <div className="absolute bottom-6 left-6 right-6 bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-lg lg:max-w-xs">
+                {!isIsolatedPreview() && <div className="absolute bottom-6 left-6 right-6 bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-lg lg:max-w-xs">
                   <p className="text-[11px] font-seasons text-gray-600 flex items-center gap-2">
                     <Package className="w-4 h-4 text-[#357A32]" />
                     Cliquez sur un marqueur pour voir les produits de la zone.
                   </p>
-                </div>
+                </div>}
               </div>
             </main>
           </div>

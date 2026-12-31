@@ -58,7 +58,9 @@ const fillCheckout = async (actor: ReturnType<typeof userEvent.setup>) => {
   await actor.type(screen.getByLabelText('Adresse complète'), '12 rue du Marché');
   await actor.type(screen.getByLabelText('Ville / Gouvernorat'), 'Tunis');
   await actor.type(screen.getByLabelText('Code postal'), '1000');
+  expect(screen.queryByText(/chèque/i)).toBeNull();
   await actor.click(screen.getByRole('button', { name: /Suivant/i }));
+  expect(screen.queryByText(/vérifiez votre colis avant de payer|paiement sécurisé à la porte/i)).toBeNull();
   await actor.click(screen.getByRole('button', { name: /Suivant/i }));
   await screen.findByRole('heading', { name: /Prêt à Confirmer/i });
 };
@@ -66,9 +68,9 @@ const fillCheckout = async (actor: ReturnType<typeof userEvent.setup>) => {
 describe('panier et validation de commande', () => {
   it('enregistre les coordonnées et affiche la référence renvoyée, sans requête de vidage séparée', async () => {
     const actor = userEvent.setup();
-    const bodies: any[] = [];
+    const bodies: Array<{ items: unknown; shippingAddress: unknown; idempotencyKey: string }> = [];
     const requests: string[] = [];
-    let cart: any[] = [item];
+    let cart = [item];
     vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
       const path = new URL(req.url).pathname;
       requests.push(`${req.method} ${path}`);
@@ -86,7 +88,8 @@ describe('panier et validation de commande', () => {
     await fillCheckout(actor);
     expect(screen.getAllByText(/19\.000 DT/).length).toBeGreaterThan(0);
     await actor.click(screen.getByRole('button', { name: /Confirmer la commande/i }));
-    expect(await screen.findByRole('heading', { name: 'Commande confirmée !' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Commande enregistrée !' })).toBeTruthy();
+    expect(screen.queryByText(/24\s*h\s*(?:à|-)\s*48\s*h|vous contactera par téléphone/i)).toBeNull();
     expect(screen.getByText('Commande n°1')).toBeTruthy();
     expect(screen.queryByText(/order-123/)).toBeNull();
     expect(screen.getByText('Total enregistré : 19.000 DT')).toBeTruthy();
@@ -98,6 +101,30 @@ describe('panier et validation de commande', () => {
     });
     expect(bodies[0].idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
     expect(requests).not.toContain('DELETE /api/cart');
+  });
+
+  it.each([
+    ['service indisponible', { message: 'Indisponible' }, 503],
+    ['réglages incomplets', { standardShippingCost: null, freeShippingThreshold: 25 }, 200],
+  ])('ne présente pas un total de repli et bloque la confirmation : %s', async (_label, shippingResponse, status) => {
+    const actor = userEvent.setup();
+    const requests: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      requests.push(`${req.method} ${path}`);
+      if (path === '/api/settings/shipping') return json(shippingResponse, status);
+      if (path === '/api/cart') return json({ items: [item] });
+      return json({}, 404);
+    }));
+    renderRoutes('/paiement');
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await fillCheckout(actor);
+    expect(screen.queryByText(/19\.000 DT/)).toBeNull();
+    expect(screen.getAllByText('Indisponible').length).toBeGreaterThan(0);
+    const confirm = screen.getByRole('button', { name: /Confirmer la commande/i });
+    expect(confirm.hasAttribute('disabled')).toBe(true);
+    await actor.click(confirm);
+    expect(requests).not.toContain('POST /api/orders');
   });
 
   it('réutilise la même clé après une réponse serveur incertaine', async () => {
@@ -128,7 +155,8 @@ describe('panier et validation de commande', () => {
   });
 
   it('ne demande pas de panier protégé pour un visiteur non connecté', async () => {
-    const fetchMock = vi.fn(async (_req: Request) => json({ standardShippingCost: 5, freeShippingThreshold: 25 }));
+    const fetchMock = vi.fn(async (req: Request) => new URL(req.url).pathname === '/api/settings/shipping'
+      ? json({ standardShippingCost: 5, freeShippingThreshold: 25 }) : json({}, 404));
     vi.stubGlobal('fetch', fetchMock);
     renderRoutes('/panier', false);
     expect(screen.getByRole('heading', { name: /Connectez-vous pour retrouver votre panier/i })).toBeTruthy();
@@ -138,7 +166,7 @@ describe('panier et validation de commande', () => {
 
   it('change la quantité d’un format sans toucher aux autres formats', async () => {
     const actor = userEvent.setup();
-    let sent: any;
+    let sent: unknown;
     vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
       const path = new URL(req.url).pathname;
       if (path === '/api/csrf-token') return json({ csrfToken: 'token' });
@@ -147,10 +175,12 @@ describe('panier et validation de commande', () => {
       if (path === '/api/cart') return json({ items: [item] });
       return json({}, 404);
     }));
-    renderRoutes('/panier');
+    const { container } = renderRoutes('/panier');
     await actor.click(await screen.findByRole('button', { name: 'Augmenter la quantité' }));
     await waitFor(() => expect(sent).toEqual({ productId: 'product-uuid', variationId: 'product-uuid-variation-1', quantity: 3 }));
     expect(screen.getByText('Grand')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/TVA incluse|certifié SSL|24\s*\/\s*48\s*h/i);
+    expect(screen.getByRole('button', { name: 'Passer à la commande' })).toBeTruthy();
   });
 
   it('réessaie une fois si un autre onglet vient d’initialiser le cookie CSRF', async () => {

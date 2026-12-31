@@ -9,6 +9,7 @@ import { useGetFeaturedProductsQuery } from '../../state/apiService';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 import { Helmet } from 'react-helmet-async';
 import { getSiteUrl } from '../../config/company';
+import { isIsolatedPreview } from '../../features/partnerPreview/sandbox';
 
 const categories = [
   {
@@ -56,7 +57,7 @@ const Home: React.FC = () => {
         <title>ROOT history | L'Excellence du Terroir Tunisien</title>
         <meta name="description" content="Découvrez ROOT history, votre boutique premium de produits du terroir tunisien : Mloukhia, Huile d'olive, Miels et plus encore." />
         <meta property="og:title" content="ROOT history | L'Excellence du Terroir Tunisien" />
-        <meta property="og:description" content="Des produits 100% naturels, authentiques et savoureux, directement de la Tunisie à votre table." />
+        <meta property="og:description" content="Découvrez des produits du terroir tunisien avec ROOT history." />
         <link rel="canonical" href={`${getSiteUrl()}/`} />
         <meta property="og:url" content={`${getSiteUrl()}/`} />
       </Helmet>
@@ -324,7 +325,7 @@ const Home: React.FC = () => {
               <div
                 key={cat.id}
                 className={`
-                  relative group
+                  relative group bg-[#657b60]
                   min-w-[260px] sm:min-w-[280px] md:min-w-0
                   h-[320px] md:h-[380px]
                   rounded-3xl overflow-hidden
@@ -343,7 +344,7 @@ const Home: React.FC = () => {
                   transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
                 }}
               >
-                <img
+                {!isIsolatedPreview() && <img
                   src={cat.image}
                   alt={cat.label}
                   className="
@@ -352,7 +353,7 @@ const Home: React.FC = () => {
                     group-hover:scale-110
                   "
                   loading="lazy"
-                />
+                />}
 
                 <div className="
                   absolute inset-0

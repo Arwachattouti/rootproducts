@@ -58,10 +58,10 @@ const Footer: React.FC = () => {
                     text-xs sm:text-sm md:text-base lg:text-xl
                   "
                 >
-                  {company.address}, {company.country}
+                  {[company.address, company.country].filter(isCompanyValueComplete).join(', ')}
                 </span>
               </li>
-              <li className="flex items-center group">
+              {isCompanyValueComplete(company.contactPhone) && <li className="flex items-center group">
                 <Phone
                   className="
                     h-4 w-4 sm:h-5 sm:w-5
@@ -78,8 +78,8 @@ const Footer: React.FC = () => {
                 >
                   {company.contactPhone}
                 </span>
-              </li>
-              <li className="flex items-center group">
+              </li>}
+              {isCompanyValueComplete(company.contactEmail) && <li className="flex items-center group">
                 <Mail
                   className="
                     h-4 w-4 sm:h-5 sm:w-5
@@ -89,7 +89,7 @@ const Footer: React.FC = () => {
                   "
                 />
                 <a
-                  href={isCompanyValueComplete(company.contactEmail) ? `mailto:${company.contactEmail}` : '/contact'}
+                  href={`mailto:${company.contactEmail}`}
                   className="
                     font-seasons hover:text-white transition-colors
                     break-all
@@ -98,7 +98,7 @@ const Footer: React.FC = () => {
                 >
                   {company.contactEmail}
                 </a>
-              </li>
+              </li>}
             </ul>
             <Link to="/contact" className="mt-3 inline-block font-seasons text-xs underline underline-offset-4 hover:text-[#C8AD7F] sm:text-sm md:text-base">
               Nous contacter

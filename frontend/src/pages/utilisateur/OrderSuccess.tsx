@@ -7,7 +7,6 @@ import {
   Truck,
   ArrowRight,
   ShoppingBag,
-  Clock,
   Eye,
 } from 'lucide-react';
 
@@ -57,7 +56,7 @@ const OrderSuccess: React.FC = () => {
 
           {/* Textes de confirmation */}
           <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-serif text-[#4B2E05] mb-3 sm:mb-4 md:mb-6">
-            Commande confirmée !
+            Commande enregistrée !
           </h1>
           <p className="font-seasons text-sm sm:text-base md:text-lg mb-8 sm:mb-10 md:mb-12 leading-relaxed max-w-lg mx-auto">
             {wasReplayed ? 'Votre commande précédente a bien été retrouvée.' : 'Merci pour votre confiance. Votre commande a bien été enregistrée.'}
@@ -75,12 +74,12 @@ const OrderSuccess: React.FC = () => {
           {/* Bloc d'information livraison/paiement */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-8 sm:mb-10 md:mb-12">
             <div className="bg-[#FDFCF9] p-4 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl md:rounded-3xl border border-gray-50 flex flex-col items-center">
-              <Clock className="text-[#357A32] mb-2 sm:mb-3 w-5 h-5 sm:w-6 sm:h-6" />
+              <ShoppingBag className="text-[#357A32] mb-2 sm:mb-3 w-5 h-5 sm:w-6 sm:h-6" />
               <span className="text-xs sm:text-sm md:text-base uppercase tracking-wider sm:tracking-widest mb-0.5 sm:mb-1 font-seasons">
-                Délai estimé
+                Suivi
               </span>
               <span className="font-bold text-[#4B2E05] text-sm sm:text-base">
-                24h à 48h
+                Dans vos commandes
               </span>
             </div>
             <div className="bg-[#FDFCF9] p-4 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl md:rounded-3xl border border-gray-100 flex flex-col items-center">
@@ -89,7 +88,7 @@ const OrderSuccess: React.FC = () => {
                 Paiement
               </span>
               <span className="font-bold text-[#4B2E05] text-sm sm:text-base">
-                À la livraison (Cash)
+                À la livraison
               </span>
             </div>
           </div>
@@ -99,22 +98,9 @@ const OrderSuccess: React.FC = () => {
             <h3 className="font-seasons text-xs sm:text-sm md:text-base uppercase tracking-wider sm:tracking-widest text-[#4B2E05] border-b border-gray-200 pb-2 mb-3 sm:mb-4">
               Prochaines étapes
             </h3>
-            <div className="flex items-start sm:items-center gap-3 sm:gap-4">
-              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#357A32] text-white flex items-center justify-center text-[9px] sm:text-[10px] shrink-0 mt-0.5 sm:mt-0">
-                1
-              </div>
-              <p className="font-seasons text-sm sm:text-base md:text-lg">
-                Retrouvez le suivi et le détail dans vos commandes.
-              </p>
-            </div>
-            <div className="flex items-start sm:items-center gap-3 sm:gap-4">
-              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#357A32] text-white flex items-center justify-center text-[9px] sm:text-[10px] shrink-0 mt-0.5 sm:mt-0">
-                2
-              </div>
-              <p className="font-seasons text-sm sm:text-base md:text-lg">
-                Notre livreur vous contactera par téléphone avant son passage.
-              </p>
-            </div>
+            <p className="font-seasons text-sm sm:text-base md:text-lg">
+              Retrouvez le suivi et le détail dans vos commandes.
+            </p>
           </div>
 
           {/* Boutons d'action */}

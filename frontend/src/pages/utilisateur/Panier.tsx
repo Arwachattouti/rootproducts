@@ -7,7 +7,7 @@ import {
   ArrowLeft,
   ShoppingBag,
   Loader2,
-  ShieldCheck,
+  Wallet,
   Truck,
 } from 'lucide-react';
 import {
@@ -18,14 +18,14 @@ import {
 import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import { selectUser } from '../../state/slices/userSlice';
-import { computeShippingCost, getLineUnitPrice } from '../../utils/pricing';
+import { computeShippingCost, getLineUnitPrice, hasUsableShippingSettings } from '../../utils/pricing';
 import ProductImage from '../../components/ProductImage';
 
 const Cart: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useSelector(selectUser);
   const { data: cart, isLoading, isError, refetch } = useGetCartQuery(undefined, { skip: !isAuthenticated });
-  const { data: shippingSettings } = useGetShippingSettingsQuery();
+  const { data: shippingSettings, isError: isShippingError } = useGetShippingSettingsQuery();
   const [updateCart, { isLoading: isUpdating }] = useUpdateCartMutation();
 
   useEffect(() => {
@@ -41,7 +41,7 @@ const Cart: React.FC = () => {
     );
   }, [cart]);
 
-  const shippingCost = shippingSettings
+  const shippingCost = !isShippingError && hasUsableShippingSettings(shippingSettings)
     ? computeShippingCost(totalAmount, shippingSettings.standardShippingCost, shippingSettings.freeShippingThreshold)
     : null;
 
@@ -275,9 +275,6 @@ const Cart: React.FC = () => {
                       DT
                     </span>
                   </div>
-                  <span className="block font-seasons text-xs sm:text-sm md:text-base tracking-tighter mt-0.5 sm:mt-1">
-                    TVA incluse
-                  </span>
                 </div>
               </div>
             </div>
@@ -290,24 +287,24 @@ const Cart: React.FC = () => {
               }
               className="font-seasons text-sm sm:text-base md:text-lg lg:text-xl w-full bg-[#4B2E05] hover:bg-[#357A32] text-white py-4 sm:py-5 md:py-6 rounded-xl sm:rounded-2xl tracking-[0.15em] sm:tracking-[0.2em] md:tracking-[0.3em] transition-all shadow-xl shadow-[#4B2E05]/10 active:scale-[0.98] group flex items-center justify-center gap-2 sm:gap-3"
             >
-              Confirmer ma commande
+              Passer à la commande
             </button>
 
             {/* Section Réassurance */}
             <div className="mt-8 sm:mt-10 md:mt-12 space-y-3 sm:space-y-4 md:space-y-5 border-t border-gray-50 pt-6 sm:pt-8 md:pt-10">
               <div className="flex items-center gap-3 sm:gap-4">
                 <div className="h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 bg-gray-50 rounded-lg sm:rounded-xl flex items-center justify-center text-[#357A32] border border-gray-100 shrink-0">
-                  <ShieldCheck
+                  <Wallet
                     className="w-4 h-4 sm:w-[18px] sm:h-[18px]"
                     strokeWidth={1.5}
                   />
                 </div>
                 <div className="min-w-0">
                   <p className="font-seasons text-xs sm:text-sm md:text-base uppercase tracking-wider sm:tracking-widest text-[#4B2E05]">
-                    Paiement sécurisé
+                    Paiement à la livraison
                   </p>
                   <p className="font-seasons text-xs sm:text-sm md:text-base text-gray-500">
-                    Certifié SSL 256-bit
+                    Détails à l’étape suivante
                   </p>
                 </div>
               </div>
@@ -324,7 +321,7 @@ const Cart: React.FC = () => {
                     Livraison
                   </p>
                   <p className="font-seasons text-xs sm:text-sm md:text-base text-gray-500">
-                    Chez vous sous 24/48h
+                    Frais indiqués avant confirmation
                   </p>
                 </div>
               </div>

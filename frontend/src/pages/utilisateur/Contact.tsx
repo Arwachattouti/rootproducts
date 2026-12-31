@@ -3,15 +3,12 @@ import {
   MapPin,
   Phone,
   Mail,
-  Clock,
   Send,
   CheckCircle2,
   Loader2,
   ArrowRight,
-  ChevronRight,
   ChevronDown,
-  ExternalLink,
-  MessageSquare
+  ExternalLink
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useSendMessageMutation } from '../../state/apiService';
@@ -22,6 +19,10 @@ const Contact: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
+  const hasPhone = isCompanyValueComplete(company.contactPhone);
+  const hasEmail = isCompanyValueComplete(company.contactEmail);
+  const hasAddress = isCompanyValueComplete(company.address);
+  const hasContactDetails = hasPhone || hasEmail || hasAddress;
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -109,14 +110,6 @@ const Contact: React.FC = () => {
     );
   };
 
-  // Liste des sujets FAQ
-  const faqItems = [
-    { label: 'Suivre mon colis', href: '#tracking' },
-    { label: 'Devenir revendeur', href: '#partnership' },
-    { label: 'Conservation des produits', href: '#conservation' },
-    { label: 'Retours & Remboursements', href: '#returns' }
-  ];
-
   return (
     <div className="min-h-screen bg-white">
       {/* HEADER */}
@@ -139,76 +132,42 @@ const Contact: React.FC = () => {
 
       {/* CONTENU PRINCIPAL */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 md:py-16 lg:py-20">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 sm:gap-10 md:gap-12 lg:gap-16">
+        <div className={`grid grid-cols-1 gap-8 sm:gap-10 md:gap-12 lg:gap-16 ${hasContactDetails ? 'lg:grid-cols-3' : ''}`}>
 
-          {/* COLONNE INFOS */}
-          <div className="space-y-8 sm:space-y-10 md:space-y-12 order-2 lg:order-1">
-            <div>
+          {/* Les coordonnées absentes ne sont jamais affichées comme valeurs. */}
+          {hasContactDetails && <div className="space-y-8 sm:space-y-10 md:space-y-12 order-2 lg:order-1">
+            {(hasPhone || hasEmail) && <div>
               <h2 className="text-lg sm:text-xl md:text-2xl font-seasons tracking-[0.1em] sm:tracking-[0.15em] md:tracking-[0.2em] text-[#4B2E05] mb-6 sm:mb-8 md:mb-10">
                 Coordonnées
               </h2>
               <div className="space-y-5 sm:space-y-6 md:space-y-8 lg:space-y-10">
-                <ContactInfoItem
+                {hasPhone && <ContactInfoItem
                   icon={<Phone />}
                   title="Ligne Directe"
                   content={company.contactPhone}
-                  href={isCompanyValueComplete(company.contactPhone) ? `tel:${company.contactPhone.replace(/\s/g, '')}` : undefined}
-                />
-
-                <ContactInfoItem
+                  href={`tel:${company.contactPhone.replace(/\s/g, '')}`}
+                />}
+                {hasEmail && <ContactInfoItem
                   icon={<Mail />}
                   title="Email"
                   content={company.contactEmail}
-                  href={isCompanyValueComplete(company.contactEmail) ? `mailto:${company.contactEmail}` : undefined}
-                />
-
-                <ContactInfoItem
-                  icon={<Clock />}
-                  title="Disponibilité"
-                  content="Réponse sous 24 h ouvrées"
-                />
+                  href={`mailto:${company.contactEmail}`}
+                />}
               </div>
-            </div>
-            {/*}
-            <div className="p-5 sm:p-6 md:p-8 bg-[#FDFCF9] rounded-2xl sm:rounded-[1.5rem] md:rounded-[2rem] border border-gray-100 shadow-sm">
-              <div className="flex items-center gap-3 mb-4 sm:mb-5 md:mb-6">
-                <MessageSquare className="w-5 h-5 text-[#357A32]" />
-                <h3 className="text-sm sm:text-base md:text-lg font-seasons text-[#4B2E05] uppercase tracking-widest">
-                  FAQ & Aide
-                </h3>
-              </div>
-              <ul className="space-y-2 sm:space-y-3 md:space-y-4">
-                {faqItems.map((item) => (
-                  <li key={item.label}>
-                    <a href={item.href} className="group flex items-center justify-between py-2 sm:py-2.5 md:py-3 px-3 sm:px-4 -mx-3 sm:-mx-4 rounded-xl hover:bg-white transition-colors">
-                      <div className="flex items-center gap-2 sm:gap-3">
-                        <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4 text-[#357A32] group-hover:translate-x-1 transition-transform" />
-                        <span className="text-sm sm:text-base md:text-lg font-seasons text-gray-700 group-hover:text-[#357A32] transition-colors">
-                          {item.label}
-                        </span>
-                      </div>
-                      <ArrowRight className="h-3 w-3 sm:h-4 sm:w-4 text-gray-300 group-hover:text-[#357A32] opacity-0 group-hover:opacity-100 transition-all" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>*/}
-
-            <div className="lg:hidden">
-              <div className="block w-full bg-gradient-to-br from-[#4B2E05] to-[#3a2404] rounded-2xl p-5 sm:p-6 text-white shadow-lg">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <MapPin className="w-5 h-5" />
-                    <span className="font-seasons text-sm sm:text-base">Adresse : {company.address}</span>
-                  </div>
-                  <ArrowRight className="w-4 h-4" />
+            </div>}
+            {hasAddress && <div className="block w-full bg-gradient-to-br from-[#4B2E05] to-[#3a2404] rounded-2xl p-5 sm:p-6 text-white shadow-lg">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <MapPin className="w-5 h-5" />
+                  <span className="font-seasons text-sm sm:text-base">Adresse : {company.address}</span>
                 </div>
+                <ArrowRight className="w-4 h-4" />
               </div>
-            </div>
-          </div>
+            </div>}
+          </div>}
 
           {/* COLONNE FORMULAIRE */}
-          <div className="lg:col-span-2 order-1 lg:order-2">
+          <div className={`order-1 lg:order-2 ${hasContactDetails ? 'lg:col-span-2' : 'mx-auto w-full max-w-4xl'}`}>
             <div className="bg-white rounded-2xl sm:rounded-[2rem] lg:rounded-[3rem] border border-gray-100 p-5 sm:p-6 md:p-8 lg:p-12 xl:p-16 relative shadow-sm hover:shadow-lg lg:hover:shadow-xl transition-shadow duration-500">
 
               {submitted && (
@@ -221,7 +180,7 @@ const Contact: React.FC = () => {
                     Message envoyé !
                   </h3>
                   <p className="mt-2 sm:mt-3 text-center px-4 sm:px-10 text-sm sm:text-base md:text-lg text-gray-600 font-seasons">
-                    Nous avons bien reçu votre demande et vous répondrons très vite.
+                    Votre message a bien été enregistré.
                   </p>
                   <button onClick={() => setSubmitted(false)} className="mt-6 sm:mt-8 text-xs font-bold text-[#357A32] uppercase tracking-widest border-b-2 border-[#357A32] pb-1 hover:text-[#4B2E05] hover:border-[#4B2E05] transition-colors active:scale-95">
                     Envoyer un autre message
@@ -293,7 +252,6 @@ const Contact: React.FC = () => {
                     <><Send className="h-4 w-4 sm:h-5 sm:w-5" /><span>Envoyer le message</span></>
                   )}
                 </button>
-                <p className="text-center text-[10px] sm:text-xs text-gray-400 font-seasons">Nous répondons généralement sous 24-48h ouvrées</p>
               </form>
             </div>
           </div>

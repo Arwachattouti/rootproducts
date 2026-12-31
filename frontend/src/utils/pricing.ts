@@ -28,10 +28,18 @@ export const getLineUnitPrice = (item: PricedCartItem): number => {
 /**
  * C-02 (audit Phase 1) : frais de livraison lus depuis store_settings
  * (endpoint public /api/settings/shipping), avec repli sur les valeurs
- * par défaut de la base (5 DT, gratuit dès 25 DT) pendant le chargement.
+ * par défaut de la base (5 DT, gratuit dès 25 DT) dans les calculs existants.
+ * Les écrans masquent ces montants tant que les réglages sont indisponibles.
  */
 export const FALLBACK_STANDARD_SHIPPING_COST = 5;
 export const FALLBACK_FREE_SHIPPING_THRESHOLD = 25;
+
+/** Ne jamais afficher un montant de repli comme une donnée reçue de l’API. */
+export const hasUsableShippingSettings = (
+  settings: Partial<{ standardShippingCost: number; freeShippingThreshold: number }> | null | undefined,
+): settings is { standardShippingCost: number; freeShippingThreshold: number } =>
+  typeof settings?.standardShippingCost === 'number' && Number.isFinite(settings.standardShippingCost) && settings.standardShippingCost >= 0 &&
+  typeof settings.freeShippingThreshold === 'number' && Number.isFinite(settings.freeShippingThreshold) && settings.freeShippingThreshold >= 0;
 
 export const computeShippingCost = (
   amountAfterDiscount: number,

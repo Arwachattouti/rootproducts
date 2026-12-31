@@ -3,7 +3,6 @@ import { ArrowRight, CheckCircle2, Clock3, FileText, Handshake, Leaf, MapPin, Sh
 import { Helmet } from 'react-helmet-async';
 import { Link, useLocation } from 'react-router-dom';
 import { isIsolatedPreview } from '../../features/partnerPreview/sandbox';
-import { partnerPolicyDraft, proposedPartnerConditions } from '../../features/partnerPreview/partnerPolicy';
 
 const steps = [
   { number: '01', title: 'Vous candidatez', text: 'Présentez votre activité, vos produits et vos capacités en quelques étapes.', icon: FileText },
@@ -11,12 +10,9 @@ const steps = [
   { number: '03', title: 'Vous vendez', text: 'Après validation et contractualisation, votre savoir-faire rejoint la boutique.', icon: Store },
 ];
 
-const conditionsToConfirm: ReadonlyArray<readonly [string, string]> = [
-  ['Commission et assiette', 'À confirmer avant ouverture des candidatures.'],
-  ['Frais éventuels', 'À confirmer avant ouverture des candidatures.'],
-  ['Préparation et reversement', 'Délais et modalités à confirmer.'],
-  ['Retours et réclamations', 'Politique et prise en charge à confirmer.'],
-  ['Délai de réponse à une candidature', 'À confirmer avant ouverture des candidatures.'],
+const conditionTopics = [
+  'Commission et assiette', 'Frais éventuels', 'Préparation et expédition',
+  'Reversement', 'Retours et réclamations', 'Délai de réponse aux candidatures',
 ];
 
 const Partenaires = () => {
@@ -77,12 +73,10 @@ const Partenaires = () => {
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#357A32]">La transparence d’abord</p>
           <h2 className="mt-3 font-seasons text-3xl sm:text-4xl">Les conditions du partenariat</h2>
-          <p className="mt-5 max-w-md text-sm leading-7 text-[#5f655d]">{preview ? 'Voici une proposition de travail modifiable, à valider avec ROOT avant toute ouverture réelle. Elle ne constitue ni un contrat ni une offre commerciale.' : 'Les conditions commerciales doivent être précisées et validées avant l’ouverture des candidatures.'}</p>
-          <p className="mt-5 inline-flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /> {preview ? 'Proposition provisoire et non contractuelle.' : 'Conditions non contractuelles et incomplètes.'}</p>
+          <p className="mt-5 max-w-md text-sm leading-7 text-[#5f655d]">Les conditions commerciales ne sont pas encore publiées. Les candidatures réelles sont fermées jusqu’à leur validation.</p>
+          <p className="mt-5 inline-flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /> Aucune condition contractuelle n’est acceptée dans cet aperçu.</p>
         </div>
-        <dl className="divide-y divide-[#e6e9e2] rounded-2xl border border-[#e6e9e2] bg-white px-5 sm:px-7">
-          {(preview ? proposedPartnerConditions : conditionsToConfirm).map(([label, value]) => <div key={label} className="grid gap-1 py-5 sm:grid-cols-2 sm:gap-5"><dt className="font-semibold">{label}</dt><dd className="text-sm leading-6 text-[#6a7167]">{value}</dd></div>)}
-        </dl>
+        <div className="rounded-2xl border border-[#e6e9e2] bg-white px-5 sm:px-7"><p className="pt-5 text-sm text-[#6a7167]">Rubriques à définir avec ROOT :</p><ul className="divide-y divide-[#e6e9e2]">{conditionTopics.map((label) => <li key={label} className="py-4 font-semibold">{label}</li>)}</ul></div>
       </section>
 
       <section className="border-y border-[#e7ebe4] bg-[#fbfcfa] py-16 sm:py-20">
@@ -90,7 +84,7 @@ const Partenaires = () => {
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#357A32]">Avant de commencer</p>
             <h2 className="mt-3 font-seasons text-3xl sm:text-4xl">Préparez votre candidature</h2>
-            <p className="mt-5 max-w-lg text-sm leading-7 text-[#5f655d]">Nous demandons la commune de votre activité, jamais votre adresse précise sur une page publique. Vos documents fiscaux restent privés.</p>
+            <p className="mt-5 max-w-lg text-sm leading-7 text-[#5f655d]">La commune de votre activité suffit sur une page publique : aucune adresse précise n’y sera demandée. Tout justificatif devra être transmis de façon privée et sécurisée lors de l’ouverture du parcours réel.</p>
             <div className="mt-7 flex items-center gap-2 text-sm font-semibold text-[#357A32]"><MapPin className="h-5 w-5" aria-hidden="true" /> Commune d’activité uniquement</div>
           </div>
           <ul className="space-y-4">
@@ -108,7 +102,7 @@ const Partenaires = () => {
 
       <section className="bg-[#315f32] px-4 py-14 text-white sm:px-6 sm:py-16">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-          <div><h2 className="font-seasons text-3xl sm:text-4xl">Parlons de votre projet.</h2><p className="mt-3 flex items-center gap-2 text-sm text-white/85"><Clock3 className="h-4 w-4" aria-hidden="true" /> {preview ? `Délai indicatif proposé : ${partnerPolicyDraft.responseBusinessDays} jours ouvrés après réception d’un dossier complet.` : 'Le délai de réponse sera publié après validation.'}</p></div>
+          <div><h2 className="font-seasons text-3xl sm:text-4xl">Parlons de votre projet.</h2><p className="mt-3 flex items-center gap-2 text-sm text-white/85"><Clock3 className="h-4 w-4" aria-hidden="true" /> Le délai de réponse sera publié après validation.</p></div>
           <Link to="/partenaires/candidature" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-[#315f32] hover:bg-[#eef5eb]">{preview ? 'Essayer la candidature' : 'Découvrir la candidature'} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
         </div>
       </section>

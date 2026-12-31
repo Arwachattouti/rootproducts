@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import type { Product } from '../types/index.ts';
+import { isIsolatedPreview } from '../features/partnerPreview/sandbox';
 
 interface MapViewProps {
   products: Product[];
@@ -67,6 +68,7 @@ function getProductCoordinates(product: Product): [number, number] {
 }
 
 export default function MapView({ products, onProductClick }: MapViewProps) {
+  const preview = isIsolatedPreview();
   const mapRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
@@ -74,7 +76,7 @@ export default function MapView({ products, onProductClick }: MapViewProps) {
 
   // Initialisation de la map
   useEffect(() => {
-    if (!mapRef.current || mapInstanceRef.current) return;
+    if (preview || !mapRef.current || mapInstanceRef.current) return;
 
     const map = L.map(mapRef.current, {
       center: [34.5, 9.5],
@@ -103,7 +105,7 @@ export default function MapView({ products, onProductClick }: MapViewProps) {
       markersRef.current = null;
       setMapReady(false);
     };
-  }, []);
+  }, [preview]);
 
   // Mise à jour des marqueurs
   useEffect(() => {
@@ -351,6 +353,12 @@ export default function MapView({ products, onProductClick }: MapViewProps) {
       marker.addTo(markersRef.current!);
     });
   }, [products, mapReady, onProductClick]);
+
+  if (preview) return (
+    <div role="status" className="flex h-full w-full items-center justify-center rounded-2xl bg-[#f8fafc] p-6 text-center text-sm text-gray-600">
+      Carte indisponible dans cet aperçu isolé.
+    </div>
+  );
 
   return (
     <div

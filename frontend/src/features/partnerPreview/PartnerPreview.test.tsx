@@ -8,7 +8,6 @@ import PartnerApplication from '../../pages/utilisateur/PartnerApplication';
 import PartnerApplicationsPreview from '../../pages/admin/PartnerApplicationsPreview';
 import ProducerPortalPreview from '../../pages/utilisateur/ProducerPortalPreview';
 import Partenaires from '../../pages/utilisateur/Partenaires';
-import { partnerPolicyDraft } from './partnerPolicy';
 
 const state = vi.hoisted(() => ({ preview: true }));
 vi.mock('./sandbox', () => ({ isIsolatedPreview: () => state.preview }));
@@ -26,17 +25,17 @@ beforeEach(() => { state.preview = true; vi.spyOn(window, 'scrollTo').mockImplem
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('parcours partenaire simulé', () => {
-  it('affiche les conditions proposées dans la simulation mais pas hors aperçu', () => {
+  it('n’affiche aucune condition commerciale inventée dans la simulation ou hors aperçu', () => {
     const { unmount } = renderDemo('/partenaires');
-    expect(screen.getByText(/proposition provisoire et non contractuelle/i)).toBeTruthy();
-    expect(screen.getByText(new RegExp(`${partnerPolicyDraft.commissionPercent} % du montant encaissé`))).toBeTruthy();
-    expect(screen.getByText(new RegExp(`${partnerPolicyDraft.payoutBusinessDay}e jour ouvré`))).toBeTruthy();
-    expect(screen.getByText(new RegExp(`${partnerPolicyDraft.responseBusinessDays} jours ouvrés à compter`))).toBeTruthy();
+    expect(screen.getByText(/conditions commerciales ne sont pas encore publiées/i)).toBeTruthy();
+    expect(screen.getByText('Commission et assiette')).toBeTruthy();
+    expect(screen.queryByText(/15 % du montant encaissé/i)).toBeNull();
+    expect(screen.queryByText(/10e jour ouvré/i)).toBeNull();
     unmount();
     state.preview = false;
     renderDemo('/partenaires');
-    expect(screen.queryByText(new RegExp(`${partnerPolicyDraft.commissionPercent} % du montant encaissé`))).toBeNull();
-    expect(screen.getByText(/conditions commerciales doivent être précisées/i)).toBeTruthy();
+    expect(screen.getByText(/conditions commerciales ne sont pas encore publiées/i)).toBeTruthy();
+    expect(screen.queryByText(/15 % du montant encaissé/i)).toBeNull();
   });
 
   it('ne collecte pas de candidatures hors de la simulation', () => {
@@ -50,7 +49,7 @@ describe('parcours partenaire simulé', () => {
   it('simule une candidature, sa checklist et son approbation sans envoyer de fichier ni d’e-mail', async () => {
     const user = userEvent.setup();
     renderDemo();
-    expect(screen.getByRole('link', { name: /Voir la proposition de conditions/ }).getAttribute('target')).toBe('_blank');
+    expect(screen.getByRole('link', { name: /Voir les informations sur les conditions/ }).getAttribute('target')).toBe('_blank');
     await user.click(screen.getByRole('button', { name: 'Remplir avec un exemple fictif' }));
     await user.click(screen.getByRole('checkbox', { name: /Je comprends/ }));
     await user.click(screen.getByRole('button', { name: 'Simuler l’envoi' }));
@@ -96,14 +95,16 @@ describe('parcours partenaire simulé', () => {
   it('présente les deux modes de préparation, les reversements et un message fictif', async () => {
     const user = userEvent.setup();
     renderDemo('/producteur');
+    const orderCard = screen.getByText('Sous-commandes à préparer').closest('article')!;
+    const productCard = screen.getByText('Produits approuvés').closest('article')!;
+    expect(within(orderCard).getByText('—')).toBeTruthy();
+    expect(within(productCard).getByText('—')).toBeTruthy();
+    expect(screen.queryByText(/Échéance\s*:/)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Reversements' }));
-    expect(screen.getByRole('columnheader', { name: 'Brut' })).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: 'Net illustratif' })).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: 'Statut' })).toBeTruthy();
-    expect(screen.getByText('100.000 DT')).toBeTruthy();
-    expect(screen.getByText('15.000 DT')).toBeTruthy();
-    expect(screen.getByText('85.000 DT')).toBeTruthy();
-    expect(screen.getByText(/ne tient pas lieu de calcul comptable/i)).toBeTruthy();
+    expect(screen.getByText('Aucun reversement dans cette simulation.')).toBeTruthy();
+    expect(screen.queryByText('15.000 DT')).toBeNull();
+    expect(screen.queryByText('85.000 DT')).toBeNull();
+    expect(screen.getByText(/Aucun virement réel/i)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Messages' }));
     expect(screen.getByText('Message fictif')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'À préparer' }));

@@ -132,7 +132,7 @@ export const sendOrderConfirmationEmail = async (order: any, user: any) => {
       <body>
         <div class="container">
           <div class="header">
-            <h1>📦 Commande Confirmée</h1>
+            <h1>📦 Commande enregistrée</h1>
             <p>Merci de votre confiance !</p>
           </div>
           <div class="content">
@@ -176,10 +176,7 @@ export const sendOrderConfirmationEmail = async (order: any, user: any) => {
               </p>
             </div>
 
-            <p>Vous recevrez un email de confirmation dès que votre commande sera traitée.</p>
-            <p style="color: #666; font-size: 14px;">
-              ⏱ Délai de livraison estimé: <strong>3-5 jours ouvrables</strong>
-            </p>
+            <p>Vous pouvez consulter l’état et le détail de votre commande dans votre compte.</p>
 
             <p>Merci de votre achat !</p>
             <p>L'équipe Root Products</p>
@@ -195,7 +192,7 @@ export const sendOrderConfirmationEmail = async (order: any, user: any) => {
 
   await sendEmail({
     to: user.email,
-    subject: `${reference} - Confirmée`,
+    subject: `${reference} - Enregistrée`,
     html,
   });
 };

@@ -4,7 +4,6 @@ import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { usePartnerDemo, type ApplicationInput, type ExampleProduct } from '../../features/partnerPreview/PartnerDemoContext';
 import { isIsolatedPreview } from '../../features/partnerPreview/sandbox';
-import { partnerPolicyDraft } from '../../features/partnerPreview/partnerPolicy';
 
 const inputClass = 'mt-2 block w-full rounded-xl border border-[#d5ddd1] bg-white px-4 py-3 text-sm text-[#293227] outline-none placeholder:text-[#969e93] focus:border-[#357A32] focus:ring-2 focus:ring-[#357A32]/15';
 const labelClass = 'block text-sm font-semibold text-[#344331]';
@@ -16,7 +15,7 @@ const blankForm = (): ApplicationInput => ({
 const demoForm = (): ApplicationInput => ({
   businessName: 'Coopérative fictive', contactName: 'Personne fictive', email: 'exemple@exemple.invalid', phone: '00 000 000', locality: 'Commune fictive',
   fiscalNumber: '', fiscalDocumentName: '', categories: 'Huiles et condiments', examples: [{ name: 'Produit fictif', photoName: 'exemple-fictif.jpg' }],
-  capacity: 'Petites séries — exemple', preparationDelay: 'À convenir — exemple', shippingMode: 'root', social: '', accepted: false, website: '',
+  capacity: 'Petites séries — exemple', preparationDelay: 'Simulation uniquement', shippingMode: 'root', social: '', accepted: false, website: '',
 });
 
 const PartnerApplication = () => {
@@ -75,7 +74,7 @@ const PartnerApplication = () => {
       <div className="rounded-3xl border border-[#dce9d8] bg-[#f5faf3] p-8 text-center sm:p-12">
         <CheckCircle2 className="mx-auto h-12 w-12 text-[#357A32]" aria-hidden="true" />
         <h1 className="mt-5 font-seasons text-3xl text-[#4B2E05]">Candidature simulée</h1>
-        <p className="mt-4 leading-7 text-[#52604f]">L’aperçu est enregistré uniquement dans la mémoire de cet onglet. Aucun dossier ni e-mail réel n’a été envoyé. La proposition de réponse sous {partnerPolicyDraft.responseBusinessDays} jours ouvrés reste à valider.</p>
+        <p className="mt-4 leading-7 text-[#52604f]">L’aperçu est enregistré uniquement dans la mémoire de cet onglet. Aucun dossier ni e-mail réel n’a été envoyé. Aucun délai de réponse réel n’est annoncé.</p>
         <div className="mt-7 flex flex-wrap justify-center gap-3"><Link to="/apercu/candidatures" className="rounded-xl bg-[#357A32] px-5 py-3 text-sm font-bold text-white">Voir le suivi admin simulé</Link><Link to="/partenaires" className="rounded-xl border border-[#b7c6b2] px-5 py-3 text-sm font-semibold text-[#315f32]">Retour</Link></div>
       </div>
     </div>
@@ -106,7 +105,7 @@ const PartnerApplication = () => {
 
           <section className="rounded-3xl border border-[#e1e9de] bg-white p-6 sm:p-8"><p className="text-xs font-bold uppercase tracking-widest text-[#6f8d69]">03 · Informations complémentaires</p><h2 className="mt-2 font-seasons text-2xl">Pour compléter votre dossier</h2><div className="mt-6 grid gap-5 sm:grid-cols-2"><label className={labelClass}>Matricule fiscal, si applicable<input autoComplete="off" maxLength={100} className={inputClass} value={form.fiscalNumber} onChange={(e) => set('fiscalNumber', e.target.value)} /><span className="mt-2 flex items-center gap-1 text-xs font-normal text-[#71806c]"><LockKeyhole className="h-3.5 w-3.5" /> Prévu privé à terme ; aucune donnée réelle dans l’aperçu.</span></label><label className={labelClass}>Justificatif fiscal privé, si applicable<input type="file" accept="application/pdf,image/jpeg,image/png" className="mt-3 block w-full text-xs" onChange={(e) => onFile(e.target.files?.[0], 'fiscal')} /><span className="mt-2 block break-all text-xs font-normal text-[#71806c]">{form.fiscalDocumentName || 'PDF, JPEG ou PNG · 2 Mo max'}</span></label><label className={`${labelClass} sm:col-span-2`}>Réseaux ou site professionnel (facultatif)<input maxLength={300} className={inputClass} value={form.social} onChange={(e) => set('social', e.target.value)} /></label></div></section>
 
-          <section className="rounded-3xl border border-[#e1e9de] bg-white p-6 sm:p-8"><h2 className="font-seasons text-2xl">Avant de terminer</h2><p className="mt-3 text-sm leading-6 text-[#647061]">Les conditions proposées sont provisoires et restent à valider ; aucune condition contractuelle n’est acceptée dans cette simulation. <Link to="/partenaires#conditions" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#357A32] underline">Voir la proposition de conditions (nouvel onglet)</Link>.</p><label className="mt-5 flex items-start gap-3 text-sm leading-6"><input type="checkbox" required className="mt-1 h-4 w-4 accent-[#357A32]" checked={form.accepted} onChange={(e) => set('accepted', e.target.checked)} /><span>Je comprends qu’il s’agit d’une simulation et que les conditions définitives restent à publier. *</span></label>{error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}<button type="submit" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#357A32] px-6 py-3 text-sm font-bold text-white hover:bg-[#285f26]">Simuler l’envoi <ArrowRight className="h-4 w-4" aria-hidden="true" /></button><p className="mt-3 text-xs text-[#738070]">Aucun e-mail, fichier ou dossier n’est envoyé. L’aperçu disparaît au rechargement.</p></section>
+          <section className="rounded-3xl border border-[#e1e9de] bg-white p-6 sm:p-8"><h2 className="font-seasons text-2xl">Avant de terminer</h2><p className="mt-3 text-sm leading-6 text-[#647061]">Les conditions partenaires ne sont pas encore publiées ; aucune condition contractuelle n’est acceptée dans cette simulation. <Link to="/partenaires#conditions" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#357A32] underline">Voir les informations sur les conditions (nouvel onglet)</Link>.</p><label className="mt-5 flex items-start gap-3 text-sm leading-6"><input type="checkbox" required className="mt-1 h-4 w-4 accent-[#357A32]" checked={form.accepted} onChange={(e) => set('accepted', e.target.checked)} /><span>Je comprends qu’il s’agit d’une simulation et que les conditions définitives restent à publier. *</span></label>{error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}<button type="submit" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#357A32] px-6 py-3 text-sm font-bold text-white hover:bg-[#285f26]">Simuler l’envoi <ArrowRight className="h-4 w-4" aria-hidden="true" /></button><p className="mt-3 text-xs text-[#738070]">Aucun e-mail, fichier ou dossier n’est envoyé. L’aperçu disparaît au rechargement.</p></section>
         </form>
       </div>
     </div>

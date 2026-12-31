@@ -23,6 +23,7 @@ import {
 import {
   getLineUnitPrice,
   computeShippingCost,
+  hasUsableShippingSettings,
   FALLBACK_STANDARD_SHIPPING_COST,
   FALLBACK_FREE_SHIPPING_THRESHOLD,
 } from '../../utils/pricing';
@@ -79,6 +80,7 @@ const Checkout: React.FC = () => {
   const { data: shippingSettings, isLoading: isShippingLoading, isError: isShippingError, refetch: refetchShipping } = useGetShippingSettingsQuery();
   const standardShippingCost = shippingSettings?.standardShippingCost ?? FALLBACK_STANDARD_SHIPPING_COST;
   const freeShippingThreshold = shippingSettings?.freeShippingThreshold ?? FALLBACK_FREE_SHIPPING_THRESHOLD;
+  const shippingAmountsAvailable = !isShippingLoading && !isShippingError && hasUsableShippingSettings(shippingSettings);
 
   const discountedSubtotal = useMemo(() => {
     let t = subTotal;
@@ -175,7 +177,7 @@ const Checkout: React.FC = () => {
       toast.error('Votre panier est vide.');
       return;
     }
-    if (!shippingSettings || isShippingError) {
+    if (!shippingAmountsAvailable) {
       toast.error('Les frais de livraison sont indisponibles. Réessayez.');
       return;
     }
@@ -459,8 +461,7 @@ const Checkout: React.FC = () => {
                       Paiement à la livraison
                     </h4>
                     <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                      Le règlement se fera en espèces ou par chèque directement
-                      auprès du livreur lors de la réception de votre colis.
+                      Le règlement est prévu à la livraison.
                     </p>
                   </div>
                 </div>
@@ -484,20 +485,12 @@ const Checkout: React.FC = () => {
                       💵 Paiement à la Livraison
                     </h3>
                     <p className="text-sm sm:text-base text-gray-700 leading-relaxed">
-                      Payez directement au livreur lors de la réception de votre colis. Aucun paiement en ligne requis.
+                      Le règlement est prévu à la livraison. Aucun paiement en ligne n’est requis.
                     </p>
                     <ul className="mt-4 space-y-2 text-sm">
                       <li className="flex items-center gap-2">
                         <CheckCircle className="w-4 h-4 text-[#357A32]" />
                         <span>Frais de livraison affichés avant confirmation</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <CheckCircle className="w-4 h-4 text-[#357A32]" />
-                        <span>Paiement sécurisé à la porte</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <CheckCircle className="w-4 h-4 text-[#357A32]" />
-                        <span>Vérifiez votre colis avant de payer</span>
                       </li>
                     </ul>
                   </div>
@@ -506,7 +499,7 @@ const Checkout: React.FC = () => {
                 {/* Info Box */}
                 <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 sm:p-6">
                   <p className="text-sm sm:text-base text-blue-900 font-semibold">
-                    ℹ️ Total à payer à la livraison : <span className="text-lg sm:text-xl text-[#357A32]">{total.toFixed(3)} DT</span>
+                    ℹ️ Total à payer à la livraison : <span className="text-lg sm:text-xl text-[#357A32]">{shippingAmountsAvailable ? `${total.toFixed(3)} DT` : 'Indisponible'}</span>
                   </p>
                 </div>
               </div>
@@ -528,7 +521,7 @@ const Checkout: React.FC = () => {
                 </p>
 
                 <div className="text-4xl sm:text-5xl font-bold text-[#357A32] my-6">
-                  {total.toFixed(3)} DT
+                  {shippingAmountsAvailable ? `${total.toFixed(3)} DT` : 'Indisponible'}
                 </div>
 
                 {/* Summary */}
@@ -549,7 +542,7 @@ const Checkout: React.FC = () => {
                 </div>
 
                 <div className="text-xs sm:text-sm text-gray-500 leading-relaxed">
-                  En confirmant, vous acceptez les <span className="text-[#357A32] font-semibold">conditions générales</span> de ROOT history.
+                  Vérifiez les informations de votre commande avant de confirmer.
                 </div>
               </div>
             )}
@@ -581,7 +574,7 @@ const Checkout: React.FC = () => {
               ) : (
                 <button
                   type="button"
-                  disabled={isCreatingOrder || isShippingLoading || isShippingError || !shippingSettings || attemptConflict}
+                  disabled={isCreatingOrder || !shippingAmountsAvailable || attemptConflict}
                   onClick={handleSubmitOrder}
                   className="w-full sm:w-auto bg-[#357A32] text-white px-6 sm:px-10 md:px-14 py-4 sm:py-5 md:py-6 rounded-xl sm:rounded-2xl font-black uppercase text-xs sm:text-sm tracking-wider sm:tracking-widest hover:bg-[#4B2E05] shadow-2xl flex items-center justify-center gap-2 sm:gap-3 transition-all active:scale-95 disabled:opacity-40"
                 >
@@ -638,7 +631,7 @@ const Checkout: React.FC = () => {
               </div>
 
               <div className="mt-6 border-t border-gray-100 pt-6">
-                {isShippingError && (
+                {!isShippingLoading && !shippingAmountsAvailable && (
                   <div role="alert" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
                     Frais de livraison indisponibles. <button type="button" onClick={() => refetchShipping()} className="font-bold underline">Réessayer</button>
                   </div>
@@ -674,7 +667,9 @@ const Checkout: React.FC = () => {
                 </div>
                 <div className="flex justify-between items-center text-xs sm:text-sm mt-2">
                   <span className="font-seasons">Livraison</span>
-                  {shippingCost === 0 ? (
+                  {!shippingAmountsAvailable ? (
+                    <span className="font-bold">Indisponible</span>
+                  ) : shippingCost === 0 ? (
                     <span className="text-[#357A32] font-bold uppercase text-[9px] sm:text-[10px] tracking-wider bg-[#357A32]/5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
                       Gratuite
                     </span>
@@ -687,7 +682,7 @@ const Checkout: React.FC = () => {
                     Total à payer
                   </span>
                   <span className="text-xl sm:text-2xl font-seasons text-[#4B2E05]">
-                    {total.toFixed(3)} DT
+                    {shippingAmountsAvailable ? `${total.toFixed(3)} DT` : 'Indisponible'}
                   </span>
                 </div>
               </div>

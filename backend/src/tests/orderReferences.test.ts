@@ -36,6 +36,10 @@ describe('référence publique dans les notifications', () => {
     await sendOrderConfirmationEmail(order, user);
     await sendOrderStatusEmail(order, user, 'shipped');
     expect(mockSendMail).toHaveBeenCalledTimes(2);
+    const [confirmation] = mockSendMail.mock.calls[0];
+    expect(confirmation.subject).toContain('Enregistrée');
+    expect(confirmation.html).toContain('Commande enregistrée');
+    expect(confirmation.html).not.toMatch(/3-5 jours|délai de livraison estimé|vous recevrez un email/i);
     for (const [message] of mockSendMail.mock.calls) {
       expect(message.subject).toContain('Commande n°12');
       expect(message.html).toContain('Commande n°12');
