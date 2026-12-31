@@ -22,7 +22,7 @@ export const previewIsolation = (req: Request, res: Response, next: NextFunction
     res.status(503).json({
       success: false,
       code: 'ISOLATED_PREVIEW',
-      message: 'Aperçu isolé : aucune connexion aux données réelles.',
+      message: 'Ce service est indisponible dans l’aperçu en lecture seule.',
     });
     return;
   }

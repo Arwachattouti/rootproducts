@@ -1,8 +1,8 @@
 /**
- * Démonstration strictement locale : aucune candidature, commande, notification
- * ou donnée personnelle ne doit atteindre l'API réelle dans un aperçu Vercel.
- * La protection serveur complète ce garde-fou ; les données ci-dessous sont
- * volontairement fictives et ne représentent pas des partenaires publiés.
+ * Simulation partenaire : aucune candidature, commande, notification ou
+ * donnée personnelle ne doit atteindre l'API réelle. La seule lecture réseau
+ * autorisée est le catalogue public expurgé, en lecture seule, sans transmettre
+ * les cookies de l'aperçu à la boutique. La protection serveur complète ce garde-fou.
  */
 export const isIsolatedPreview = (): boolean => {
   if (typeof window === 'undefined') return false;
@@ -27,6 +27,11 @@ export const installPreviewTransport = (): void => {
 
     if (url.origin === window.location.origin && url.pathname.startsWith('/api/')) {
       const path = url.pathname;
+      // Endpoint interne strictement limité à une copie du catalogue public.
+      // Aucun autre appel réel, paramètre ou écriture n'est autorisé ici.
+      if (method === 'GET' && path === '/api/preview-catalog' && !url.search && !url.hash) {
+        return originalFetch(input, init);
+      }
       if (method === 'GET' && path === '/api/csrf-token') return json({ csrfToken: 'apercu-sans-effet' });
       if (method !== 'GET' && method !== 'HEAD') {
         return json({ success: false, message: 'Action indisponible hors de la simulation partenaire.' }, 403);

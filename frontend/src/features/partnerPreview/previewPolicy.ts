@@ -3,7 +3,9 @@ export const previewCsp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  // Photos publiques du catalogue existant ; aucun autre hôte d'image externe.
+  "img-src 'self' data: blob: https://res.cloudinary.com/dxk2lvcjy/image/upload/",
+
   "font-src 'self' data:",
   "connect-src 'self'",
   "object-src 'none'",

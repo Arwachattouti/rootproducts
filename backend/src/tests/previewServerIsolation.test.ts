@@ -10,8 +10,19 @@ const checkServer = (vercelEnv: string, host: string) => {
   const script = `
     const assert = require('node:assert/strict');
     const request = require('supertest');
-    let databaseCalls = 0, mailCalls = 0, paymentCalls = 0;
-    global.fetch = async () => { databaseCalls++; throw new Error('fetch interdit'); };
+    let databaseCalls = 0, publicCatalogCalls = 0, mailCalls = 0, paymentCalls = 0;
+    global.fetch = async (url, options) => {
+      if (String(url) === 'https://rootproducts.vercel.app/api/products?limit=100&page=1') {
+        publicCatalogCalls++;
+        assert.equal(options.method, 'GET');
+        assert.equal(options.credentials, 'omit');
+        assert.equal(options.redirect, 'error');
+        assert.deepEqual(options.headers, { Accept: 'application/json' });
+        return new Response(JSON.stringify({ data: [{ id: 'exemple', name: 'Produit public fictif', isDemo: false, variations: [], images: [] }], pagination: { page: 1, limit: 100, total: 1, pages: 1 } }), { status: 200 });
+      }
+      databaseCalls++;
+      throw new Error('fetch interdit');
+    };
     const mailer = require('nodemailer');
     mailer.createTransport = () => { mailCalls++; throw new Error('SMTP interdit'); };
     const axios = require('axios');
@@ -19,7 +30,13 @@ const checkServer = (vercelEnv: string, host: string) => {
     const app = require('./src/server').default;
     const host = ${JSON.stringify(host)};
     (async () => {
+      const catalog = await request(app).get('/api/preview-catalog').set('Host', host).set('Cookie', 'jwt=fictif');
+      assert.equal(catalog.status, 200);
+      assert.equal(catalog.body.data[0].name, 'Produit public fictif');
+      assert.equal((await request(app).head('/api/preview-catalog').set('Host', host)).status, 405);
+      assert.equal((await request(app).get('/api/preview-catalog?url=https://other.invalid').set('Host', host)).status, 400);
       for (const [method, path] of [
+        ['post', '/api/preview-catalog'],
         ['get', '/api/health'], ['get', '/api/products'],
         ['post', '/api/messages'], ['post', '/api/newsletter'],
         ['post', '/api/analytics/visit'], ['post', '/api/orders'],
@@ -31,7 +48,7 @@ const checkServer = (vercelEnv: string, host: string) => {
         assert.equal(result.body.code, 'ISOLATED_PREVIEW', path);
       }
       await new Promise((done) => setTimeout(done, 20));
-      assert.deepEqual({ databaseCalls, mailCalls, paymentCalls }, { databaseCalls: 0, mailCalls: 0, paymentCalls: 0 });
+      assert.deepEqual({ databaseCalls, publicCatalogCalls, mailCalls, paymentCalls }, { databaseCalls: 0, publicCatalogCalls: 1, mailCalls: 0, paymentCalls: 0 });
       console.log('ISOLATION_OK');
       process.exit(0);
     })().catch((error) => { console.error(error); process.exit(1); });
@@ -53,7 +70,7 @@ const checkServer = (vercelEnv: string, host: string) => {
 };
 
 describe('serveur Express en aperçu isolé', () => {
-  it('refuse les routes API, SEO et notifications sans contacter de service externe', () => {
+  it('limite le réseau au catalogue public et refuse les autres routes API, SEO et notifications', () => {
     expect(checkServer('preview', 'rootproducts.vercel.app')).toContain('ISOLATION_OK');
   });
 

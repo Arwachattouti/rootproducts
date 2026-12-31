@@ -49,6 +49,8 @@ export interface ProductDraft {
   stock: string;
   origin: string;
   imageName: string;
+  /** Photo de l'exemple uniquement en mémoire dans l'onglet, jamais envoyée. */
+  imageFile?: File;
   imageAlt: string;
   traceability: ProductTraceability;
   status: ReviewStatus;
@@ -217,6 +219,10 @@ export const PartnerDemoProvider = ({ children }: { children: ReactNode }) => {
     submitApplication, changeApplication, toggleChecklist, saveProduct, saveWorkshop, savePortrait: setPortrait, updateOrder,
   }}>{children}</PartnerDemoContext.Provider>;
 };
+
+// Le catalogue peut être monté sans fournisseur dans les tests ou hors maquette.
+// eslint-disable-next-line react-refresh/only-export-components
+export const useOptionalPartnerDemo = (): DemoContextValue | null => useContext(PartnerDemoContext);
 
 // Le hook et le fournisseur partagent volontairement le contexte de cette maquette.
 // eslint-disable-next-line react-refresh/only-export-components

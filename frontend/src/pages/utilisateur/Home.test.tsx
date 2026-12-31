@@ -59,9 +59,13 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const mockApi = (featured: Response = response({ success: true, data: products })) => {
-  const fetchMock = vi.fn((req: Request) => {
-    const path = new URL(req.url).pathname;
+const mockApi = (featured: Response = response({ success: true, data: products }), previewRows = products) => {
+  const fetchMock = vi.fn((req: Request | string) => {
+    const path = new URL(typeof req === 'string' ? req : req.url, 'http://localhost').pathname;
+    if (path === '/api/preview-catalog') return Promise.resolve(response({
+      data: previewRows.map((product) => ({ ...product, variations: [], isDemo: false })),
+      fetchedAt: '2026-12-30T12:00:00.000Z', incomplete: false,
+    }));
     if (path === '/api/products/featured') return Promise.resolve(featured.clone());
     if (path === '/api/producers') return Promise.resolve(response({ data: [] }));
     if (path === '/api/products') return Promise.resolve(response({ data: products }));
@@ -113,7 +117,7 @@ describe('accueil et page Notre histoire', () => {
     expect(productNames.every((heading) => !heading.className.includes('line-clamp-1'))).toBe(true);
     expect(within(section).getByRole('link', { name: /Harissa traditionnelle/ }).getAttribute('href')).toBe('/product/produit-0');
     expect(within(section).getByRole('link', { name: /Huile de lentisque/ }).getAttribute('href')).toBe('/product/produit-7');
-    expect(fetchMock.mock.calls.some(([req]) => new URL(req.url).pathname === '/api/products/featured')).toBe(true);
+    expect(fetchMock.mock.calls.some(([req]) => new URL(typeof req === 'string' ? req : req.url, 'http://localhost').pathname === '/api/products/featured')).toBe(true);
   });
 
   it('ne complète pas la sélection avec des produits non demandés si elle est vide', async () => {
@@ -132,9 +136,9 @@ describe('accueil et page Notre histoire', () => {
 
   it('conserve les catégories sans charger de photos externes dans la simulation isolée', async () => {
     vi.stubEnv('VITE_ISOLATED_PREVIEW', 'true');
-    mockApi(response({ success: true, data: [] }));
+    mockApi(response({ success: true, data: [] }), []);
     renderPage(<Home />);
-    await screen.findByText('Aucun produit phare disponible pour le moment.');
+    await screen.findByText('Aucun produit public ou exemple approuvé pour le moment.');
     const categories = screen.getByRole('heading', { name: 'Nos Catégories' }).closest('section')!;
     expect(within(categories).getByText('Douceurs & confiture')).toBeTruthy();
     expect(categories.querySelector('img')).toBeNull();

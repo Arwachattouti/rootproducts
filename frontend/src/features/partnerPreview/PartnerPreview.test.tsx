@@ -117,6 +117,16 @@ describe('parcours partenaire simulé', () => {
     expect(screen.getByRole('heading', { name: 'Si vous expédiez directement' })).toBeTruthy();
   });
 
+  it('refuse une photo produit fictive supérieure à deux mégaoctets', async () => {
+    const user = userEvent.setup();
+    renderDemo('/producteur');
+    await user.click(screen.getByRole('button', { name: 'Mes produits' }));
+    await user.click(screen.getByRole('button', { name: 'Nouveau produit' }));
+    const file = new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'trop-grand.jpg', { type: 'image/jpeg' });
+    await user.upload(screen.getByLabelText(/Photo fictive/), file);
+    expect(screen.getByRole('alert').textContent).toMatch(/2 Mo maximum/);
+  });
+
   it('simule un produit soumis puis approuvé, sans publication réelle', async () => {
     const user = userEvent.setup();
     renderDemo('/producteur');

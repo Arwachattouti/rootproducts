@@ -4,8 +4,9 @@ import { previewCsp, previewDevCsp } from './src/features/partnerPreview/preview
 
 /**
  * L'aperçu local ne démarre aucun backend et ne relaie aucune requête sensible.
- * Le navigateur reçoit aussi une CSP qui bloque les ressources externes et les
- * formulaires natifs ; le transport fictif n'est qu'une défense supplémentaire.
+ * Le navigateur reçoit aussi une CSP qui limite les ressources externes aux
+ * photos publiques autorisées et bloque les formulaires natifs ; le transport
+ * fictif n'est qu'une défense supplémentaire.
  */
 const blockIsolatedPaths: Connect.NextHandleFunction = (request, response, next) => {
   let pathname: string;

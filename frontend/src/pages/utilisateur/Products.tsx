@@ -10,6 +10,12 @@ import { useGetCatalogPageQuery } from '../../state/apiService';
 import { Helmet } from 'react-helmet-async';
 import { getCanonicalUrl } from '../../utils/canonical';
 import { readCatalogFilters, updateCatalogParam } from '../../utils/catalogFilters';
+import { isIsolatedPreview } from '../../features/partnerPreview/sandbox';
+import { useOptionalPartnerDemo } from '../../features/partnerPreview/PartnerDemoContext';
+import { usePreviewCatalog } from '../../features/partnerPreview/usePreviewCatalog';
+import { previewCatalogPage, previewProducts, type PreviewProduct } from '../../features/partnerPreview/previewCatalog';
+import { PreviewProductCard } from '../../features/partnerPreview/PreviewProductCard';
+import { PreviewCatalogStatus } from '../../features/partnerPreview/PreviewCatalogStatus';
 
 const Products: React.FC = () => {
   const canonical = getCanonicalUrl('/products');
@@ -56,14 +62,27 @@ const Products: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [searchTerm, urlSearch, setSearchParams]);
 
-  const { currentData: catalog, isLoading, isFetching, error, refetch } = useGetCatalogPageQuery(filters);
+  const preview = isIsolatedPreview();
+  const demo = useOptionalPartnerDemo();
+  const previewRead = usePreviewCatalog(preview);
+  const publicQuery = useGetCatalogPageQuery(filters, { skip: preview });
+  const previewItems = useMemo(
+    () => previewProducts(previewRead.result?.data ?? [], demo?.products ?? []),
+    [previewRead.result, demo?.products],
+  );
+  const catalog = preview ? previewCatalogPage(previewItems, filters) : publicQuery.currentData;
+  const isLoading = !preview && publicQuery.isLoading;
+  const isFetching = !preview && publicQuery.isFetching;
+  const error = !preview ? publicQuery.error : undefined;
+  const refetch = publicQuery.refetch;
   const processedProducts = catalog?.data ?? [];
   const totalProducts = catalog?.pagination.total ?? 0;
   const maxPriceLimit = catalog?.maxPrice ?? null;
   const priceRange = priceFilter === null ? (maxPriceLimit ?? 0) : Math.min(priceFilter, maxPriceLimit ?? 0);
   const priceFilterActive = priceFilter !== null;
   const searchPending = searchTerm.trim() !== (filters.search || '');
-  const resultsPending = searchPending || (isFetching && !catalog);
+  const resultsPending = searchPending || (isFetching && !catalog) ||
+    (preview && previewRead.isLoading && !previewRead.result && previewItems.length === 0);
 
   const updateFilter = (key: string, value: string | null, replace = false) => {
     setSearchParams((previous) => updateCatalogParam(previous, key, value), { replace });
@@ -369,7 +388,7 @@ const Products: React.FC = () => {
               font-bold tracking-[0.15em] sm:tracking-[0.2em] uppercase
             "
           >
-            Catalogue Officiel
+            {preview ? 'Aperçu en lecture seule' : 'Catalogue Officiel'}
           </span>
 
           <h1
@@ -408,6 +427,15 @@ const Products: React.FC = () => {
           py-4 sm:py-8 md:py-12 lg:py-16
         "
       >
+        {preview && <div className="mb-6">
+          <PreviewCatalogStatus
+            loading={previewRead.isLoading}
+            failed={previewRead.failed}
+            hasData={Boolean(previewRead.result)}
+            incomplete={Boolean(previewRead.result?.incomplete)}
+            retry={previewRead.retry}
+          />
+        </div>}
         {/* ── Barre d'outils mobile ── */}
         <div
           className="
@@ -674,10 +702,12 @@ const Products: React.FC = () => {
                     mb-1 sm:mb-2
                   "
                 >
-                  Aucun produit trouvé
+                  {preview && previewRead.failed && !previewRead.result ? 'Catalogue public indisponible' : 'Aucun produit trouvé'}
                 </h3>
                 <p className="text-[10px] sm:text-xs text-gray-400 mb-4">
-                  Essayez de modifier vos critères de recherche
+                  {preview && previewRead.failed && !previewRead.result
+                    ? 'Réessayez de charger les produits publics ou approuvez un exemple dans la simulation.'
+                    : 'Essayez de modifier vos critères de recherche'}
                 </p>
                 <button
                   onClick={handleResetFilters}
@@ -703,10 +733,10 @@ const Products: React.FC = () => {
               >
                 {processedProducts.map((product) => (
                   <div
-                    key={product._id}
+                    key={preview ? `${(product as PreviewProduct).previewSource}:${product._id}` : product._id}
                     className="w-full"
                   >
-                    <ProductCard product={product} />
+                    {preview ? <PreviewProductCard product={product as PreviewProduct} /> : <ProductCard product={product} />}
                   </div>
                 ))}
               </div>

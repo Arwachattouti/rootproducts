@@ -31,4 +31,20 @@ describe('transport de l’aperçu isolé', () => {
     expect(unknown.status).toBe(404);
     expect(network).not.toHaveBeenCalled();
   });
+
+  it('autorise uniquement la lecture interne explicite du catalogue public', async () => {
+    vi.stubEnv('VITE_ISOLATED_PREVIEW', 'true');
+    const network = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(async () => new Response(JSON.stringify({ data: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', network);
+    installPreviewTransport();
+    const allowed = await fetch('/api/preview-catalog', { credentials: 'same-origin' });
+    expect(allowed.status).toBe(200);
+    expect(network).toHaveBeenCalledTimes(1);
+    expect(network.mock.calls[0][0]).toBe('/api/preview-catalog');
+    expect((await fetch('/api/preview-catalog', { method: 'POST' })).status).toBe(403);
+    expect((await fetch('/api/preview-catalog', { method: 'HEAD' })).status).toBe(404);
+    expect((await fetch('/api/preview-catalog?url=https://autre.invalid')).status).toBe(404);
+    expect((await fetch('https://autre.invalid/api/preview-catalog')).status).toBe(403);
+    expect(network).toHaveBeenCalledTimes(1);
+  });
 });

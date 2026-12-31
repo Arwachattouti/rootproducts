@@ -10,6 +10,7 @@ import { useScrollReveal } from '../../hooks/useScrollReveal';
 import { Helmet } from 'react-helmet-async';
 import { getCanonicalUrl } from '../../utils/canonical';
 import { isIsolatedPreview } from '../../features/partnerPreview/sandbox';
+import { PreviewHomeProducts } from '../../features/partnerPreview/PreviewHomeProducts';
 
 const categories = [
   {
@@ -34,11 +35,12 @@ const categories = [
 
 const Home: React.FC = () => {
   const canonical = getCanonicalUrl('/');
+  const preview = isIsolatedPreview();
   const {
     data: featuredProducts = [],
     isLoading,
     error,
-  } = useGetFeaturedProductsQuery();
+  } = useGetFeaturedProductsQuery(undefined, { skip: preview });
 
   // ── Hero entrance state ──
   const [heroLoaded, setHeroLoaded] = useState(false);
@@ -239,11 +241,11 @@ const Home: React.FC = () => {
             `}
             style={{ transitionDelay: '200ms' }}
           >
-            <FeaturedProductsCarousel
+            {preview ? <PreviewHomeProducts /> : <FeaturedProductsCarousel
               products={featuredProducts}
               isLoading={isLoading}
               error={error}
-            />
+            />}
           </div>
 
           <div

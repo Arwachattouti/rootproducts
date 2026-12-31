@@ -31,6 +31,7 @@ import { csrfProtection, getCsrfToken } from './middleware/CsrfMiddleware';
 import { requestLogging } from './middleware/RequestLoggingMiddleware';
 import { healthCheck, selectRows } from './db/supabaseRest';
 import { isIsolatedPreview, previewIsolation } from './middleware/PreviewIsolation';
+import { getPreviewPublicCatalog } from './controllers/PreviewCatalogController';
 
 dotenv.config({ quiet: true });
 setupLogging(); 
@@ -92,7 +93,12 @@ app.use(hpp());
 app.use(cacheHeaders);
 app.use(cacheSecurityHeaders);
 
-// Une prévisualisation ne doit jamais accéder à la base ou aux e-mails réels,
+// Seule exception de lecture : le catalogue déjà public, via une destination
+// fixe et sans transmettre de cookies ni de clés. Aucun accès direct à la base.
+// Le contrôleur refuse lui-même la production, HEAD et les paramètres d'URL.
+app.get('/api/preview-catalog', getPreviewPublicCatalog);
+
+// Tout le reste de l'API, le stockage et le SEO restent bloqués en aperçu,
 // même si les variables d'environnement de production ont été partagées.
 app.use(['/api', '/uploads', '/sitemap.xml', '/robots.txt'], previewIsolation);
 
