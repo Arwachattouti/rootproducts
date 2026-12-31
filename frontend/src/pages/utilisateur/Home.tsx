@@ -8,7 +8,7 @@ import Newsletter from '../../components/Newsletter';
 import { useGetFeaturedProductsQuery } from '../../state/apiService';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 import { Helmet } from 'react-helmet-async';
-import { getSiteUrl } from '../../config/company';
+import { getCanonicalUrl } from '../../utils/canonical';
 import { isIsolatedPreview } from '../../features/partnerPreview/sandbox';
 
 const categories = [
@@ -33,6 +33,7 @@ const categories = [
 ];
 
 const Home: React.FC = () => {
+  const canonical = getCanonicalUrl('/');
   const {
     data: featuredProducts = [],
     isLoading,
@@ -58,8 +59,8 @@ const Home: React.FC = () => {
         <meta name="description" content="Découvrez ROOT history, votre boutique premium de produits du terroir tunisien : Mloukhia, Huile d'olive, Miels et plus encore." />
         <meta property="og:title" content="ROOT history | L'Excellence du Terroir Tunisien" />
         <meta property="og:description" content="Découvrez des produits du terroir tunisien avec ROOT history." />
-        <link rel="canonical" href={`${getSiteUrl()}/`} />
-        <meta property="og:url" content={`${getSiteUrl()}/`} />
+        {canonical && <link rel="canonical" href={canonical} />}
+        {canonical && <meta property="og:url" content={canonical} />}
       </Helmet>
 
 

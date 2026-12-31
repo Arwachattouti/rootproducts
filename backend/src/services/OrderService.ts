@@ -3,7 +3,7 @@ import { logger } from '../utils/logger';
 import { sendOrderConfirmationEmail, sendOrderStatusEmail } from '../utils/emailService';
 import { smsService } from '../utils/smsService';
 import { formatOrderReference } from '../utils/orderReference';
-import { errors } from '../middleware/AsyncHandler';
+import { AppError, errors } from '../middleware/AsyncHandler';
 
 interface OrderItem {
   product: string;
@@ -21,13 +21,14 @@ interface CreateOrderDTO {
   };
   couponCode?: string;
   idempotencyKey?: string;
+  expectedTotalMillimes?: number;
 }
 
 export class OrderService {
   async createOrder(userId: string, orderData: CreateOrderDTO): Promise<any> {
     let order: any;
     try {
-      const result = await callRpc<Record<string, any>>('create_order', {
+      const result = await callRpc<Record<string, any>>('create_order_with_confirmed_total', {
         p_user_id: userId,
         p_items: orderData.items.map(item => ({
           product: item.product,
@@ -37,9 +38,25 @@ export class OrderService {
         p_shipping_address: orderData.shippingAddress,
         p_coupon_code: orderData.couponCode || null,
         p_idempotency_key: orderData.idempotencyKey || null,
+        p_expected_total_millimes: orderData.expectedTotalMillimes ?? null,
       });
       order = toApiRow(result);
     } catch (error: any) {
+      if (String(error.message).includes('SHIPPING_SETTINGS_UNAVAILABLE')) {
+        throw new AppError('Les frais de livraison sont indisponibles. Réessayez plus tard.', 503, 'SHIPPING_SETTINGS_UNAVAILABLE');
+      }
+      if (String(error.message).includes('ORDER_TOTAL_CHANGED')) {
+        throw errors.conflict('Le total a changé. Vérifiez le panier et les frais avant de confirmer à nouveau.', 'ORDER_TOTAL_CHANGED');
+      }
+      if (String(error.message).includes('PRODUCT_PRICE_UNAVAILABLE')) {
+        throw errors.conflict('Le prix d’un produit est indisponible. Vérifiez votre panier.', 'PRODUCT_PRICE_UNAVAILABLE');
+      }
+      if (String(error.message).includes('ORDER_TOTAL_CONFIRMATION_REQUIRED')) {
+        throw errors.conflict('Actualisez la page et vérifiez le total avant de confirmer.', 'ORDER_TOTAL_CONFIRMATION_REQUIRED');
+      }
+      if (error.code === 'PGRST202') {
+        throw new AppError('La commande est momentanément indisponible. Réessayez plus tard.', 503, 'CHECKOUT_UNAVAILABLE');
+      }
       if (error.code === 'INSUFFICIENT_STOCK' || String(error.message).includes('INSUFFICIENT_STOCK')) {
         throw errors.unprocessable('Stock insuffisant pour un ou plusieurs articles', 'INSUFFICIENT_STOCK');
       }

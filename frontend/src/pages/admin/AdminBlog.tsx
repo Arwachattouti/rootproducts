@@ -39,7 +39,7 @@ const EMPTY_FORM: Partial<BlogPost> = {
   tags: [],
 };
 
-const date = (value?: string) => {
+const date = (value?: string | null) => {
   if (!value) return 'Date inconnue';
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime())

@@ -23,4 +23,5 @@ values ('demo-coupon-10','DEMO10','percentage',10,30,100,0,false,true),
        ('demo-coupon-5','TEST5','fixed',5,20,50,0,false,true)
 on conflict (id) do nothing;
 
-insert into public.store_settings (id) values ('default') on conflict (id) do nothing;
+-- Aucun tarif de livraison n'est créé par les données de démonstration.
+-- Les réglages réels doivent être enregistrés explicitement par un admin.

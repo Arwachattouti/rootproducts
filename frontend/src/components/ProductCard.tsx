@@ -7,6 +7,8 @@ import { Product } from '../types';
 import { useUpdateCartMutation } from '../state/apiService';
 import { selectUser } from '../state/slices/userSlice';
 import ProductImage from './ProductImage';
+import { getProductPriceRange, getVariationPrice, hasValidProductVariations, readMoneyAmount } from '../utils/pricing';
+import { getProductStockStatus } from '../utils/stock';
 
 interface ProductCardProps {
     product: Product;
@@ -17,35 +19,32 @@ interface ProductCardProps {
 const ProductCard: React.FC<ProductCardProps> = ({ product, showFullName = false }) => {
     const navigate = useNavigate();
     const { isAuthenticated } = useSelector(selectUser);
-    const hasVariations = product.variations && product.variations.length > 0;
-    
-    const minPrice = hasVariations 
-        ? Math.min(...product.variations!.map(v => v.price)) 
-        : (product.price || 0);
-    const maxPrice = hasVariations 
-        ? Math.max(...product.variations!.map(v => v.price)) 
-        : (product.price || 0);
-
-    const isInStock = hasVariations 
-        ? product.variations!.some(v => v.countInStock > 0)
-        : (product.countInStock || 0) > 0;
+    const variationsValid = Array.isArray(product.variations) && hasValidProductVariations(product.variations);
+    const variations = variationsValid ? product.variations! : [];
+    const hasVariations = variations.length > 0;
+    // Une fourchette n'est complète que si tous les prix sont connus.
+    const priceRange = getProductPriceRange(product);
+    const pricesKnown = priceRange !== null;
+    const minPrice = priceRange?.min ?? null;
+    const maxPrice = priceRange?.max ?? null;
+    const stockStatus = getProductStockStatus(product);
+    const canAct = stockStatus === 'available' && (hasVariations || minPrice !== null);
 
     const [updateCart, { isLoading: isAdding, isSuccess }] = useUpdateCartMutation();
 
-    const discountPercentage = hasVariations
-        ? Math.max(...product.variations!.map(v => 
-            v.originalPrice && v.originalPrice > v.price 
-                ? Math.round(((v.originalPrice - v.price) / v.originalPrice) * 100) 
-                : 0
-          ))
-        : (product.originalPrice && product.originalPrice > (product.price || 0)
-            ? Math.round(((product.originalPrice - (product.price || 0)) / product.originalPrice) * 100)
-            : 0);
+    const percentage = (price: number | null, original: number | null) =>
+        price !== null && original !== null && original > price
+            ? Math.round(((original - price) / original) * 100) : 0;
+    const discountPercentage = !pricesKnown ? 0 : hasVariations
+        ? variations.reduce((max, variation) => Math.max(max, percentage(
+            getVariationPrice(product.price, variation.price), readMoneyAmount(variation.originalPrice),
+          )), 0)
+        : percentage(minPrice, readMoneyAmount(product.originalPrice));
     const handleAddToCart = async (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
 
-        if (!isInStock) return;
+        if (!canAct) return;
         // Un produit avec formats doit d'abord être choisi sur sa fiche.
         if (hasVariations) {
             navigate(`/product/${product._id}`);
@@ -94,11 +93,11 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, showFullName = false
                     </div>
                 )}
 
-                {/* Badge Rupture */}
-                {!isInStock && (
+                {/* Ne pas annoncer une rupture lorsque le stock est inconnu. */}
+                {stockStatus !== 'available' && (
                     <div className="absolute inset-0 bg-white/80 backdrop-blur-[2px] flex items-center justify-center">
                         <span className="text-[#4B2E05] font-serif italic font-bold border-b-2 border-[#4B2E05] text-sm md:text-base">
-                            Épuisé
+                            {stockStatus === 'out_of_stock' ? 'Épuisé' : 'Disponibilité à confirmer'}
                         </span>
                     </div>
                 )}
@@ -131,11 +130,12 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, showFullName = false
                 <div className="mt-2 md:mt-4 flex items-center justify-between">
                     <div className="flex flex-col">
                         <span className="text-sm md:text-xl font-seasons text-[#4B2E05] font-bold">
-                            {hasVariations && minPrice !== maxPrice 
-                                ? `${minPrice.toFixed(3)} - ${maxPrice.toFixed(3)}` 
-                                : minPrice.toFixed(3)
-                            } 
-                            <span className="text-[10px] md:text-lg ml-1">DT</span>
+                            {minPrice === null || maxPrice === null ? 'Prix à confirmer' : <>
+                                {hasVariations && minPrice !== maxPrice
+                                    ? `${minPrice.toFixed(3)} - ${maxPrice.toFixed(3)}`
+                                    : minPrice.toFixed(3)}
+                                <span className="text-[10px] md:text-lg ml-1">DT</span>
+                            </>}
                         </span>
                     </div>
 
@@ -143,9 +143,9 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, showFullName = false
                         type="button"
                         aria-label={hasVariations ? `Voir les formats de ${product.name}` : `Ajouter ${product.name} au panier`}
                         onClick={handleAddToCart}
-                        disabled={!isInStock || isAdding}
+                        disabled={!canAct || isAdding}
                         className={`relative flex items-center justify-center h-9 w-9 md:h-12 md:w-12 rounded-lg md:rounded-xl transition-all duration-300 ${
-                            isInStock
+                            canAct
                                 ? 'bg-[#4B2E05] hover:bg-[#357A32] text-white shadow-md active:scale-95'
                                 : 'bg-gray-100 text-gray-400 cursor-not-allowed'
                         }`}
@@ -167,19 +167,15 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, showFullName = false
                 <div className="mt-3 pt-3 border-t border-gray-100 hidden md:flex items-center justify-between text-sm">
                     <div className="tracking-tight text-gray-600">
                         <span className="font-seasons">
-                            {hasVariations 
-                                ? `${product.variations!.length} formats` 
-                                : (product.weight || "N/A")
+                            {!variationsValid ? 'Format à confirmer' : hasVariations
+                                ? `${variations.length} formats`
+                                : (typeof product.weight === 'string' && product.weight.trim() ? product.weight : 'Format non renseigné')
                             }
                         </span>
                         <span className="mx-2 text-gray-300">•</span>
                         <span className="font-seasons">{product.origin}</span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[#357A32] font-bold bg-green-50 px-2 py-0.5 rounded border border-green-100">
-                        <div className="w-1 h-1 bg-[#357A32] rounded-full animate-pulse"></div>
-                        <span className="text-[9px] uppercase">Pur</span>
-                    </div>
                 </div>
             </div>
         </div>

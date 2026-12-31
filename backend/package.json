@@ -11,6 +11,7 @@
     "test": "jest --detectOpenHandles",
     "test:legacy": "jest --testMatch=\"**/__tests__/**/*.ts\" --detectOpenHandles",
     "test:checkout-sql": "node supabase/tests/checkout-reliability.mjs",
+    "test:migration-chain": "node supabase/tests/migration-chain.mjs",
     "test:order-numbers": "node supabase/tests/order-numbers.mjs",
     "test:order-numbers-concurrency": "node supabase/tests/order-numbers-concurrency.mjs"
   },

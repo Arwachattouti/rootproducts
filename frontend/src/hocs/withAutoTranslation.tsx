@@ -1,17 +1,6 @@
-import React, { useEffect, useCallback, useRef, ComponentType } from 'react';
+import { useEffect, useCallback, useRef, type ComponentType } from 'react';
 import { isIsolatedPreview } from '../features/partnerPreview/sandbox';
 
-// --- TYPES & INTERFACES ---
-
-interface AppTranslateGlobal {
-  currentLanguage: string;
-  changeLanguage: (lang: string) => void;
-  translateCurrentPage: () => void;
-}
-
-//declare global {
-  //interface Window {
-    //appTranslate?: AppTranslateGlobal;}}
 declare global {
   interface Window {
     appTranslate?: {
@@ -157,7 +146,7 @@ const withAutoTranslation = <P extends object>(WrappedComponent: ComponentType<P
             }
             // Anti-spam pour l'API gratuite
             await new Promise(r => setTimeout(r, 150));
-          } catch (error) {
+          } catch {
             console.warn('Translation failed for:', originalText.substring(0, 30));
           }
         }

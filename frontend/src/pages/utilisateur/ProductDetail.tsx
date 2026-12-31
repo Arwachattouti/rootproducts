@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { Helmet } from 'react-helmet-async';
 import { AlertCircle, ArrowLeft, ImageOff, Loader2, Minus, Plus, ShoppingCart, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getSiteUrl } from '../../config/company';
+import { getCanonicalUrl, publicContentRobots } from '../../utils/canonical';
 import {
   useCreateProductReviewMutation,
   useGetProducerOfProductQuery,
@@ -13,10 +13,13 @@ import {
 } from '../../state/apiService';
 import { selectUser } from '../../state/slices/userSlice';
 import { isAvailableProductImage } from '../../components/ProductImage';
+import { readStockCount } from '../../utils/stock';
+import { getVariationPrice, hasValidProductVariations, readMoneyAmount } from '../../utils/pricing';
 
 /** Les données anciennes peuvent contenir null ou des nombres au format texte. */
 const numberOrNull = (value: unknown): number | null => {
-  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  if (typeof value === 'string' && !value.trim()) return null;
   const number = Number(value);
   return Number.isFinite(number) && number >= 0 ? number : null;
 };
@@ -58,21 +61,26 @@ const ProductDetail = () => {
   const images = Array.isArray(product?.images) ? product.images.filter(isAvailableProductImage) : [];
   const benefits = Array.isArray(product?.benefits) ? product.benefits.filter(Boolean) : [];
   const ingredients = Array.isArray(product?.ingredients) ? product.ingredients.filter(Boolean) : [];
-  const variations = Array.isArray(product?.variations) ? product.variations.filter(Boolean) : [];
+  const variationsMalformed = !hasValidProductVariations(product?.variations);
+  const variations = Array.isArray(product?.variations) && !variationsMalformed ? product.variations : [];
   const reviews = Array.isArray(product?.reviews) ? product.reviews.filter(Boolean) : [];
   const currentVariation = variations[selectedVariationIndex] || variations[0];
   const currentImage = images[selectedImageIndex] || images[0];
-  const availableStock = Math.floor(numberOrNull(currentVariation ? currentVariation.countInStock : product?.countInStock) ?? 0);
+  const stockValue = variationsMalformed ? null : readStockCount(currentVariation ? currentVariation.countInStock : product?.countInStock);
+  // Un stock inconnu bloque l'achat par prudence, sans annoncer une rupture.
+  const availableStock = Math.min(stockValue ?? 0, 1000); // Limite de quantité acceptée par l’API.
+  const stockKnown = stockValue !== null;
   const isInStock = availableStock > 0;
-  const currentPrice = numberOrNull(currentVariation ? currentVariation.price : product?.price);
-  const currentOriginalPrice = numberOrNull(currentVariation ? currentVariation.originalPrice : product?.originalPrice);
+  const currentPrice = variationsMalformed ? null : currentVariation
+    ? getVariationPrice(product?.price, currentVariation.price) : readMoneyAmount(product?.price);
+  const currentOriginalPrice = variationsMalformed ? null : readMoneyAmount(currentVariation ? currentVariation.originalPrice : product?.originalPrice);
   const currentWeight = currentVariation ? currentVariation.weight : product?.weight;
   const discount = currentPrice !== null && currentOriginalPrice !== null && currentOriginalPrice > currentPrice
     ? Math.round(((currentOriginalPrice - currentPrice) / currentOriginalPrice) * 100)
     : 0;
   const reviewCount = numberOrNull(product?.reviewCount) ?? reviews.length;
   const averageRating = numberOrNull(product?.rating) ?? 0;
-  const productUrl = `${getSiteUrl()}/product/${id}`;
+  const productUrl = id ? getCanonicalUrl(`/product/${encodeURIComponent(id)}`) : undefined;
   const productDescription = product?.description || 'Découvrez ce produit du terroir tunisien sur ROOT history.';
 
   useEffect(() => {
@@ -140,6 +148,7 @@ const ProductDetail = () => {
     const notFound = !isError || (error && 'status' in error && error.status === 404);
     return (
       <div className="flex min-h-[55vh] items-center justify-center bg-white px-4 py-12">
+        <Helmet><meta name="robots" content="noindex, nofollow" /></Helmet>
         <div role="alert" className="w-full max-w-md rounded-3xl border border-[#ece8df] bg-white p-8 text-center shadow-sm">
           <AlertCircle className="mx-auto mb-4 h-10 w-10 text-[#a25242]" aria-hidden="true" />
           <h1 className="font-seasons text-2xl text-[#4B2E05]">{notFound ? 'Produit introuvable' : 'Fiche produit indisponible'}</h1>
@@ -161,14 +170,14 @@ const ProductDetail = () => {
     name: product.name,
     ...(images.length ? { image: images } : {}),
     description: productDescription,
-    brand: { '@type': 'Brand', name: 'ROOT history' },
+    ...(product.brand ? { brand: { '@type': 'Brand', name: product.brand } } : {}),
     ...(currentPrice !== null ? {
       offers: {
         '@type': 'Offer',
         url: productUrl,
         priceCurrency: 'TND',
         price: currentPrice,
-        availability: isInStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        ...(stockKnown ? { availability: isInStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' } : {}),
       },
     } : {}),
   };
@@ -177,15 +186,17 @@ const ProductDetail = () => {
     <div className="min-h-screen bg-white pb-16 sm:pb-24">
       <Helmet>
         <title>{`${product.name} | ROOT history`}</title>
+        <meta name="robots" content={publicContentRobots()} />
         <meta name="description" content={productDescription.slice(0, 160)} />
         <meta property="og:title" content={`${product.name} | ROOT history`} />
         <meta property="og:description" content={productDescription.slice(0, 160)} />
         {images[0] && <meta property="og:image" content={images[0]} />}
         <meta property="og:type" content="product" />
-        <link rel="canonical" href={productUrl} />
+        {productUrl && <link rel="canonical" href={productUrl} />}
+        {productUrl && <meta property="og:url" content={productUrl} />}
         {currentPrice !== null && <meta property="product:price:amount" content={String(currentPrice)} />}
-        <meta property="product:price:currency" content="TND" />
-        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+        {currentPrice !== null && <meta property="product:price:currency" content="TND" />}
+        {productUrl && <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>}
       </Helmet>
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -234,7 +245,7 @@ const ProductDetail = () => {
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#66835b]">{product.category || 'Terroir tunisien'}</span>
               <span className={`rounded-full px-3 py-1 text-xs font-semibold ${isInStock ? 'bg-[#eaf3e6] text-[#357A32]' : 'bg-[#f8eae7] text-[#9c4d40]'}`}>
-                {isInStock ? 'En stock' : 'Épuisé'}
+                {!stockKnown ? 'Disponibilité à confirmer' : isInStock ? 'En stock' : 'Épuisé'}
               </span>
             </div>
             <h1 className="font-seasons text-3xl leading-tight text-[#4B2E05] sm:text-4xl xl:text-5xl">{product.name}</h1>
@@ -309,7 +320,7 @@ const ProductDetail = () => {
                 className="flex h-12 min-w-[180px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#357A32] px-5 text-sm font-bold text-white transition-colors hover:bg-[#285d26] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
               >
                 {isAdding ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShoppingCart className="h-4 w-4" aria-hidden="true" />}
-                {!isInStock ? 'Épuisé' : currentPrice === null ? 'Prix à confirmer' : 'Ajouter au panier'}
+                {!stockKnown ? 'Disponibilité à confirmer' : !isInStock ? 'Épuisé' : currentPrice === null ? 'Prix à confirmer' : 'Ajouter au panier'}
               </button>
             </div>
           </div>

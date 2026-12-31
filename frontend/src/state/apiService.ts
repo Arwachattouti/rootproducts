@@ -172,7 +172,7 @@ export const apiService = createApi({
                 method: 'PUT',
                 body: patch,
             }),
-            invalidatesTags: (result, error, { id }) => ['Product', { type: 'Product', id }],
+            invalidatesTags: (_result, _error, { id }) => ['Product', { type: 'Product', id }],
         }),
 
         deleteProduct: builder.mutation<{ message: string }, string>({
@@ -194,7 +194,7 @@ export const apiService = createApi({
 
         getBlogDetails: builder.query<BlogPost, string>({
             query: (id) => `blogs/${id}`,
-            providesTags: (result, error, id) => [{ type: 'Blog', id }],
+            providesTags: (_result, _error, id) => [{ type: 'Blog', id }],
         }),
 
         createBlog: builder.mutation<BlogPost, Partial<BlogPost>>({
@@ -212,7 +212,7 @@ export const apiService = createApi({
                 method: 'PUT',
                 body: patch,
             }),
-            invalidatesTags: (result, error, { id }) => ['Blog', { type: 'Blog', id }],
+            invalidatesTags: (_result, _error, { id }) => ['Blog', { type: 'Blog', id }],
         }),
 
         deleteBlog: builder.mutation<{ message: string }, string>({
@@ -235,6 +235,11 @@ export const apiService = createApi({
                 method: 'POST',
                 body: cartItem,
             }),
+            invalidatesTags: (_result, error) => error ? [] : ['Cart'],
+        }),
+
+        removeUnavailableCartItems: builder.mutation<Cart, void>({
+            query: () => ({ url: 'cart/items/unavailable', method: 'DELETE' }),
             invalidatesTags: (_result, error) => error ? [] : ['Cart'],
         }),
 
@@ -301,7 +306,7 @@ export const apiService = createApi({
                 method: 'PUT',
                 body: { status, trackingNumber, paymentStatus, notes },
             }),
-            invalidatesTags: (result, error, { id }) => ['Order', { type: 'Order', id }],
+            invalidatesTags: (_result, _error, { id }) => ['Order', { type: 'Order', id }],
         }),
 
         downloadOrderInvoice: builder.query<Blob, string>({
@@ -364,7 +369,7 @@ export const apiService = createApi({
         // --- SETTINGS ---
         // C-02 : frais de livraison publics (lecture seule) pour le checkout
         getShippingSettings: builder.query<
-            { standardShippingCost: number; freeShippingThreshold: number; expressShippingCost: number },
+            { standardShippingCost: number; freeShippingThreshold: number; expressShippingCost: number | null },
             void
         >({
             query: () => 'settings/shipping',
@@ -433,7 +438,7 @@ export const apiService = createApi({
         getProducerBySlug: builder.query<Producer | null, string>({
             query: (slug) => `producers/${slug}`,
             transformResponse: (response: Producer | { data: Producer | null }) => unwrapItem<Producer>(response),
-            providesTags: (result, error, slug) => [{ type: 'Producer', id: slug }],
+            providesTags: (_result, _error, slug) => [{ type: 'Producer', id: slug }],
         }),
         getProducerOfProduct: builder.query<Producer | null, string>({
             query: (productId) => `producers/by-product/${productId}`,
@@ -481,7 +486,7 @@ export const apiService = createApi({
         getWorkshopBySlug: builder.query<Workshop | null, string>({
             query: (slug) => `workshops/${slug}`,
             transformResponse: (response: Workshop | { data: Workshop | null }) => unwrapItem<Workshop>(response),
-            providesTags: (result, error, slug) => [{ type: 'Workshop', id: slug }],
+            providesTags: (_result, _error, slug) => [{ type: 'Workshop', id: slug }],
         }),
         bookWorkshop: builder.mutation<{ success: boolean; message: string; data: WorkshopBooking }, { slug: string; body: BookingPayload }>({
             query: ({ slug, body }) => ({ url: `workshops/${slug}/bookings`, method: 'POST', body }),
@@ -569,6 +574,7 @@ export const {
     useDeleteBlogMutation,
     useGetCartQuery,
     useUpdateCartMutation,
+    useRemoveUnavailableCartItemsMutation,
     useRemoveFromCartMutation,
     useClearCartMutation,
     useCreateOrderMutation,

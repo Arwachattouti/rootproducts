@@ -1,5 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { HelmetProvider } from 'react-helmet-async';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -83,6 +83,26 @@ const renderPage = (page: React.ReactElement, path = '/') => {
 };
 
 describe('accueil et page Notre histoire', () => {
+  it('n’émet pas de canonique depuis l’accueil de la simulation', async () => {
+    vi.stubEnv('VITE_SITE_URL', 'https://boutique-test.maison-tunisie.tn');
+    vi.stubEnv('VITE_ISOLATED_PREVIEW', 'true');
+    mockApi();
+    renderPage(<Home />);
+    await screen.findByRole('heading', { name: names[0] });
+    await waitFor(() => expect(document.title).toContain('ROOT history'));
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(document.querySelector('meta[property="og:url"]')).toBeNull();
+  });
+
+  it('émet le canonique configuré pour l’accueil hors simulation', async () => {
+    vi.stubEnv('VITE_SITE_URL', 'https://boutique-test.maison-tunisie.tn');
+    vi.stubEnv('VITE_ISOLATED_PREVIEW', 'false');
+    mockApi();
+    renderPage(<Home />);
+    await waitFor(() => expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://boutique-test.maison-tunisie.tn/'));
+    expect(document.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe('https://boutique-test.maison-tunisie.tn/');
+  });
+
   it('affiche les huit fiches réelles dans l’ordre reçu de la sélection éditoriale', async () => {
     const fetchMock = mockApi();
     renderPage(<Home />);

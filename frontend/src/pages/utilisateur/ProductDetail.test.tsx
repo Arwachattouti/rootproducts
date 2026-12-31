@@ -6,6 +6,7 @@ import { Provider } from 'react-redux';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ProductCard from '../../components/ProductCard';
+import RouteMetadata from '../../components/RouteMetadata';
 import { apiService } from '../../state/apiService';
 import type { Product } from '../../types';
 import ProductDetail from './ProductDetail';
@@ -49,6 +50,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 const mockApi = (handler: (request: Request) => Response | Promise<Response>) => {
@@ -69,6 +71,7 @@ const renderRoutes = (initialPath = '/product/verveine', authenticated = false) 
     <Provider store={store}>
       <HelmetProvider>
         <MemoryRouter initialEntries={[initialPath]}>
+          <RouteMetadata />
           <Link to="/product/autre">Ouvrir une autre fiche</Link>
           <Routes>
             <Route path="/products" element={<ProductCard product={product} />} />
@@ -91,6 +94,32 @@ const withProduct = (value: unknown, wrapped = true) => (request: Request) => {
 };
 
 describe('fiche produit et contrat de l’API', () => {
+  it('utilise la route canonique du produit uniquement lorsque le domaine est configuré', async () => {
+    vi.stubEnv('VITE_SITE_URL', 'https://boutique-test.maison-tunisie.tn');
+    vi.stubEnv('VITE_ISOLATED_PREVIEW', 'false');
+    mockApi(withProduct(product));
+    renderRoutes();
+    await screen.findByRole('heading', { name: product.name });
+    await waitFor(() => expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://boutique-test.maison-tunisie.tn/product/verveine'));
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+    expect(document.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe('https://boutique-test.maison-tunisie.tn/product/verveine');
+    const schema = JSON.parse(document.querySelector('script[type="application/ld+json"]')?.textContent || '{}');
+    expect(schema.offers.url).toBe('https://boutique-test.maison-tunisie.tn/product/verveine');
+  });
+
+  it('ne publie aucun canonique ou JSON-LD produit dans la simulation', async () => {
+    vi.stubEnv('VITE_SITE_URL', 'https://boutique-test.maison-tunisie.tn');
+    vi.stubEnv('VITE_ISOLATED_PREVIEW', 'true');
+    mockApi(withProduct(product));
+    renderRoutes();
+    await screen.findByRole('heading', { name: product.name });
+    await waitFor(() => expect(document.title).toContain(product.name));
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(document.querySelector('meta[property="og:url"]')).toBeNull();
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow');
+    expect(document.querySelector('script[type="application/ld+json"]')).toBeNull();
+  });
+
   it('ouvre la fiche depuis une carte avec la réponse enveloppée de production', async () => {
     const user = userEvent.setup();
     const fetchMock = mockApi(withProduct(product));
@@ -123,7 +152,8 @@ describe('fiche produit et contrat de l’API', () => {
     }
   });
 
-  it('garde le fond blanc pendant le chargement et en cas d’erreur', async () => {
+  it('garde le fond blanc et aucun canonique pendant le chargement et en cas d’erreur', async () => {
+    vi.stubEnv('VITE_SITE_URL', 'https://boutique-test.maison-tunisie.tn');
     let resolveProduct!: (value: Response) => void;
     const pending = new Promise<Response>((resolve) => { resolveProduct = resolve; });
     mockApi((request) => new URL(request.url).pathname.startsWith('/api/producers/')
@@ -131,9 +161,13 @@ describe('fiche produit et contrat de l’API', () => {
       : pending);
     renderRoutes();
     expect(screen.getByRole('status').classList.contains('bg-white')).toBe(true);
+    await waitFor(() => expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow'));
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull();
     resolveProduct(jsonResponse({ message: 'Indisponible' }, 503));
     await screen.findByRole('heading', { name: 'Fiche produit indisponible' });
     expect(screen.getByRole('alert').parentElement?.classList.contains('bg-white')).toBe(true);
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(document.querySelector('meta[property="og:url"]')).toBeNull();
   });
 
   it('accepte également une ancienne réponse contenant directement le produit', async () => {
@@ -151,6 +185,79 @@ describe('fiche produit et contrat de l’API', () => {
     expect(screen.getAllByText('Prix à confirmer').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Prix à confirmer' }).hasAttribute('disabled')).toBe(true);
     expect(screen.getByText('Aucun avis pour le moment. Soyez le premier !')).toBeTruthy();
+  });
+
+  it('ne transforme pas un stock inconnu en rupture ni en disponibilité garantie', async () => {
+    vi.stubEnv('VITE_SITE_URL', 'https://boutique-test.maison-tunisie.tn');
+    vi.stubEnv('VITE_ISOLATED_PREVIEW', 'false');
+    mockApi(withProduct({ ...product, countInStock: null }));
+    renderRoutes();
+    await screen.findByRole('heading', { name: product.name });
+    expect(screen.getByRole('button', { name: 'Disponibilité à confirmer' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.queryByText('Épuisé')).toBeNull();
+    await waitFor(() => expect(document.querySelector('link[rel="canonical"]')).not.toBeNull());
+    const schema = JSON.parse(document.querySelector('script[type="application/ld+json"]')?.textContent || '{}');
+    expect(schema.offers.price).toBe(5.2);
+    expect(schema.offers.availability).toBeUndefined();
+  });
+
+  it.each([undefined, null, '', 'abc', '0x10', -1, 0.5, 2_147_483_648])(
+    'bloque l’achat sans annoncer de rupture pour un stock invalide : %s', async (stock) => {
+      mockApi(withProduct({ ...product, countInStock: stock }));
+      renderRoutes();
+      await screen.findByRole('heading', { name: product.name });
+      expect(screen.getByRole('button', { name: 'Disponibilité à confirmer' }).hasAttribute('disabled')).toBe(true);
+      expect(screen.queryByText('Épuisé')).toBeNull();
+    },
+  );
+
+  it.each([
+    [0, 'Épuisé', true, 'OutOfStock'],
+    [2, 'Ajouter au panier', false, 'InStock'],
+    ['2', 'Ajouter au panier', false, 'InStock'],
+  ] as const)('distingue le stock réel %s dans la fiche et ses métadonnées', async (stock, label, disabled, availability) => {
+    vi.stubEnv('VITE_SITE_URL', 'https://boutique-test.maison-tunisie.tn');
+    vi.stubEnv('VITE_ISOLATED_PREVIEW', 'false');
+    mockApi(withProduct({ ...product, countInStock: stock }));
+    renderRoutes();
+    await screen.findByRole('heading', { name: product.name });
+    expect(screen.getByRole('button', { name: label }).hasAttribute('disabled')).toBe(disabled);
+    await waitFor(() => expect(document.querySelector('link[rel="canonical"]')).not.toBeNull());
+    const schema = JSON.parse(document.querySelector('script[type="application/ld+json"]')?.textContent || '{}');
+    expect(schema.offers.availability).toBe(`https://schema.org/${availability}`);
+  });
+
+  it.each([
+    { label: 'absents', value: undefined }, { label: 'null', value: null }, { label: 'entrée null', value: [null] },
+    { label: 'identifiant avec espaces', value: [{ _id: ' v ', weight: 'Grand', price: 4, countInStock: 2 }] },
+    { label: 'poids malformé', value: [{ _id: 'v', weight: {}, price: 4, countInStock: 2 }] },
+    { label: 'identifiant dupliqué', value: [{ _id: 'v', weight: 'A', price: 4, countInStock: 2 }, { _id: 'v', weight: 'B', price: 6, countInStock: 2 }] },
+  ])('ne reprend pas le stock produit quand les formats sont malformés : $label', async ({ value }) => {
+    mockApi(withProduct({ ...product, countInStock: 20, variations: value }));
+    renderRoutes();
+    await screen.findByRole('heading', { name: product.name });
+    expect(screen.getByRole('button', { name: 'Disponibilité à confirmer' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getAllByText('Prix à confirmer').length).toBeGreaterThan(0);
+  });
+
+  it('utilise le prix produit pour un format NULL, comme le panier et la RPC', async () => {
+    vi.stubEnv('VITE_SITE_URL', 'https://boutique-test.maison-tunisie.tn');
+    vi.stubEnv('VITE_ISOLATED_PREVIEW', 'false');
+    mockApi(withProduct({ ...product, variations: [{ _id: 'v', weight: 'Grand', price: null, countInStock: 2 }] }));
+    renderRoutes();
+    await screen.findByRole('heading', { name: product.name });
+    expect(screen.getByText(/5\.200/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ajouter au panier' }).hasAttribute('disabled')).toBe(false);
+    await waitFor(() => expect(document.querySelector('meta[property="product:price:amount"]')?.getAttribute('content')).toBe('5.2'));
+    const schema = JSON.parse(document.querySelector('script[type="application/ld+json"]')?.textContent || '{}');
+    expect(schema.offers.price).toBe(5.2);
+  });
+
+  it.each([-1, '0x10', 1.2345])('ne propose pas à l’achat un prix invalide : %s', async (price) => {
+    mockApi(withProduct({ ...product, price }));
+    renderRoutes();
+    await screen.findByRole('heading', { name: product.name });
+    expect(screen.getByRole('button', { name: 'Prix à confirmer' }).hasAttribute('disabled')).toBe(true);
   });
 
   it('affiche un remplacement lorsque la photo ne peut pas être chargée', async () => {
@@ -251,7 +358,7 @@ describe('fiche produit et contrat de l’API', () => {
       if (path === '/api/csrf-token') return jsonResponse({ csrfToken: 'test-token' });
       if (path === '/api/cart' && request.method === 'POST') {
         cartBody = await request.json();
-        return jsonResponse({ items: [] });
+        return jsonResponse({ unavailableItemsCount: 0, items: [] });
       }
       return jsonResponse({ success: true, data: { ...product, variations: [
         { _id: 'grand', weight: 'Grand', price: 8, countInStock: 4 },

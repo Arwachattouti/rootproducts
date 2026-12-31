@@ -25,8 +25,8 @@ function App() {
   return (
     <HelmetProvider>
       <Helmet>
-        <title>ROOT history | L'excellence de la tradition tunisienne</title>
-        <meta name="description" content="Découvrez notre sélection de produits de terroir tunisiens 100% naturels, durables et de qualité premium." />
+        <title>ROOT history | Produits du terroir tunisien</title>
+        <meta name="description" content="Découvrez des produits du terroir tunisien proposés par ROOT history et des producteurs locaux." />
         <meta name="theme-color" content="#357A32" />
         <meta property="og:site_name" content="ROOT history" />
         <meta property="og:type" content="website" />

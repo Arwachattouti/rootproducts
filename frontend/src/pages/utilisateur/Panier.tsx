@@ -13,12 +13,16 @@ import {
 import {
   useGetCartQuery,
   useUpdateCartMutation,
+  useRemoveUnavailableCartItemsMutation,
   useGetShippingSettingsQuery,
 } from '../../state/apiService';
 import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import { selectUser } from '../../state/slices/userSlice';
-import { computeShippingCost, getLineUnitPrice, hasUsableShippingSettings } from '../../utils/pricing';
+import {
+  calculateCartSubtotal, cartLinesAreDistinct, computeShippingCost, getCartProductId, getLineUnitPrice,
+  getUnavailableItemsCount, hasUsableShippingSettings, isDisplayableCartItem, isValidCartQuantity,
+} from '../../utils/pricing';
 import ProductImage from '../../components/ProductImage';
 
 const Cart: React.FC = () => {
@@ -27,23 +31,24 @@ const Cart: React.FC = () => {
   const { data: cart, isLoading, isError, refetch } = useGetCartQuery(undefined, { skip: !isAuthenticated });
   const { data: shippingSettings, isError: isShippingError } = useGetShippingSettingsQuery();
   const [updateCart, { isLoading: isUpdating }] = useUpdateCartMutation();
+  const [removeUnavailable, { isLoading: isRemovingUnavailable }] = useRemoveUnavailableCartItemsMutation();
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
+  const unavailableItemsCount = getUnavailableItemsCount(cart);
+  const items = useMemo(() => Array.isArray(cart?.items) ? cart.items.filter(isDisplayableCartItem) : [], [cart]);
   const totalAmount = useMemo(() => {
-    // C-03 : prix de la variante choisie quand applicable
-    return (
-      cart?.items.reduce((acc, item) => {
-        return acc + getLineUnitPrice(item) * (item.quantity || 0);
-      }, 0) || 0
-    );
-  }, [cart]);
+    if (!cart || !Array.isArray(cart.items) || unavailableItemsCount !== 0 || items.length !== cart.items.length || !cartLinesAreDistinct(cart.items)) return null;
+    return calculateCartSubtotal(cart.items);
+  }, [cart, items, unavailableItemsCount]);
 
-  const shippingCost = !isShippingError && hasUsableShippingSettings(shippingSettings)
+  const shippingCost = totalAmount !== null && !isShippingError && hasUsableShippingSettings(shippingSettings)
     ? computeShippingCost(totalAmount, shippingSettings.standardShippingCost, shippingSettings.freeShippingThreshold)
     : null;
+  const exceedsOrderLimit = totalAmount !== null && shippingCost !== null &&
+    Math.round((totalAmount + shippingCost) * 1000) > 999_999_999_999;
 
   const setQuantity = async (productId: string, variationId: string | null | undefined, quantity: number) => {
     if (isUpdating) return;
@@ -57,6 +62,16 @@ const Cart: React.FC = () => {
       } else {
         toast.error(error.data?.message || 'Impossible de modifier le panier. Réessayez.');
       }
+    }
+  };
+
+  const handleRemoveUnavailable = async () => {
+    if (isRemovingUnavailable) return;
+    try {
+      await removeUnavailable().unwrap();
+      toast.success('Articles indisponibles retirés du panier.');
+    } catch {
+      toast.error('Impossible de retirer les articles indisponibles. Réessayez.');
     }
   };
 
@@ -96,8 +111,15 @@ const Cart: React.FC = () => {
     );
   }
 
-  // 2. Panier Vide
-  if (!cart || cart.items.length === 0) {
+  if (!cart || !Array.isArray(cart.items) || unavailableItemsCount === null) {
+    return <div role="alert" className="p-12 text-center">
+      <p>Impossible de vérifier toutes les lignes de votre panier. Aucun total ne peut être confirmé.</p>
+      <button type="button" onClick={() => refetch()} className="mt-4 rounded-xl bg-[#357A32] px-5 py-3 text-white">Actualiser le panier</button>
+    </div>;
+  }
+
+  // Ne pas présenter comme vide un panier qui contient des lignes masquées.
+  if (cart.items.length === 0 && unavailableItemsCount === 0) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
         <div className="text-center w-full max-w-md">
@@ -156,23 +178,27 @@ const Cart: React.FC = () => {
 
        {/* LISTE PRODUITS */}
         <div className="lg:col-span-2 space-y-4 sm:space-y-6 md:space-y-8">
-          {cart.items.map((item) => {
-            if (!item.product) return null;
-
-            const { _id, name, images, weight, variations } = item.product;
-            const selectedVariation = variations?.find((variation: { _id?: string }) => variation._id === item.variationId);
+          {items.map((item, index) => {
+            const { name, images, weight, variations } = item.product;
+            const productId = getCartProductId(item.product)!;
+            const selectedVariation = Array.isArray(variations)
+              ? variations.find((variation) => variation?._id === item.variationId) : undefined;
+            const formatLabel = typeof selectedVariation?.weight === 'string' && selectedVariation.weight.trim()
+              ? selectedVariation.weight : item.variationId ? 'Format indisponible'
+                : typeof weight === 'string' && weight.trim() ? weight : 'Format standard';
+            const quantityValid = isValidCartQuantity(item.quantity);
             // Chaque format est une ligne indépendante dans le panier.
-            const formattedPrice = getLineUnitPrice(item).toFixed(3);
+            const unitPrice = getLineUnitPrice(item);
 
             return (
               <div
-                key={`${_id}-${item.variationId || 'standard'}`}
+                key={JSON.stringify([productId, typeof item.variationId === 'string' ? item.variationId : '', index])}
                 className="group relative bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem] border border-gray-50 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 md:gap-10 transition-all hover:shadow-2xl hover:shadow-gray-200/40"
               >
                 {/* Image produit */}
                 <div className="relative w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 shrink-0 overflow-hidden rounded-xl sm:rounded-2xl md:rounded-[2rem] bg-[#FDFCF9]">
                   <ProductImage
-                    src={images?.[0]}
+                    src={Array.isArray(images) && typeof images[0] === 'string' ? images[0] : undefined}
                     alt={name}
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
@@ -184,11 +210,10 @@ const Cart: React.FC = () => {
                     {name}
                   </h3>
                   <div className="inline-block px-2 sm:px-3 py-0.5 sm:py-1 bg-gray-50 rounded-md sm:rounded-lg text-xs sm:text-sm md:text-base lg:text-lg font-seasons uppercase tracking-widest mb-2 sm:mb-3 md:mb-4">
-                    {selectedVariation?.weight || weight || 'Format Standard'}
+                    {formatLabel}
                   </div>
                   <p className="text-[#357A32] font-seasons text-lg sm:text-xl md:text-2xl">
-                    {formattedPrice}{' '}
-                    <span className="text-lg sm:text-xl md:text-2xl">DT</span>
+                    {unitPrice === null ? 'Prix indisponible' : `${unitPrice.toFixed(3)} DT`}
                   </p>
                 </div>
 
@@ -196,19 +221,19 @@ const Cart: React.FC = () => {
                 <div className="flex items-center gap-3 sm:gap-4 md:gap-6">
                   <div className="flex items-center bg-[#FDFCF9] rounded-xl sm:rounded-2xl border border-gray-100 p-0.5 sm:p-1">
                     <button
-                      disabled={isUpdating}
-                      onClick={() => setQuantity(_id, item.variationId, item.quantity - 1)}
+                      disabled={isUpdating || !quantityValid}
+                      onClick={() => setQuantity(productId, item.variationId, item.quantity - 1)}
                       className="p-2 sm:p-2.5 md:p-3 hover:text-[#357A32] text-gray-300 transition-colors disabled:opacity-20"
                       aria-label="Diminuer la quantité"
                     >
                       <Minus className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                     </button>
                     <span className="w-6 sm:w-7 md:w-8 text-center font-black text-sm sm:text-base text-[#4B2E05]">
-                      {item.quantity}
+                      {quantityValid ? item.quantity : 'Indisponible'}
                     </span>
                     <button
-                      disabled={isUpdating}
-                      onClick={() => setQuantity(_id, item.variationId, item.quantity + 1)}
+                      disabled={isUpdating || !quantityValid || item.quantity >= 1000}
+                      onClick={() => setQuantity(productId, item.variationId, item.quantity + 1)}
                       className="p-2 sm:p-2.5 md:p-3 hover:text-[#357A32] text-gray-300 transition-colors disabled:opacity-20"
                       aria-label="Augmenter la quantité"
                     >
@@ -217,7 +242,7 @@ const Cart: React.FC = () => {
                   </div>
 
                   <button
-                    onClick={() => setQuantity(_id, item.variationId, 0)}
+                    onClick={() => setQuantity(productId, item.variationId, 0)}
                     disabled={isUpdating}
                     className="h-10 w-10 sm:h-12 sm:w-12 md:h-14 md:w-14 flex items-center justify-center bg-red-50 text-red-400 hover:bg-red-500 hover:text-white rounded-xl sm:rounded-2xl transition-all shadow-sm"
                     title="Supprimer"
@@ -242,12 +267,19 @@ const Cart: React.FC = () => {
             </h2>
 
             <div className="space-y-4 sm:space-y-5 md:space-y-6 mb-8 sm:mb-10 md:mb-12">
+              {unavailableItemsCount > 0 ? <div role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                <p>{unavailableItemsCount} article{unavailableItemsCount > 1 ? 's' : ''} du panier {unavailableItemsCount > 1 ? 'ne sont plus disponibles' : 'n’est plus disponible'}. Ces lignes ne peuvent pas être commandées.</p>
+                <button type="button" disabled={isRemovingUnavailable} onClick={handleRemoveUnavailable} className="mt-2 font-bold underline disabled:opacity-50">Retirer les articles indisponibles</button>
+              </div> : totalAmount === null && <div role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                Un produit, prix, format ou quantité du panier est indisponible. <button type="button" onClick={() => refetch()} className="font-bold underline">Actualiser le panier</button>
+              </div>}
+              {exceedsOrderLimit && <div role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Le total dépasse la limite de commande. Modifiez votre panier.</div>}
               <div className="flex justify-between items-end">
                 <span className="font-seasons text-sm sm:text-base">
                   Sous-total
                 </span>
                 <span className="font-seasons text-base sm:text-lg md:text-xl text-[#4B2E05]">
-                  {totalAmount.toFixed(3)} DT
+                  {totalAmount === null ? 'Indisponible' : `${totalAmount.toFixed(3)} DT`}
                 </span>
               </div>
 
@@ -256,7 +288,7 @@ const Cart: React.FC = () => {
                   Livraison estimée
                 </span>
                 <span className="text-[#357A32] font-bold text-xs sm:text-sm">
-                  {shippingCost === null ? 'Calculée à l’étape suivante' : shippingCost === 0 ? 'Offerte' : `${shippingCost.toFixed(3)} DT`}
+                  {totalAmount === null ? 'Indisponible' : shippingCost === null ? 'Calculée à l’étape suivante' : shippingCost === 0 ? 'Offerte' : `${shippingCost.toFixed(3)} DT`}
                 </span>
               </div>
 
@@ -269,23 +301,24 @@ const Cart: React.FC = () => {
                 <div className="text-right">
                   <div className="flex items-baseline justify-end gap-1">
                     <span className="font-seasons text-2xl sm:text-3xl text-[#4B2E05]">
-                      {(totalAmount + (shippingCost ?? 0)).toFixed(3)}
+                      {totalAmount === null || exceedsOrderLimit ? 'Indisponible' :
+                        (shippingCost === null ? totalAmount : totalAmount + shippingCost).toFixed(3)}
                     </span>
-                    <span className="font-seasons text-sm sm:text-base text-[#357A32] tracking-widest">
-                      DT
-                    </span>
+                    {totalAmount !== null && !exceedsOrderLimit && <span className="font-seasons text-sm sm:text-base text-[#357A32] tracking-widest">DT</span>}
                   </div>
                 </div>
               </div>
             </div>
 
             <button
+              type="button"
+              disabled={totalAmount === null || exceedsOrderLimit}
               onClick={() =>
                 navigate('/paiement', {
                   state: { items: cart.items, total: totalAmount },
                 })
               }
-              className="font-seasons text-sm sm:text-base md:text-lg lg:text-xl w-full bg-[#4B2E05] hover:bg-[#357A32] text-white py-4 sm:py-5 md:py-6 rounded-xl sm:rounded-2xl tracking-[0.15em] sm:tracking-[0.2em] md:tracking-[0.3em] transition-all shadow-xl shadow-[#4B2E05]/10 active:scale-[0.98] group flex items-center justify-center gap-2 sm:gap-3"
+              className="font-seasons text-sm sm:text-base md:text-lg lg:text-xl w-full bg-[#4B2E05] hover:bg-[#357A32] text-white py-4 sm:py-5 md:py-6 rounded-xl sm:rounded-2xl tracking-[0.15em] sm:tracking-[0.2em] md:tracking-[0.3em] transition-all shadow-xl shadow-[#4B2E05]/10 active:scale-[0.98] group flex items-center justify-center gap-2 sm:gap-3 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Passer à la commande
             </button>

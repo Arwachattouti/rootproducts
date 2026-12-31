@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
+import { getCanonicalUrl, publicContentRobots } from '../../utils/canonical';
 import { useBookWorkshopMutation, useGetWorkshopBySlugQuery } from '../../state/apiService';
 import {
   formatWorkshopDate,
@@ -34,11 +35,11 @@ type Feedback = { type: 'success' | 'error'; title: string; detail?: string } | 
  */
 const AtelierDetail: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { data: workshop, isLoading, isError, error, refetch } = useGetWorkshopBySlugQuery(slug || '', {
+  const { currentData: workshop, isLoading, isFetching, isError, error, refetch } = useGetWorkshopBySlugQuery(slug || '', {
     skip: !slug,
   });
   // 404 = atelier inexistant ou retiré ; toute autre erreur = service indisponible.
-  const missing = isError && (error as any)?.status === 404;
+  const missing = Boolean(isError && error && 'status' in error && error.status === 404) || Boolean(workshop && workshop.status !== 'published');
   const [bookWorkshop, { isLoading: isBooking }] = useBookWorkshopMutation();
   const [form, setForm] = useState({ name: '', email: '', phone: '', seats: 1, message: '', consent: false });
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -72,7 +73,8 @@ const AtelierDetail: React.FC = () => {
       });
       setForm({ name: '', email: '', phone: '', seats: 1, message: '', consent: false });
       refetch();
-    } catch (error: any) {
+    } catch (caught) {
+      const error = caught as { data?: { message?: unknown }; message?: unknown } | null;
       const message = error?.data?.message || error?.message;
       setFeedback({
         type: 'error',
@@ -86,7 +88,7 @@ const AtelierDetail: React.FC = () => {
     }
   };
 
-  if (isLoading) {
+  if ((isLoading || isFetching) && !workshop) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4 py-20" role="status">
         <Loader2 className="h-10 w-10 animate-spin text-[#357A32] mb-4" />
@@ -95,7 +97,7 @@ const AtelierDetail: React.FC = () => {
     );
   }
 
-  if (isError || !workshop) {
+  if (isError || !workshop || workshop.status !== 'published') {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4 py-20 text-center">
         <Helmet>
@@ -132,14 +134,20 @@ const AtelierDetail: React.FC = () => {
     );
   }
 
+  const canonical = getCanonicalUrl(`/ateliers/${encodeURIComponent(workshop.slug)}`);
+  const title = `${workshop.title} — Ateliers | ROOT history`;
+  const description = `${workshop.title} — ${formatWorkshopDate(workshop.startsAt) || 'date à confirmer'} à ${workshop.location}. Places limitées, réservation en ligne, confirmation par ROOT history.`;
+
   return (
     <div className="min-h-screen bg-white">
       <Helmet>
-        <title>{`${workshop.title} — Ateliers | ROOT history`}</title>
-        <meta
-          name="description"
-          content={`${workshop.title} — ${formatWorkshopDate(workshop.startsAt) || 'date à confirmer'} à ${workshop.location}. Places limitées, réservation en ligne, confirmation par ROOT history.`}
-        />
+        <title>{title}</title>
+        <meta name="robots" content={publicContentRobots()} />
+        <meta name="description" content={description} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        {canonical && <link rel="canonical" href={canonical} />}
+        {canonical && <meta property="og:url" content={canonical} />}
       </Helmet>
 
       <section className="py-12 sm:py-16 bg-white border-b border-[#4B2E05]/10">

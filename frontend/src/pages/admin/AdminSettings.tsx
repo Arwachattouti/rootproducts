@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   Save,
-  Upload,
   Globe,
   Bell,
   Shield,
@@ -15,93 +14,23 @@ import {
 import toast from 'react-hot-toast';
 import { useGetSettingsQuery, useUpdateSettingsMutation } from '../../state/apiService';
 import { Settings } from '../../types';
-import { company } from '../../config/company';
 import { AdminShell } from '../../components/AdminLayout';
 import { AdminLoading } from '../../components/admin/AdminState';
 import { AdminButton, AdminPageHeader } from '../../components/admin/ui';
-
-declare global {
-  interface Window {
-    cloudinary: any;
-  }
-}
+import MissingShippingSettings from './MissingShippingSettings';
 
 const AdminSettings: React.FC = () => {
   const [activeTab, setActiveTab] = useState('general');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
-  const { data: serverSettings, isLoading } = useGetSettingsQuery();
+  const { data: serverSettings, isLoading, isError, error, refetch } = useGetSettingsQuery();
   const [updateSettings, { isLoading: isUpdating }] = useUpdateSettingsMutation();
-
-  const [settings, setSettings] = useState<Settings>({
-    // General Settings
-    siteName: 'ROOT history',
-    siteDescription: 'Mloukhia authentique tunisienne',
-    contactEmail: company.contactEmail,
-    contactPhone: company.contactPhone,
-    address: company.address,
-
-    // Notifications
-    emailNotifications: true,
-    orderNotifications: true,
-    stockAlerts: true,
-    newsletterEnabled: true,
-
-    // Shipping
-    freeShippingThreshold: 25,
-    standardShippingCost: 5,
-    expressShippingCost: 10,
-
-    // Payment
-    acceptCreditCards: true,
-    acceptPaypal: false,
-    acceptBankTransfer: true,
-
-    // SEO
-    metaTitle: 'ROOT history - Mloukhia Authentique Tunisienne',
-    metaDescription:
-      'Découvrez notre mloukhia premium, cultivée selon les traditions ancestrales tunisiennes.',
-    metaKeywords: 'mloukhia, tunisie, bio, authentique, tradition',
-
-    // Security
-    twoFactorAuth: false,
-    sessionTimeout: 30,
-    passwordPolicy: 'medium',
-  });
+  // Aucun état prérempli ne peut être sauvegardé avant la lecture du serveur.
+  const [settings, setSettings] = useState<Settings | null>(null);
 
   useEffect(() => {
-    if (serverSettings) {
-      setSettings(serverSettings);
-    }
+    if (serverSettings) setSettings(serverSettings);
   }, [serverSettings]);
-
-  // Load Cloudinary widget script
-  useEffect(() => {
-    if (!window.cloudinary) {
-      const script = document.createElement('script');
-      script.src = 'https://widget.cloudinary.com/v2.0/global/all.js';
-      script.async = true;
-      document.body.appendChild(script);
-    }
-  }, []);
-
-  const openCloudinaryWidget = () => {
-    if (window.cloudinary) {
-      const widget = window.cloudinary.createUploadWidget(
-        { cloudName: 'dxk2lvcjy', uploadPreset: 'Root_products' },
-        (error: any, result: any) => {
-          if (!error && result?.event === 'success') {
-            const logoUrl = result.info.secure_url;
-            handleInputChange('logoUrl', logoUrl);
-            toast.success('Logo mis à jour avec succès !');
-          }
-        }
-      );
-      widget.open();
-    } else {
-      toast.error('Widget Cloudinary non chargé.');
-    }
-  };
 
   const tabs = [
     { id: 'general', name: 'Général', icon: SettingsIcon },
@@ -114,15 +43,20 @@ const AdminSettings: React.FC = () => {
 
   const activeTabData = tabs.find((t) => t.id === activeTab);
 
-  const handleInputChange = (field: string, value: any) => {
-    setSettings((prev) => ({ ...prev, [field]: value }));
+  const handleInputChange = (field: keyof Settings, value: Settings[keyof Settings]) => {
+    setSettings((prev) => prev ? { ...prev, [field]: value } : prev);
   };
 
   const handleSave = async () => {
+    if (!settings) return;
+    // Ne pas écraser le tarif express existant lors d'une autre modification.
+    // Sa règle et son activation sont reportées à une décision ultérieure.
+    const changes: Partial<Settings> = { ...settings };
+    delete changes.expressShippingCost;
     try {
-      await updateSettings(settings).unwrap();
+      await updateSettings(changes).unwrap();
       toast.success('Paramètres sauvegardés avec succès !');
-    } catch (error) {
+    } catch {
       toast.error('Erreur lors de la sauvegarde des paramètres.');
     }
   };
@@ -159,6 +93,23 @@ const AdminSettings: React.FC = () => {
     );
   }
 
+  if (isError) {
+    const missing = error && 'status' in error && error.status === 404 &&
+      typeof error.data === 'object' && error.data !== null && 'code' in error.data && error.data.code === 'SETTINGS_NOT_CONFIGURED';
+    if (missing) return <MissingShippingSettings saving={isUpdating} onCreate={async (values) => {
+      await updateSettings(values).unwrap();
+      toast.success('Tarifs enregistrés. Vérifiez les autres paramètres.');
+    }} />;
+    return <AdminShell>
+      <div role="alert" className="space-y-4 rounded-2xl border border-red-200 bg-white p-6">
+        <p>Impossible de charger les paramètres. Aucune valeur par défaut ne sera enregistrée.</p>
+        <button type="button" onClick={() => refetch()} className="rounded-lg bg-gray-900 px-5 py-3 text-white">Réessayer</button>
+      </div>
+    </AdminShell>;
+  }
+
+  if (!serverSettings || !settings) return <AdminShell><AdminLoading label="Chargement des réglages…" /></AdminShell>;
+
   return (
     <AdminShell>
     <div className="space-y-6">
@@ -184,6 +135,9 @@ const AdminSettings: React.FC = () => {
             }
           />
         </div>
+        <p role="note" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Les préférences enregistrées ne prouvent pas à elles seules l’activation des paiements, des notifications ou des fonctions de sécurité ; leur fonctionnement doit être vérifié séparément.
+        </p>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
           {/* Mobile Tab Selector (visible < lg) */}
@@ -318,23 +272,8 @@ const AdminSettings: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
-                          Logo du site
-                        </label>
-                        <div className="flex items-center space-x-3 sm:space-x-4">
-                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gray-100 rounded-xl flex items-center justify-center shrink-0">
-                            <span className="text-gray-900 font-bold text-sm sm:text-base">
-                              R
-                            </span>
-                          </div>
-                          <button
-                            onClick={openCloudinaryWidget}
-                            className="flex items-center px-3 sm:px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-sm sm:text-base transition-colors"
-                          >
-                            <Upload className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
-                            Changer
-                          </button>
-                        </div>
+                        <p className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">Logo du site</p>
+                        <p className="text-sm text-gray-600">La modification du logo n’est pas disponible depuis ces paramètres.</p>
                       </div>
                     </div>
 
@@ -448,11 +387,14 @@ const AdminSettings: React.FC = () => {
                   <div className="space-y-4 sm:space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                        <label htmlFor="free-shipping-threshold" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
                           Seuil livraison gratuite (DT)
                         </label>
                         <input
+                          id="free-shipping-threshold"
                           type="number"
+                          min="0"
+                          step="0.001"
                           value={settings.freeShippingThreshold}
                           onChange={(e) =>
                             handleInputChange(
@@ -464,11 +406,14 @@ const AdminSettings: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                        <label htmlFor="standard-shipping-cost" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
                           Livraison standard (DT)
                         </label>
                         <input
+                          id="standard-shipping-cost"
                           type="number"
+                          min="0"
+                          step="0.001"
                           value={settings.standardShippingCost}
                           onChange={(e) =>
                             handleInputChange(
@@ -480,20 +425,11 @@ const AdminSettings: React.FC = () => {
                         />
                       </div>
                       <div className="sm:col-span-2 md:col-span-1">
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
-                          Livraison express (DT)
-                        </label>
-                        <input
-                          type="number"
-                          value={settings.expressShippingCost}
-                          onChange={(e) =>
-                            handleInputChange(
-                              'expressShippingCost',
-                              parseFloat(e.target.value)
-                            )
-                          }
-                          className="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-white text-gray-900 focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
-                        />
+                        <p className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">Tarif express enregistré (information)</p>
+                        <p className="rounded-xl bg-gray-50 px-3.5 py-2.5 text-sm text-gray-900">
+                          {settings.expressShippingCost == null ? 'Non renseigné' : `${settings.expressShippingCost} DT`}
+                        </p>
+                        <p className="mt-2 text-xs text-gray-600">L’express reste indisponible au paiement ; sa règle sera décidée ultérieurement.</p>
                       </div>
                     </div>
                   </div>

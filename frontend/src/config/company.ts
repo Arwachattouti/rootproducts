@@ -1,4 +1,4 @@
-﻿/** Informations ROOT history à compléter par le propriétaire avant publication. */
+/** Informations ROOT history à compléter par le propriétaire avant publication. */
 export const company = {
   brandName: 'ROOT history',
   country: 'Tunisie',
@@ -26,12 +26,24 @@ export const company = {
   },
 } as const;
 
-export const getSiteUrl = (): string => {
-  const configured = import.meta.env.VITE_SITE_URL as string | undefined;
-  if (configured && /^https:\/\//.test(configured)) return configured.replace(/\/$/, '');
-  if (typeof window !== 'undefined') return window.location.origin;
-  return '';
+/** Une origine canonique doit être fournie explicitement après validation. */
+export const normalizeSiteOrigin = (value: unknown): string => {
+  if (typeof value !== 'string' || !value.trim()) return '';
+  try {
+    const url = new URL(value.trim());
+    const host = url.hostname.toLowerCase();
+    const reserved = ['localhost', 'example.com', 'example.net', 'example.org']
+      .some((name) => host === name || host.endsWith(`.${name}`)) ||
+      ['.localhost', '.example', '.invalid', '.test'].some((suffix) => host.endsWith(suffix));
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || url.pathname !== '/' ||
+      reserved || host.endsWith('.') || !host.includes('.') || /^\d+(?:\.\d+){3}$/.test(host) || host.includes(':')) return '';
+    return url.origin;
+  } catch {
+    return '';
+  }
 };
+
+export const getSiteUrl = (): string => normalizeSiteOrigin(import.meta.env.VITE_SITE_URL);
 
 export const isCompanyValueComplete = (value: string): boolean =>
   value.trim().length > 0 && !value.includes('[À COMPLÉTER]');

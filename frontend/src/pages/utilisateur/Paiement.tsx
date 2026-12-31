@@ -22,10 +22,14 @@ import {
 } from '../../state/apiService';
 import {
   getLineUnitPrice,
+  calculateCartSubtotal,
+  cartLinesAreDistinct,
   computeShippingCost,
+  getCartProductId,
+  getUnavailableItemsCount,
   hasUsableShippingSettings,
-  FALLBACK_STANDARD_SHIPPING_COST,
-  FALLBACK_FREE_SHIPPING_THRESHOLD,
+  isDisplayableCartItem,
+  isValidCartQuantity,
 } from '../../utils/pricing';
 import toast from 'react-hot-toast';
 import { selectUser } from '../../state/slices/userSlice';
@@ -34,11 +38,12 @@ import ProductImage from '../../components/ProductImage';
 const Checkout: React.FC = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useSelector(selectUser);
-  const { data: cart, isLoading: isCartLoading, isError: isCartError, refetch: refetchCart } = useGetCartQuery(undefined, { skip: !isAuthenticated });
+  const { data: cart, isLoading: isCartLoading, isFetching: isCartFetching, isError: isCartError, refetch: refetchCart } = useGetCartQuery(undefined, { skip: !isAuthenticated });
   const storageKey = `root-checkout-attempt:${user?._id || user?.id || 'session'}`;
   const attemptKey = useRef<string | null>(null);
   const submitting = useRef(false);
   const [attemptConflict, setAttemptConflict] = useState(false);
+  const [totalChanged, setTotalChanged] = useState(false);
 
   const getAttemptKey = () => {
     try { attemptKey.current ||= sessionStorage.getItem(storageKey); } catch { /* stockage indisponible */ }
@@ -59,28 +64,25 @@ const Checkout: React.FC = () => {
     window.scrollTo(0, 0);
   }, []);
 
-  const items = useMemo(() => {
-    return (cart?.items ?? []).filter((item) => item?.product && (item.product._id || item.product.id));
-  }, [cart]);
+  const unavailableItemsCount = getUnavailableItemsCount(cart);
+  const items = useMemo(() => (Array.isArray(cart?.items) ? cart.items : []).filter(isDisplayableCartItem), [cart]);
 
-  // C-03 : prix de la variante choisie quand applicable
-  const subTotal = useMemo(() => {
-    return items.reduce((acc, item) => {
-      return acc + getLineUnitPrice(item) * (item.quantity || 0);
-    }, 0);
-  }, [items]);
+  // Un produit masqué, format, prix ou quantité manquant bloque le devis.
+  const calculatedSubtotal = useMemo(() => calculateCartSubtotal(cart?.items), [cart]);
+  const pricesAvailable = unavailableItemsCount === 0 && calculatedSubtotal !== null && Array.isArray(cart?.items) &&
+    items.length === cart.items.length && cartLinesAreDistinct(cart.items);
+  const subTotal = calculatedSubtotal ?? 0; // Sentinelle interne, jamais affichée ni envoyée si le panier est incomplet.
 
   const [promoCode, setPromoCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [validateCoupon, { isLoading: isValidatingCoupon }] = useValidateCouponMutation();
   // Le coupon doit être revalidé si le panier change dans un autre onglet.
-  useEffect(() => setAppliedCoupon(null), [subTotal]);
+  useEffect(() => setAppliedCoupon(null), [subTotal, pricesAvailable]);
 
   // C-02 : frais de livraison réels (réglages admin via /api/settings/shipping)
-  const { data: shippingSettings, isLoading: isShippingLoading, isError: isShippingError, refetch: refetchShipping } = useGetShippingSettingsQuery();
-  const standardShippingCost = shippingSettings?.standardShippingCost ?? FALLBACK_STANDARD_SHIPPING_COST;
-  const freeShippingThreshold = shippingSettings?.freeShippingThreshold ?? FALLBACK_FREE_SHIPPING_THRESHOLD;
-  const shippingAmountsAvailable = !isShippingLoading && !isShippingError && hasUsableShippingSettings(shippingSettings);
+  const { data: shippingSettings, isFetching: isShippingFetching, isError: isShippingError, refetch: refetchShipping } = useGetShippingSettingsQuery();
+  const shippingAmountsAvailable = !isShippingFetching && !isShippingError && hasUsableShippingSettings(shippingSettings);
+  const quoteInputsAvailable = pricesAvailable && shippingAmountsAvailable;
 
   const discountedSubtotal = useMemo(() => {
     let t = subTotal;
@@ -92,11 +94,15 @@ const Checkout: React.FC = () => {
   }, [subTotal, appliedCoupon]);
 
   const shippingCost = useMemo(
-    () => computeShippingCost(discountedSubtotal, standardShippingCost, freeShippingThreshold),
-    [discountedSubtotal, standardShippingCost, freeShippingThreshold],
+    () => quoteInputsAvailable && hasUsableShippingSettings(shippingSettings)
+      ? computeShippingCost(discountedSubtotal, shippingSettings.standardShippingCost, shippingSettings.freeShippingThreshold)
+      : 0, // Jamais affiché ni confirmé tant que le devis est incomplet.
+    [discountedSubtotal, quoteInputsAvailable, shippingSettings],
   );
 
-  const total = useMemo(() => discountedSubtotal + shippingCost, [discountedSubtotal, shippingCost]);
+  const total = useMemo(() => Math.round((discountedSubtotal + shippingCost) * 1000) / 1000, [discountedSubtotal, shippingCost]);
+  const totalMillimes = Math.round(total * 1000);
+  const amountsAvailable = quoteInputsAvailable && Number.isSafeInteger(totalMillimes) && totalMillimes >= 0 && totalMillimes <= 999_999_999_999;
 
   const [currentStep, setCurrentStep] = useState(1);
   const [createOrder, { isLoading: isCreatingOrder }] = useCreateOrderMutation();
@@ -120,7 +126,7 @@ const Checkout: React.FC = () => {
   };
 
   const handleApplyCoupon = async () => {
-    if (!promoCode.trim()) return;
+    if (!promoCode.trim() || !pricesAvailable) return;
     try {
       const result = await validateCoupon({ code: promoCode, orderValue: subTotal }).unwrap();
       setAppliedCoupon({ code: result.couponCode, discount: Math.round(result.discountAmount * 1000) / 1000 });
@@ -177,16 +183,22 @@ const Checkout: React.FC = () => {
       toast.error('Votre panier est vide.');
       return;
     }
-    if (!shippingAmountsAvailable) {
-      toast.error('Les frais de livraison sont indisponibles. Réessayez.');
+    if (!amountsAvailable || isCartFetching || isCartError) {
+      toast.error('Le panier ou les frais de livraison sont indisponibles. Réessayez.');
+      return;
+    }
+    const expectedTotalMillimes = Math.round(total * 1000);
+    if (!Number.isSafeInteger(expectedTotalMillimes) || expectedTotalMillimes < 0 || expectedTotalMillimes > 999_999_999_999) {
+      toast.error('Le total est invalide. Vérifiez votre panier.');
       return;
     }
 
+    setTotalChanged(false);
     submitting.current = true;
     try {
       const orderPayload = {
         items: items.map((item) => ({
-          product: item.product._id || item.product.id || '',
+          product: getCartProductId(item.product)!,
           quantity: item.quantity,
           variationId: item.variationId || undefined,
         })),
@@ -201,6 +213,8 @@ const Checkout: React.FC = () => {
           phone: formData.phone.trim(),
         },
         couponCode: appliedCoupon?.code,
+        // Une confirmation en millièmes, jamais utilisée comme prix serveur.
+        expectedTotalMillimes,
         // La même clé est conservée après une réponse incertaine ou un rechargement.
         idempotencyKey: getAttemptKey(),
       };
@@ -224,6 +238,15 @@ const Checkout: React.FC = () => {
       } else if (error.data?.code === 'ORDER_IDEMPOTENCY_CONFLICT') {
         setAttemptConflict(true);
         toast.error('Consultez vos commandes avant de recommencer.');
+      } else if (error.data?.code === 'ORDER_TOTAL_CHANGED' || error.data?.code === 'ORDER_TOTAL_CONFIRMATION_REQUIRED' || error.data?.code === 'PRODUCT_PRICE_UNAVAILABLE') {
+        setAppliedCoupon(null);
+        setTotalChanged(true);
+        void refetchCart();
+        void refetchShipping();
+        toast.error('Le total doit être vérifié avant une nouvelle confirmation.');
+      } else if (error.data?.code === 'SHIPPING_SETTINGS_UNAVAILABLE') {
+        void refetchShipping();
+        toast.error('Les frais de livraison sont indisponibles. Réessayez plus tard.');
       } else if (typeof error.status !== 'number' || error.status >= 500) {
         toast.error('Confirmation incertaine : réessayez sans modifier votre commande ou consultez vos commandes.');
       } else {
@@ -254,6 +277,27 @@ const Checkout: React.FC = () => {
         <button type="button" onClick={() => refetchCart()} className="mt-4 rounded-xl bg-[#357A32] px-5 py-3 text-white">Réessayer</button>
       </div>
     );
+  }
+
+  if (!cart || !Array.isArray(cart.items) || unavailableItemsCount === null) {
+    return <div role="alert" className="p-12 text-center">
+      <p>Impossible de vérifier toutes les lignes de votre panier. Aucun total ne peut être confirmé.</p>
+      <button type="button" onClick={() => refetchCart()} className="mt-4 rounded-xl bg-[#357A32] px-5 py-3 text-white">Actualiser le panier</button>
+    </div>;
+  }
+
+  if (unavailableItemsCount > 0) {
+    return <div role="alert" className="p-12 text-center">
+      <p>Votre panier contient des articles indisponibles. Retirez-les avant de confirmer une commande.</p>
+      <Link to="/panier" className="mt-4 inline-block rounded-xl bg-[#357A32] px-5 py-3 text-white">Retour au panier</Link>
+    </div>;
+  }
+
+  if (!items.length && cart.items.length > 0) {
+    return <div role="alert" className="p-12 text-center">
+      <p>Les produits du panier sont indisponibles. Aucun total ne peut être confirmé.</p>
+      <button type="button" onClick={() => refetchCart()} className="mt-4 rounded-xl bg-[#357A32] px-5 py-3 text-white">Actualiser le panier</button>
+    </div>;
   }
 
   if (!items.length) {
@@ -295,6 +339,11 @@ const Checkout: React.FC = () => {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8 md:py-16">
+        {totalChanged && (
+          <div role="alert" className="mb-8 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
+            Le total a changé ou doit être confirmé à nouveau. Cette tentative n’a pas créé de commande : vérifiez le panier et les frais, réappliquez votre code promo si nécessaire, puis confirmez de nouveau. Si vous avez essayé depuis un autre onglet, consultez aussi vos commandes.
+          </div>
+        )}
         {attemptConflict && (
           <div role="alert" className="mb-8 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
             <p className="font-bold">Une tentative précédente peut déjà avoir été enregistrée.</p>
@@ -499,7 +548,7 @@ const Checkout: React.FC = () => {
                 {/* Info Box */}
                 <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 sm:p-6">
                   <p className="text-sm sm:text-base text-blue-900 font-semibold">
-                    ℹ️ Total à payer à la livraison : <span className="text-lg sm:text-xl text-[#357A32]">{shippingAmountsAvailable ? `${total.toFixed(3)} DT` : 'Indisponible'}</span>
+                    ℹ️ Total à payer à la livraison : <span className="text-lg sm:text-xl text-[#357A32]">{amountsAvailable ? `${total.toFixed(3)} DT` : 'Indisponible'}</span>
                   </p>
                 </div>
               </div>
@@ -521,20 +570,25 @@ const Checkout: React.FC = () => {
                 </p>
 
                 <div className="text-4xl sm:text-5xl font-bold text-[#357A32] my-6">
-                  {shippingAmountsAvailable ? `${total.toFixed(3)} DT` : 'Indisponible'}
+                  {amountsAvailable ? `${total.toFixed(3)} DT` : 'Indisponible'}
                 </div>
 
                 {/* Summary */}
                 <div className="bg-gray-50 rounded-2xl p-4 sm:p-6 space-y-3 max-h-48 overflow-y-auto mb-6">
-                  {items.map((item) => {
-                    const weight = item.product.variations?.find((variation) => variation._id === item.variationId)?.weight;
+                  {items.map((item, index) => {
+                    const variation = Array.isArray(item.product.variations)
+                      ? item.product.variations.find((entry) => entry?._id === item.variationId) : undefined;
+                    const weight = typeof variation?.weight === 'string' ? variation.weight : '';
+                    const unitPrice = getLineUnitPrice(item);
+                    const quantityValid = isValidCartQuantity(item.quantity);
                     return (
-                      <div key={`${item.product._id}-${item.variationId || 'standard'}`} className="flex justify-between text-sm">
+                      <div key={JSON.stringify([getCartProductId(item.product), typeof item.variationId === 'string' ? item.variationId : '', index])} className="flex justify-between text-sm">
                         <span className="font-seasons text-gray-700">
-                          {item.product.name}{weight ? ` (${weight})` : ''} × {item.quantity}
+                          {item.product.name}{weight ? ` (${weight})` : ''} × {quantityValid ? item.quantity : 'quantité indisponible'}
                         </span>
                         <span className="font-bold">
-                          {(getLineUnitPrice(item) * item.quantity).toFixed(3)} DT
+                          {unitPrice === null || !quantityValid
+                            ? 'Prix indisponible' : `${(unitPrice * item.quantity).toFixed(3)} DT`}
                         </span>
                       </div>
                     );
@@ -574,7 +628,7 @@ const Checkout: React.FC = () => {
               ) : (
                 <button
                   type="button"
-                  disabled={isCreatingOrder || !shippingAmountsAvailable || attemptConflict}
+                  disabled={isCreatingOrder || isCartFetching || isCartError || !amountsAvailable || attemptConflict}
                   onClick={handleSubmitOrder}
                   className="w-full sm:w-auto bg-[#357A32] text-white px-6 sm:px-10 md:px-14 py-4 sm:py-5 md:py-6 rounded-xl sm:rounded-2xl font-black uppercase text-xs sm:text-sm tracking-wider sm:tracking-widest hover:bg-[#4B2E05] shadow-2xl flex items-center justify-center gap-2 sm:gap-3 transition-all active:scale-95 disabled:opacity-40"
                 >
@@ -602,17 +656,18 @@ const Checkout: React.FC = () => {
               </h3>
 
               <div className="space-y-4 sm:space-y-5 md:space-y-6 max-h-[250px] sm:max-h-[300px] md:max-h-[400px] overflow-y-auto pr-1 sm:pr-2 scrollbar-thin">
-                {items.map((item) => {
+                {items.map((item, index) => {
                   const product = item.product;
                   if (!product) return null;
+                  const unitPrice = getLineUnitPrice(item);
 
                   return (
                     <div
-                      key={`${product._id || product.id}-${item.variationId || 'standard'}`}
+                      key={JSON.stringify([getCartProductId(product), typeof item.variationId === 'string' ? item.variationId : '', index])}
                       className="flex gap-3 sm:gap-4 items-center"
                     >
                       <ProductImage
-                        src={product.images?.[0]}
+                        src={Array.isArray(product.images) && typeof product.images[0] === 'string' ? product.images[0] : undefined}
                         className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-lg sm:rounded-xl object-cover border border-gray-50 shrink-0"
                         alt={product.name}
                       />
@@ -621,8 +676,7 @@ const Checkout: React.FC = () => {
                           {product.name}
                         </p>
                         <p className="text-[10px] sm:text-xs text-[#357A32] font-bold">
-                          {item.quantity} x{' '}
-                          {getLineUnitPrice(item).toFixed(3)} DT
+                          {isValidCartQuantity(item.quantity) ? item.quantity : 'Quantité indisponible'} × {unitPrice === null ? 'Prix indisponible' : `${unitPrice.toFixed(3)} DT`}
                         </p>
                       </div>
                     </div>
@@ -631,12 +685,16 @@ const Checkout: React.FC = () => {
               </div>
 
               <div className="mt-6 border-t border-gray-100 pt-6">
-                {!isShippingLoading && !shippingAmountsAvailable && (
+                {!pricesAvailable && <div role="alert" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                  Un produit, prix, format ou quantité du panier est indisponible. <button type="button" onClick={() => refetchCart()} className="font-bold underline">Actualiser le panier</button>
+                </div>}
+                {!isShippingFetching && !shippingAmountsAvailable && (
                   <div role="alert" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
                     Frais de livraison indisponibles. <button type="button" onClick={() => refetchShipping()} className="font-bold underline">Réessayer</button>
                   </div>
                 )}
-                {isShippingLoading && <p className="mb-4 text-sm text-gray-500">Chargement des frais de livraison…</p>}
+                {quoteInputsAvailable && !amountsAvailable && <div role="alert" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Le total est invalide ou dépasse la limite de commande. Vérifiez votre panier.</div>}
+                {isShippingFetching && <p className="mb-4 text-sm text-gray-500">Chargement des frais de livraison…</p>}
                 <div className="flex gap-2 mb-4">
                   <input
                     type="text"
@@ -648,7 +706,7 @@ const Checkout: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleApplyCoupon}
-                    disabled={isValidatingCoupon || !promoCode}
+                    disabled={isValidatingCoupon || !promoCode || !pricesAvailable}
                     className="shrink-0 px-3 py-2 bg-[#4B2E05] text-white rounded-xl text-sm font-bold disabled:opacity-50"
                   >
                     {isValidatingCoupon ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Appliquer'}
@@ -663,11 +721,11 @@ const Checkout: React.FC = () => {
 
                 <div className="flex justify-between items-center text-xs sm:text-sm">
                   <span className="font-seasons">Sous-total</span>
-                  <span className="font-bold">{subTotal.toFixed(3)} DT</span>
+                  <span className="font-bold">{pricesAvailable ? `${subTotal.toFixed(3)} DT` : 'Indisponible'}</span>
                 </div>
                 <div className="flex justify-between items-center text-xs sm:text-sm mt-2">
                   <span className="font-seasons">Livraison</span>
-                  {!shippingAmountsAvailable ? (
+                  {!amountsAvailable ? (
                     <span className="font-bold">Indisponible</span>
                   ) : shippingCost === 0 ? (
                     <span className="text-[#357A32] font-bold uppercase text-[9px] sm:text-[10px] tracking-wider bg-[#357A32]/5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
@@ -682,7 +740,7 @@ const Checkout: React.FC = () => {
                     Total à payer
                   </span>
                   <span className="text-xl sm:text-2xl font-seasons text-[#4B2E05]">
-                    {shippingAmountsAvailable ? `${total.toFixed(3)} DT` : 'Indisponible'}
+                    {amountsAvailable ? `${total.toFixed(3)} DT` : 'Indisponible'}
                   </span>
                 </div>
               </div>

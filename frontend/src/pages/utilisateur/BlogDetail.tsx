@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGetBlogDetailsQuery } from '../../state/apiService';
 import { Helmet } from 'react-helmet-async';
-import { getSiteUrl } from '../../config/company';
+import { getCanonicalUrl, publicContentRobots } from '../../utils/canonical';
+import { formatBlogDate, validBlogDate } from '../../utils/blogDate';
 import { 
-  Calendar, 
-  User, 
+  Calendar,
   Loader2, 
   Clock, 
   ArrowLeft, 
@@ -14,7 +14,6 @@ import {
   BookOpen, 
   MessageCircle, 
   ChevronLeft,
-  X,
   Facebook,
   Twitter,
   Linkedin,
@@ -28,7 +27,8 @@ const BlogDetail: React.FC = () => {
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const { data: blog, isLoading, error } = useGetBlogDetailsQuery(id!);
+  // currentData évite d'afficher l'article précédent lors d'un changement d'URL.
+  const { currentData: blog, isLoading, isFetching, error, refetch } = useGetBlogDetailsQuery(id || '', { skip: !id });
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -57,7 +57,7 @@ const BlogDetail: React.FC = () => {
   };
 
   // État de chargement
-  if (isLoading) {
+  if ((isLoading || isFetching) && !blog) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4">
         <Loader2 className="h-10 w-10 sm:h-12 sm:w-12 animate-spin text-[#357A32] mb-4" />
@@ -70,15 +70,18 @@ const BlogDetail: React.FC = () => {
 
   // État d'erreur
   if (error || !blog) {
+    const notFound = !error || ('status' in error && error.status === 404);
     return (
       <div className="min-h-screen bg-white flex items-center justify-center px-4 py-8">
-        <div className="bg-[#FDFCF9] p-6 sm:p-8 md:p-10 rounded-2xl sm:rounded-[2rem] shadow-sm text-center w-full max-w-md border border-gray-100">
+        <Helmet><meta name="robots" content="noindex, nofollow" /></Helmet>
+        <div role="alert" className="bg-[#FDFCF9] p-6 sm:p-8 md:p-10 rounded-2xl sm:rounded-[2rem] shadow-sm text-center w-full max-w-md border border-gray-100">
           <h2 className="text-2xl sm:text-3xl font-seasons text-[#4B2E05] mb-4 sm:mb-6">
-            Article introuvable
+            {notFound ? 'Article introuvable' : 'Article indisponible'}
           </h2>
           <p className="text-sm sm:text-base text-gray-600 mb-6 font-seasons">
-            Désolé, cet article n'existe pas ou a été supprimé.
+            {notFound ? "Cet article n'existe pas ou n'est plus publié." : "Nous n'avons pas pu charger cet article. Réessayez dans un instant."}
           </p>
+          {!notFound && <button type="button" onClick={() => refetch()} className="mb-3 w-full rounded-full border border-[#357A32] px-5 py-3 font-bold text-[#357A32]">Réessayer</button>}
           <button
             onClick={() => navigate('/blog')}
             className="w-full sm:w-auto bg-[#357A32] text-white px-6 sm:px-8 py-3 rounded-full hover:bg-[#4B2E05] transition-all font-bold font-seasons text-xs sm:text-sm uppercase tracking-widest active:scale-95"
@@ -90,28 +93,32 @@ const BlogDetail: React.FC = () => {
     );
   }
 
+  const canonical = getCanonicalUrl(`/blog/${encodeURIComponent(blog._id)}`);
+
   return (
     <div className="min-h-screen bg-white pb-16 sm:pb-20 md:pb-24">
       <Helmet>
         <title>{blog.title} | ROOT history</title>
+        <meta name="robots" content={publicContentRobots()} />
         <meta name="description" content={blog.excerpt?.slice(0, 160)} />
-        <link rel="canonical" href={`${getSiteUrl()}/blog/${blog._id}`} />
+        {canonical && <link rel="canonical" href={canonical} />}
+        {canonical && <meta property="og:url" content={canonical} />}
         <meta property="og:type" content="article" />
         <meta property="og:title" content={`${blog.title} | ROOT history`} />
         <meta property="og:description" content={blog.excerpt?.slice(0, 160)} />
         <meta property="og:image" content={blog.image} />
-        <script type="application/ld+json">{JSON.stringify({
+        {canonical && <script type="application/ld+json">{JSON.stringify({
           '@context': 'https://schema.org',
           '@type': 'Article',
           headline: blog.title,
           description: blog.excerpt,
           image: blog.image,
-          datePublished: blog.date,
-          dateModified: blog.updatedAt || blog.date,
+          datePublished: validBlogDate(blog.date),
+          dateModified: validBlogDate(blog.updatedAt) || validBlogDate(blog.date),
           author: { '@type': 'Person', name: blog.author },
-          mainEntityOfPage: `${getSiteUrl()}/blog/${blog._id}`,
+          mainEntityOfPage: canonical,
           publisher: { '@type': 'Organization', name: 'ROOT history' },
-        })}</script>
+        })}</script>}
       </Helmet>
       
       {/* ==================== BARRE DE NAVIGATION ==================== */}
@@ -233,11 +240,7 @@ const BlogDetail: React.FC = () => {
                 <div className="flex items-center gap-1.5 sm:gap-2">
                   <Calendar size={14} className="text-[#357A32] sm:w-[18px] sm:h-[18px]"/> 
                   <span className="font-seasons text-gray-600">
-                    {new Date(blog.date).toLocaleDateString('fr-FR', { 
-                      day: 'numeric', 
-                      month: 'long', 
-                      year: 'numeric' 
-                    })}
+                    {formatBlogDate(blog.date)}
                   </span>
                 </div>
 

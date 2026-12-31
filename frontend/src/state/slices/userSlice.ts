@@ -60,7 +60,7 @@ const userSlice = createSlice({
                     localStorage.setItem('userInfo', JSON.stringify(action.payload));
                 })
                 // État rejeté (Rejected - Échec)
-                .addMatcher(endpoint.matchRejected, (state, action) => {
+                .addMatcher(endpoint.matchRejected, (state) => {
                     state.isLoading = false;
                     // Tente d'extraire le message d'erreur du backend
                     // Si le payload est une erreur sérialisée par RTK, elle est sous 'data.message'
@@ -89,6 +89,6 @@ const userSlice = createSlice({
 export const { clientLogout } = userSlice.actions;
 
 // Exportez le sélecteur pour un accès facile
-export const selectUser = (state: any) => state.user; 
+export const selectUser = (state: { user: AuthState }) => state.user;
 
 export default userSlice.reducer;

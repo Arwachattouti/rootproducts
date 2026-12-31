@@ -8,9 +8,12 @@ import {
 import ProductCard from '../../components/ProductCard';
 import { useGetProductsQuery } from '../../state/apiService';
 import { Helmet } from 'react-helmet-async';
-import { getSiteUrl } from '../../config/company';
+import { getCanonicalUrl } from '../../utils/canonical';
+import { getProductPriceRange, getVariationPrice, readMoneyAmount } from '../../utils/pricing';
+import { getProductStockStatus } from '../../utils/stock';
 
 const Products: React.FC = () => {
+  const canonical = getCanonicalUrl('/products');
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedCategory, setSelectedCategory] = useState<string>(
     searchParams.get('category') || ''
@@ -23,11 +26,17 @@ const Products: React.FC = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [onlyInStock, setOnlyInStock] = useState<boolean>(false);
   const [onlyDiscounted, setOnlyDiscounted] = useState<boolean>(false); 
-  const [priceRange, setPriceRange] = useState<number>(0);
-  const [maxPriceLimit, setMaxPriceLimit] = useState<number>(100);
+  // null = aucun filtre de prix demandé ; les prix inconnus restent visibles.
+  const [priceFilter, setPriceFilter] = useState<number | null>(null);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const { data: products = [], isLoading, error } = useGetProductsQuery();
+  const maxPriceLimit = useMemo(() => products.reduce<number | null>((max, product) => {
+    const range = getProductPriceRange(product);
+    return range ? Math.max(max ?? 0, range.max) : max;
+  }, null), [products]);
+  const priceRange = priceFilter === null ? (maxPriceLimit ?? 0) : Math.min(priceFilter, maxPriceLimit ?? 0);
+  const priceFilterActive = priceFilter !== null && maxPriceLimit !== null && priceFilter < maxPriceLimit;
 
   // Les liens du menu et la recherche peuvent modifier l'URL sans remonter la page.
   useEffect(() => {
@@ -47,20 +56,7 @@ const Products: React.FC = () => {
     };
   }, [isFilterOpen]);
 
-  useEffect(() => {
-    if (products.length > 0) {
-      const allPrices = products.flatMap(p => 
-        p.variations && p.variations.length > 0 
-          ? p.variations.map(v => v.price) 
-          : [p.price || 0]
-      );
-      const max = Math.max(...allPrices);
-      setMaxPriceLimit(max);
-      if (priceRange === 0) setPriceRange(max);
-    }
-  }, [products]);
-
-  const categories = [
+  const categories = useMemo(() => [
     { id: 'all', value: '', label: 'Toute la collection' },
     {
       id: 'epices',
@@ -98,7 +94,7 @@ const Products: React.FC = () => {
       label: 'Fruits secs & saison',
       description: 'Récoltes fraîches du moment',
     },
-  ];
+  ], []);
 
   const sortOptions = [
     { value: 'default', label: 'Ordre traditionnel' },
@@ -114,7 +110,7 @@ const Products: React.FC = () => {
     const term = searchTerm.trim().toLowerCase();
     if (term) {
       result = result.filter((p) =>
-        [p.name, p.description, p.category, (p as any).brand]
+        [p.name, p.description, p.category, p.brand]
           .filter(Boolean)
           .some((field) => String(field).toLowerCase().includes(term))
       );
@@ -135,42 +131,43 @@ const Products: React.FC = () => {
     }
 
     if (onlyInStock) {
+      result = result.filter((p) => getProductStockStatus(p) === 'available');
+    }
+
+    // Un prix inconnu n'est ni zéro ni une preuve qu'il satisfait le filtre.
+    if (priceFilterActive) {
       result = result.filter((p) => {
-        const hasStockInVariation = p.variations?.some(v => v.countInStock > 0);
-        return hasStockInVariation || (p.countInStock || 0) > 0;
+        const range = getProductPriceRange(p);
+        return range !== null && range.min <= priceRange;
       });
     }
 
-    result = result.filter((p) => {
-      const minPrice = p.variations && p.variations.length > 0
-        ? Math.min(...p.variations.map(v => v.price))
-        : (p.price || 0);
-      return minPrice <= priceRange;
-    });
-
     if (onlyDiscounted) {
       result = result.filter((p) => {
-        const hasDiscount = p.variations?.some(v => v.originalPrice && v.originalPrice > v.price);
-        return hasDiscount || (p.originalPrice && p.originalPrice > (p.price || 0));
+        const range = getProductPriceRange(p);
+        if (!range) return false;
+        if (Array.isArray(p.variations) && p.variations.length) {
+          return p.variations.some((variation) => {
+            const original = readMoneyAmount(variation.originalPrice);
+            const current = getVariationPrice(p.price, variation.price);
+            return original !== null && current !== null && original > current;
+          });
+        }
+        const original = readMoneyAmount(p.originalPrice);
+        return original !== null && original > range.min;
       });
     }
 
     return result.sort((a, b) => {
-      const priceA = a.variations && a.variations.length > 0 ? Math.min(...a.variations.map(v => v.price)) : (a.price || 0);
-      const priceB = b.variations && b.variations.length > 0 ? Math.min(...b.variations.map(v => v.price)) : (b.price || 0);
-      
-      switch (sortBy) {
-        case 'price-asc':
-          return priceA - priceB;
-        case 'price-desc':
-          return priceB - priceA;
-        case 'name':
-          return a.name.localeCompare(b.name);
-        default:
-          return 0;
-      }
+      if (sortBy === 'name') return a.name.localeCompare(b.name);
+      if (sortBy !== 'price-asc' && sortBy !== 'price-desc') return 0;
+      const priceA = getProductPriceRange(a)?.min;
+      const priceB = getProductPriceRange(b)?.min;
+      if (priceA === undefined) return priceB === undefined ? 0 : 1;
+      if (priceB === undefined) return -1;
+      return sortBy === 'price-asc' ? priceA - priceB : priceB - priceA;
     });
-  }, [products, selectedCategory, searchTerm, sortBy, onlyInStock, onlyDiscounted, priceRange]);
+  }, [products, categories, selectedCategory, searchTerm, sortBy, onlyInStock, onlyDiscounted, priceRange, priceFilterActive]);
 
   const handleCategoryChange = (categoryValue: string | string[]) => {
     const valueToStore = Array.isArray(categoryValue)
@@ -190,7 +187,7 @@ const Products: React.FC = () => {
     setSelectedCategory('');
     setSearchTerm('');
     setOnlyInStock(false);
-    setPriceRange(maxPriceLimit);
+    setPriceFilter(null);
      setOnlyDiscounted(false);
     setSortBy('default');
     setSearchParams({});
@@ -221,8 +218,8 @@ const Products: React.FC = () => {
 
   // ── État d'erreur ──
   if (error) {
-    const errorMessage =
-      (error as any)?.data?.message || 'Erreur lors du chargement.';
+    const message = (error as { data?: { message?: unknown } })?.data?.message;
+    const errorMessage = typeof message === 'string' && message ? message : 'Erreur lors du chargement.';
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4">
         <AlertCircle className="h-8 w-8 text-red-500 mb-3" />
@@ -252,6 +249,9 @@ const Products: React.FC = () => {
             EN STOCK
           </span>
           <button
+            type="button"
+            aria-label="Afficher seulement les produits en stock"
+            aria-pressed={onlyInStock}
             onClick={() => setOnlyInStock(!onlyInStock)}
             className={`
               relative inline-flex items-center rounded-full
@@ -277,7 +277,7 @@ const Products: React.FC = () => {
           <span className="text-xs sm:text-sm font-bold text-[#4B2E05] flex items-center gap-2">
             <Tag className="w-3.5 h-3.5 text-rose-500" /> EN PROMOTION
           </span>
-          <button onClick={() => setOnlyDiscounted(!onlyDiscounted)} className={`relative inline-flex items-center rounded-full transition-colors h-5 w-10 sm:h-6 sm:w-11 ${onlyDiscounted ? 'bg-rose-500' : 'bg-gray-200'}`}>
+          <button type="button" aria-label="Afficher seulement les produits en promotion" aria-pressed={onlyDiscounted} onClick={() => setOnlyDiscounted(!onlyDiscounted)} className={`relative inline-flex items-center rounded-full transition-colors h-5 w-10 sm:h-6 sm:w-11 ${onlyDiscounted ? 'bg-rose-500' : 'bg-gray-200'}`}>
             <span className={`inline-block rounded-full bg-white transition-transform h-3 w-3 sm:h-4 sm:w-4 ${onlyDiscounted ? 'translate-x-5 sm:translate-x-6' : 'translate-x-1'}`} />
           </button>
         </div>
@@ -289,15 +289,18 @@ const Products: React.FC = () => {
               Prix Max
             </h3>
             <span className="text-xs sm:text-sm text-[#357A32] font-bold">
-              {priceRange.toFixed(0)} DT
+              {maxPriceLimit === null ? 'Non renseigné' : `${priceRange.toFixed(3)} DT`}
             </span>
           </div>
           <input
             type="range"
             min="0"
-            max={maxPriceLimit}
+            max={maxPriceLimit ?? 0}
+            step="0.001"
             value={priceRange}
-            onChange={(e) => setPriceRange(Number(e.target.value))}
+            disabled={maxPriceLimit === null || maxPriceLimit === 0}
+            aria-label="Prix maximum"
+            onChange={(e) => setPriceFilter(Number(e.target.value))}
             className="
               w-full h-1 sm:h-1.5
               bg-gray-200 rounded-lg
@@ -307,7 +310,7 @@ const Products: React.FC = () => {
           />
           <div className="flex justify-between text-[9px] sm:text-[10px] text-gray-400">
             <span>0 DT</span>
-            <span>{maxPriceLimit.toFixed(0)} DT</span>
+            <span>{maxPriceLimit === null ? 'Non renseigné' : `${maxPriceLimit.toFixed(3)} DT`}</span>
           </div>
         </div>
       </div>
@@ -390,8 +393,8 @@ const Products: React.FC = () => {
         <meta name="description" content="Explorez notre boutique et découvrez les meilleurs produits naturels de Tunisie : Huiles, Miels, Épices et plus." />
         <meta property="og:title" content="Boutique ROOT history | Terroir Tunisien" />
         <meta property="og:description" content="Découvrez notre sélection de produits du terroir tunisien." />
-        <link rel="canonical" href={`${getSiteUrl()}/products`} />
-        <meta property="og:url" content={`${getSiteUrl()}/products`} />
+        {canonical && <link rel="canonical" href={canonical} />}
+        {canonical && <meta property="og:url" content={canonical} />}
       </Helmet>
 
 
@@ -472,7 +475,7 @@ const Products: React.FC = () => {
             <Filter className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#357A32]" />
             Filtres
             {/* Badge compteur de filtres actifs */}
-            {(selectedCategory || onlyInStock || priceRange < maxPriceLimit) && (
+            {(selectedCategory || onlyInStock || onlyDiscounted || priceFilterActive) && (
               <span
                 className="
                   bg-[#357A32] text-white
@@ -486,7 +489,8 @@ const Products: React.FC = () => {
                   selectedCategory ? 1 : 0,
                   searchTerm.trim() ? 1 : 0,
                   onlyInStock ? 1 : 0,
-                  priceRange < maxPriceLimit ? 1 : 0,
+                  onlyDiscounted ? 1 : 0,
+                  priceFilterActive ? 1 : 0,
                 ].reduce((a, b) => a + b, 0)}
               </span>
             )}

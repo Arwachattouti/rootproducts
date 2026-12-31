@@ -58,7 +58,7 @@ import cartRoutes from '../routes/CartRoutes';
 import orderRoutes from '../routes/OrderRoutes';
 import couponRoutes from '../routes/CouponRoutes';
 import { csrfProtection } from '../middleware/CsrfMiddleware';
-import { callRpc, updateRows } from '../db/supabaseRest';
+import { callRpc, selectOne, updateRows } from '../db/supabaseRest';
 import { validateCreateOrder } from '../validations/OrderValidation';
 import { smsService } from '../utils/smsService';
 import { generateAndSaveInvoicePDF, generateInvoiceNumber, streamInvoicePDF } from '../utils/invoiceService';
@@ -83,6 +83,7 @@ const payload = {
     firstName: 'Amina', lastName: 'Test', email: 'amina@example.test', phone: '20123456',
   },
   idempotencyKey: '4bb69039-9ef3-495b-aada-06fbb8295ae2',
+  expectedTotalMillimes: 10500,
 };
 
 beforeEach(() => {
@@ -121,10 +122,11 @@ describe('validation et création de commande', () => {
     const response = await request(app).post('/api/orders').set('Cookie', cookies()).set('x-csrf-token', TOKEN).send(payload);
     expect(response.status).toBe(201);
     expect(response.body.data).toMatchObject({ _id: 'order-1', orderNumber: 1, total: 10.5, shippingCost: 5 });
-    expect(callRpc).toHaveBeenCalledWith('create_order', expect.objectContaining({
+    expect(callRpc).toHaveBeenCalledWith('create_order_with_confirmed_total', expect.objectContaining({
       p_items: [{ product: PRODUCT_ID, variationId: VARIATION_ID, quantity: 2 }],
       p_shipping_address: expect.objectContaining({ street: '12 rue du Marché', phone: '20123456' }),
       p_idempotency_key: payload.idempotencyKey,
+      p_expected_total_millimes: 10500,
     }));
   });
 
@@ -159,6 +161,35 @@ describe('validation et création de commande', () => {
     const response = await request(app).post('/api/orders').set('Cookie', cookies()).set('x-csrf-token', TOKEN).send(payload);
     expect(response.status).toBe(409);
     expect(response.body.code).toBe('ORDER_IDEMPOTENCY_CONFLICT');
+  });
+
+  it.each([
+    ['ORDER_TOTAL_CHANGED', 409], ['ORDER_TOTAL_CONFIRMATION_REQUIRED', 409], ['PRODUCT_PRICE_UNAVAILABLE', 409], ['PRODUCT_VARIATION_INVALID', 400], ['SHIPPING_SETTINGS_UNAVAILABLE', 503],
+  ])('traduit %s sans émettre de notification ni facture', async (code, status) => {
+    (callRpc as jest.MockedFunction<typeof callRpc>).mockRejectedValueOnce(new Error(code));
+    const response = await request(app).post('/api/orders').set('Cookie', cookies()).set('x-csrf-token', TOKEN).send(payload);
+    expect(response.status).toBe(status);
+    expect(response.body.code).toBe(code);
+    expect(smsService.sendOrderConfirmationSMS).not.toHaveBeenCalled();
+    expect(generateInvoiceNumber).not.toHaveBeenCalled();
+    expect(generateAndSaveInvoicePDF).not.toHaveBeenCalled();
+  });
+
+  it('échoue proprement si la migration de confirmation n’est pas installée', async () => {
+    (callRpc as jest.MockedFunction<typeof callRpc>).mockRejectedValueOnce(Object.assign(new Error('fonction introuvable'), { code: 'PGRST202' }));
+    const response = await request(app).post('/api/orders').set('Cookie', cookies()).set('x-csrf-token', TOKEN).send(payload);
+    expect(response.status).toBe(503);
+    expect(response.body.code).toBe('CHECKOUT_UNAVAILABLE');
+    expect(smsService.sendOrderConfirmationSMS).not.toHaveBeenCalled();
+  });
+
+  it('transmet une confirmation absente à la RPC pour permettre une reprise ancienne', async () => {
+    const { expectedTotalMillimes: _unused, ...oldPayload } = payload;
+    const response = await request(app).post('/api/orders').set('Cookie', cookies()).set('x-csrf-token', TOKEN).send(oldPayload);
+    expect(response.status).toBe(201);
+    expect(callRpc).toHaveBeenCalledWith('create_order_with_confirmed_total', expect.objectContaining({ p_expected_total_millimes: null }));
+    expect(validateCreateOrder({ ...payload, expectedTotalMillimes: 5.5 }).success).toBe(false);
+    expect(validateCreateOrder({ ...payload, expectedTotalMillimes: -1 }).success).toBe(false);
   });
 });
 
@@ -233,6 +264,92 @@ describe('panier et sécurité de session', () => {
     expect(removed.body.items).toEqual([]);
   });
 
+  it.each([undefined, null, '', 'abc', '0x10', -1, 0.5, Infinity, 2_147_483_648])(
+    'refuse l’ajout si le stock du format est inconnu ou invalide : %s', async (stock) => {
+      tables.products[0].variations[0].countInStock = stock;
+      const response = await request(app).post('/api/cart').set('Cookie', cookies()).set('x-csrf-token', TOKEN)
+        .send({ productId: PRODUCT_ID, variationId: VARIATION_ID, quantity: 1, increment: true });
+      expect(response.status).toBe(409);
+      expect(response.body.code).toBe('STOCK_UNAVAILABLE');
+      expect(tables.carts[0].items).toEqual([]);
+      expect(updateRows).not.toHaveBeenCalled();
+    },
+  );
+
+  it('distingue stock nul et inconnu, et permet de retirer une ligne même si son stock est inconnu', async () => {
+    tables.products[0].variations[0].countInStock = 0;
+    const send = (quantity: number) => request(app).post('/api/cart').set('Cookie', cookies()).set('x-csrf-token', TOKEN)
+      .send({ productId: PRODUCT_ID, variationId: VARIATION_ID, quantity });
+    const out = await send(1);
+    expect(out.status).toBe(400);
+    expect(out.body.message).toMatch(/Stock insuffisant.*0/);
+    tables.carts[0].items = [{ product: PRODUCT_ID, variationId: VARIATION_ID, quantity: 1 }];
+    tables.products[0].variations[0].countInStock = null;
+    const removed = await send(0);
+    expect(removed.status).toBe(200);
+    expect(removed.body.items).toEqual([]);
+  });
+
+  it.each([
+    { label: 'absents', value: undefined }, { label: 'null', value: null }, { label: 'objet', value: {} },
+    { label: 'entrée null', value: [null] },
+    { label: 'identifiant avec espaces', value: [{ _id: ' v ', price: 7, countInStock: 2 }] },
+    { label: 'poids malformé', value: [{ _id: VARIATION_ID, weight: {}, price: 7, countInStock: 2 }] },
+    { label: 'identifiants dupliqués', value: [{ _id: VARIATION_ID, price: 7, countInStock: 2 }, { _id: VARIATION_ID, price: 9, countInStock: 2 }] },
+  ])('refuse l’ajout pour des formats malformés : $label', async ({ value }) => {
+    tables.products[0].variations = value;
+    const response = await request(app).post('/api/cart').set('Cookie', cookies()).set('x-csrf-token', TOKEN)
+      .send({ productId: PRODUCT_ID, variationId: VARIATION_ID, quantity: 1 });
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe('PRODUCT_VARIATION_INVALID');
+    expect(updateRows).not.toHaveBeenCalled();
+  });
+
+  it('conserve les lignes malformées lors de la suppression séparée d’un produit', async () => {
+    tables.carts[0].items = [null, { product: PRODUCT_ID, variationId: VARIATION_ID, quantity: 1 }];
+    const response = await request(app).delete(`/api/cart/${PRODUCT_ID}`).set('Cookie', cookies()).set('x-csrf-token', TOKEN);
+    expect(response.status).toBe(200);
+    expect(response.body.items).toEqual([]);
+    expect(response.body.unavailableItemsCount).toBe(1);
+    expect(tables.carts[0].items).toEqual([null]);
+  });
+
+  it('refuse de supprimer un produit lorsque la structure globale du panier est invalide', async () => {
+    tables.carts[0].items = null;
+    const response = await request(app).delete(`/api/cart/${PRODUCT_ID}`).set('Cookie', cookies()).set('x-csrf-token', TOKEN);
+    expect(response.status).toBe(500);
+    expect(updateRows).not.toHaveBeenCalled();
+    expect(tables.carts[0].items).toBeNull();
+  });
+
+  it('permet de retirer une ligne existante même si les formats du produit sont malformés', async () => {
+    tables.carts[0].items = [{ product: PRODUCT_ID, variationId: VARIATION_ID, quantity: 1 }];
+    tables.products[0].variations = [null];
+    const response = await request(app).post('/api/cart').set('Cookie', cookies()).set('x-csrf-token', TOKEN)
+      .send({ productId: PRODUCT_ID, variationId: VARIATION_ID, quantity: 0 });
+    expect(response.status).toBe(200);
+    expect(response.body.items).toEqual([]);
+  });
+
+  it('accepte un produit sans format explicitement représenté par un tableau vide', async () => {
+    tables.products[0].variations = [];
+    const response = await request(app).post('/api/cart').set('Cookie', cookies()).set('x-csrf-token', TOKEN)
+      .send({ productId: PRODUCT_ID, quantity: 1 });
+    expect(response.status).toBe(200);
+    expect(response.body.items[0].product.variations).toEqual([]);
+    expect(response.body.unavailableItemsCount).toBe(0);
+  });
+
+  it('ne propage pas une quantité stockée invalide lors d’un ajout incrémental', async () => {
+    tables.carts[0].items = [{ product: PRODUCT_ID, variationId: VARIATION_ID, quantity: 'incorrect' }];
+    const response = await request(app).post('/api/cart').set('Cookie', cookies()).set('x-csrf-token', TOKEN)
+      .send({ productId: PRODUCT_ID, variationId: VARIATION_ID, quantity: 1, increment: true });
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe('CART_ITEM_INVALID');
+    expect(updateRows).not.toHaveBeenCalled();
+    expect((await request(app).get('/api/cart').set('Cookie', cookies())).body.unavailableItemsCount).toBe(1);
+  });
+
   it('réessaie un ajout concurrent sans écraser la modification déjà enregistrée', async () => {
     (updateRows as jest.MockedFunction<typeof updateRows>).mockImplementationOnce(async () => {
       tables.carts[0].items = [{ product: PRODUCT_ID, variationId: VARIATION_ID, quantity: 1 }];
@@ -247,12 +364,69 @@ describe('panier et sécurité de session', () => {
     expect(updateRows).toHaveBeenCalledTimes(2);
   });
 
-  it('masque les produits indisponibles sans réécrire le panier sur un GET', async () => {
-    tables.carts[0].items = [{ product: 'supprime', quantity: 1 }];
+  it('signale les lignes supprimées, de démo ou malformées sans les exposer ni réécrire le panier sur un GET', async () => {
+    tables.products.push({ id: 'demo', _id: 'demo', name: 'Fiche de démonstration', isDemo: true });
+    tables.carts[0].items = [
+      { product: PRODUCT_ID, variationId: VARIATION_ID, quantity: 2 },
+      { product: 'supprime', quantity: 1 }, { product: 'demo', quantity: 1 }, null, { quantity: 1 },
+      { product: PRODUCT_ID, quantity: 0 }, { product: PRODUCT_ID, quantity: 1, variationId: {} },
+    ];
     const response = await request(app).get('/api/cart').set('Cookie', cookies());
     expect(response.status).toBe(200);
-    expect(response.body.items).toEqual([]);
+    expect(response.body.items).toHaveLength(1);
+    expect(response.body.items[0].product._id).toBe(PRODUCT_ID);
+    expect(response.body.unavailableItemsCount).toBe(6);
+    expect(JSON.stringify(response.body)).not.toContain('Fiche de démonstration');
+    expect(tables.carts[0].items).toHaveLength(7);
+    expect(updateRows).not.toHaveBeenCalled();
+  });
+
+  it('retire explicitement les seules lignes indisponibles et conserve les articles valides', async () => {
+    tables.products.push({ id: 'demo', _id: 'demo', isDemo: true });
+    const valid = { product: PRODUCT_ID, variationId: VARIATION_ID, quantity: 2 };
+    tables.carts[0].items = [valid, { product: 'supprime', quantity: 1 }, { product: 'demo', quantity: 1 }, null,
+      { product: PRODUCT_ID, quantity: 0 }, { product: PRODUCT_ID, quantity: 1, variationId: {} }];
+    expect((await request(app).delete('/api/cart/items/unavailable')).status).toBe(401);
+    const response = await request(app).delete('/api/cart/items/unavailable').set('Cookie', cookies()).set('x-csrf-token', TOKEN);
+    expect(response.status).toBe(200);
+    expect(response.body.unavailableItemsCount).toBe(0);
+    expect(response.body.items).toHaveLength(1);
+    expect(tables.carts[0].items).toEqual([valid]);
+    expect(tables.carts[0].version).toBe(1);
+  });
+
+  it('réessaie le nettoyage après une écriture concurrente sans effacer un nouvel article', async () => {
+    const otherId = 'second-produit';
+    tables.products.push({ id: otherId, _id: otherId, name: 'Autre', isDemo: false, images: [] });
+    tables.carts[0].items = [{ product: 'supprime', quantity: 1 }, { product: PRODUCT_ID, quantity: 1 }];
+    (updateRows as jest.MockedFunction<typeof updateRows>).mockImplementationOnce(async () => {
+      tables.carts[0].items.push({ product: otherId, quantity: 3 });
+      tables.carts[0].version = 1;
+      return [];
+    });
+    const response = await request(app).delete('/api/cart/items/unavailable').set('Cookie', cookies()).set('x-csrf-token', TOKEN);
+    expect(response.status).toBe(200);
+    expect(response.body.unavailableItemsCount).toBe(0);
+    expect(tables.carts[0].items).toEqual([{ product: PRODUCT_ID, quantity: 1 }, { product: otherId, quantity: 3 }]);
+    expect(updateRows).toHaveBeenCalledTimes(2);
+  });
+
+  it('ne nettoie rien si la lecture produit échoue ou si la structure du panier est invalide', async () => {
+    tables.carts[0].items = [{ product: PRODUCT_ID, quantity: 1 }];
+    const normalSelect = async (table: string, filters: Record<string, unknown>) =>
+      (tables[table] || []).find((row) => Object.entries(filters).every(([key, value]) => row[key] === value)) || null;
+    (selectOne as jest.MockedFunction<typeof selectOne>)
+      .mockImplementationOnce(normalSelect) // authentification
+      .mockImplementationOnce(normalSelect) // panier
+      .mockRejectedValueOnce(new Error('base indisponible'));
+    const response = await request(app).delete('/api/cart/items/unavailable').set('Cookie', cookies()).set('x-csrf-token', TOKEN);
+    expect(response.status).toBe(500);
     expect(tables.carts[0].items).toHaveLength(1);
+    expect(updateRows).not.toHaveBeenCalled();
+    tables.carts[0].items = { inattendu: true };
+    expect((await request(app).get('/api/cart').set('Cookie', cookies())).status).toBe(500);
+    expect((await request(app).delete('/api/cart/items/unavailable').set('Cookie', cookies()).set('x-csrf-token', TOKEN)).status).toBe(500);
+    expect(tables.carts[0].items).toEqual({ inattendu: true });
     expect(updateRows).not.toHaveBeenCalled();
   });
 

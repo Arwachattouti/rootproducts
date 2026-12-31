@@ -72,10 +72,17 @@ export const toApiRow = <T extends Record<string, any>>(row: Record<string, any>
   if (typeof row.id === 'string') {
     result._id = row.id;
     if (Array.isArray(result.variations)) {
-      result.variations = result.variations.map((variation: Record<string, any>, index: number) => ({
-        ...variation,
-        _id: variation._id || `${row.id}-variation-${index + 1}`,
-      }));
+      result.variations = result.variations.map((variation: unknown, index: number) => {
+        // Ne pas transformer une entrée JSON malformée en objet apparemment
+        // valide. La RPC et l'interface doivent pouvoir la refuser.
+        if (!variation || typeof variation !== 'object' || Array.isArray(variation)) return variation;
+        const entry = variation as Record<string, unknown>;
+        return {
+          ...entry,
+          // Même identifiant synthétique que la RPC si l'identifiant manque.
+          _id: entry._id == null || entry._id === '' ? `${row.id}-variation-${index + 1}` : entry._id,
+        };
+      });
     }
   }
   return result as T;

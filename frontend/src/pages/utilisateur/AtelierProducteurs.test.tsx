@@ -27,7 +27,7 @@ const reloadAtelier = (previous: RenderResult) => {
   return renderAtelier();
 };
 
-const openCard = async (user: any, name: string) => {
+const openCard = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
   const stored = JSON.parse(window.localStorage.getItem(NOTEBOOK_STORAGE_KEY) || '[]');
   const fiche = stored.find((p: { name: string }) => p.name === name);
   expect(fiche, `fiche « ${name} » introuvable dans le stockage`).toBeTruthy();
@@ -100,7 +100,7 @@ describe('Atelier Carnets de terroir — parcours navigateur', () => {
     await user.click(screen.getByRole('button', { name: /^Supprimer$/i }));
     await user.click(screen.getByRole('button', { name: /Confirmer la suppression/i }));
 
-    const afterDelete = reloadAtelier(afterRename);
+    reloadAtelier(afterRename);
     expect(screen.queryByText('Ferme Renommée')).toBeNull();
     expect(screen.getByText('3 fiches')).toBeTruthy();
     const finalStored = JSON.parse(window.localStorage.getItem(NOTEBOOK_STORAGE_KEY) || '[]');

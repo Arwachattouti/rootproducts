@@ -45,9 +45,16 @@ export default defineConfig(({ mode, command }) => {
   // ne sont pas exposées : la production existante n'est pas affectée.
   const previewHtmlPolicy = (): Plugin => ({
     name: 'preview-html-policy',
-    transformIndexHtml: () => [{
+    transformIndexHtml: () => [
+      // Le HTML de Preview reste protégé même si le robot ou le navigateur
+      // n'exécute pas JavaScript. L'en-tête local complète cette défense.
+      ...(isolatedPreview ? [
+        { tag: 'meta', injectTo: 'head-prepend' as const, attrs: { name: 'robots', content: 'noindex, nofollow' } },
+        { tag: 'meta', injectTo: 'head-prepend' as const, attrs: { 'http-equiv': 'Content-Security-Policy', content: effectiveCsp } },
+      ] : []),
+      {
       tag: 'script',
-      injectTo: 'head',
+      injectTo: 'head' as const,
       children: `(() => {
         const host = location.hostname.toLowerCase();
         if (${JSON.stringify(isolatedPreview)} || (host.endsWith('.vercel.app') && host !== 'rootproducts.vercel.app')) {

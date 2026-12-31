@@ -14,6 +14,9 @@ import { protect, admin } from '../middleware/AuthMiddleware';
 import { asyncHandler } from '../middleware/AsyncHandler';
 
 const router = express.Router();
+// Le diagnostic admin et les erreurs de configuration ne doivent pas être
+// enregistrés dans un cache partagé. Les racines sitemap/robots sont gérées à part.
+router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 
 /**
  * Public SEO endpoints (no auth required)

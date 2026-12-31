@@ -19,6 +19,7 @@ import {
 } from '../../state/apiService';
 import ProductCard from '../../components/ProductCard';
 import { isCompanyValueComplete } from '../../config/company';
+import { getCanonicalUrl, publicContentRobots } from '../../utils/canonical';
 
 /**
  * Portrait individuel d'un partenaire publié — URL stable et partageable
@@ -28,11 +29,11 @@ import { isCompanyValueComplete } from '../../config/company';
  */
 const PortraitProducteur: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { data: producer, isLoading, isError, error, refetch } = useGetProducerBySlugQuery(slug || '', {
+  const { currentData: producer, isLoading, isFetching, isError, error, refetch } = useGetProducerBySlugQuery(slug || '', {
     skip: !slug,
   });
   // 404 = portrait inexistant ou dépublié ; toute autre erreur = service indisponible.
-  const missing = isError && (error as any)?.status === 404;
+  const missing = Boolean(isError && error && 'status' in error && error.status === 404);
 
   const productIds = useMemo(() => producer?.productIds ?? [], [producer]);
   const { data: products = [] } = useGetProductsQuery(undefined, { skip: !producer });
@@ -65,7 +66,7 @@ const PortraitProducteur: React.FC = () => {
     }
   };
 
-  if (isLoading) {
+  if ((isLoading || isFetching) && !producer) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4 py-20" role="status">
         <Loader2 className="h-10 w-10 animate-spin text-[#357A32] mb-4" />
@@ -111,7 +112,7 @@ const PortraitProducteur: React.FC = () => {
     );
   }
 
-  if (!producer) {
+  if (!producer || producer.status !== 'published') {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4 py-20 text-center">
         <Helmet>
@@ -144,15 +145,20 @@ const PortraitProducteur: React.FC = () => {
 
   const contactEmail = producer.contactPublic && producer.contactEmail ? producer.contactEmail : null;
   const emailUsable = contactEmail && isCompanyValueComplete(contactEmail);
+  const canonical = getCanonicalUrl(`/producteurs/${encodeURIComponent(producer.slug)}`);
+  const title = `${producer.name} — Nos producteurs | ROOT history`;
+  const description = `${producer.name}, ${producer.specialty} à ${producer.locality}. Découvrez son histoire et ses produits du terroir tunisien chez ROOT history.`;
 
   return (
     <div className="min-h-screen bg-white">
       <Helmet>
-        <title>{`${producer.name} — Nos producteurs | ROOT history`}</title>
-        <meta
-          name="description"
-          content={`${producer.name}, ${producer.specialty} à ${producer.locality}. Découvrez son histoire et ses produits du terroir tunisien chez ROOT history.`}
-        />
+        <title>{title}</title>
+        <meta name="robots" content={publicContentRobots()} />
+        <meta name="description" content={description} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        {canonical && <link rel="canonical" href={canonical} />}
+        {canonical && <meta property="og:url" content={canonical} />}
       </Helmet>
 
       <section className="py-12 sm:py-16 bg-white border-b border-[#4B2E05]/10">

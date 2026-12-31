@@ -68,7 +68,7 @@ const fillCheckout = async (actor: ReturnType<typeof userEvent.setup>) => {
 describe('panier et validation de commande', () => {
   it('enregistre les coordonnées et affiche la référence renvoyée, sans requête de vidage séparée', async () => {
     const actor = userEvent.setup();
-    const bodies: Array<{ items: unknown; shippingAddress: unknown; idempotencyKey: string }> = [];
+    const bodies: Array<{ items: unknown; shippingAddress: unknown; idempotencyKey: string; expectedTotalMillimes: number }> = [];
     const requests: string[] = [];
     let cart = [item];
     vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
@@ -76,7 +76,7 @@ describe('panier et validation de commande', () => {
       requests.push(`${req.method} ${path}`);
       if (path === '/api/csrf-token') return json({ csrfToken: 'token' });
       if (path === '/api/settings/shipping') return json({ standardShippingCost: 5, freeShippingThreshold: 25 });
-      if (path === '/api/cart' && req.method === 'GET') return json({ items: cart });
+      if (path === '/api/cart' && req.method === 'GET') return json({ unavailableItemsCount: 0, items: cart });
       if (path === '/api/orders' && req.method === 'POST') {
         bodies.push(await req.json());
         cart = [];
@@ -100,6 +100,7 @@ describe('panier et validation de commande', () => {
       firstName: 'Amina', lastName: 'Test', email: 'amina@example.test', phone: '20123456',
     });
     expect(bodies[0].idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
+    expect(bodies[0].expectedTotalMillimes).toBe(19000);
     expect(requests).not.toContain('DELETE /api/cart');
   });
 
@@ -113,7 +114,7 @@ describe('panier et validation de commande', () => {
       const path = new URL(req.url).pathname;
       requests.push(`${req.method} ${path}`);
       if (path === '/api/settings/shipping') return json(shippingResponse, status);
-      if (path === '/api/cart') return json({ items: [item] });
+      if (path === '/api/cart') return json({ unavailableItemsCount: 0, items: [item] });
       return json({}, 404);
     }));
     renderRoutes('/paiement');
@@ -127,6 +128,224 @@ describe('panier et validation de commande', () => {
     expect(requests).not.toContain('POST /api/orders');
   });
 
+  it.each([
+    ['service indisponible', { message: 'Indisponible' }, 503],
+    ['réglages incomplets', { standardShippingCost: null, freeShippingThreshold: 25 }, 200],
+  ])('affiche uniquement un sous-total lorsque les frais sont inconnus dans le panier : %s', async (_label, settings, status) => {
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      if (path === '/api/settings/shipping') return json(settings, status);
+      if (path === '/api/cart') return json({ unavailableItemsCount: 0, items: [item] });
+      return json({}, 404);
+    }));
+    renderRoutes('/panier');
+    await screen.findByText('Calculée à l’étape suivante');
+    expect(screen.getAllByText('Sous-total')).toHaveLength(2);
+    expect(screen.queryByText('Total estimé')).toBeNull();
+    expect(screen.queryByText('Offerte')).toBeNull();
+    expect(screen.queryByText('19.000')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Passer à la commande' }).hasAttribute('disabled')).toBe(false);
+  });
+
+  it('ne transforme pas un prix manquant en zéro dans le panier', async () => {
+    const requests: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      requests.push(`${req.method} ${path}`);
+      if (path === '/api/settings/shipping') return json({ standardShippingCost: 5, freeShippingThreshold: 25 });
+      if (path === '/api/cart') return json({ unavailableItemsCount: 0, items: [{ product: { ...product, price: null, variations: [] }, quantity: 1 }] });
+      return json({}, 404);
+    }));
+    renderRoutes('/panier');
+    expect(await screen.findByText('Prix indisponible')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toMatch(/produit, prix, format ou quantité du panier est indisponible/i);
+    expect(screen.getByRole('button', { name: 'Passer à la commande' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.queryByText(/0\.000 DT/)).toBeNull();
+    expect(requests).not.toContain('POST /api/orders');
+  });
+
+  it('bloque la confirmation et le coupon si un prix du panier est inconnu', async () => {
+    const actor = userEvent.setup();
+    const requests: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      requests.push(`${req.method} ${path}`);
+      if (path === '/api/settings/shipping') return json({ standardShippingCost: 5, freeShippingThreshold: 25 });
+      if (path === '/api/cart') return json({ unavailableItemsCount: 0, items: [{ product: { ...product, price: null, variations: [] }, quantity: 1 }] });
+      return json({}, 404);
+    }));
+    renderRoutes('/paiement');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/produit, prix, format ou quantité du panier est indisponible/i);
+    await fillCheckout(actor);
+    expect(screen.getAllByText('Indisponible').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/0\.000 DT/)).toBeNull();
+    await actor.type(screen.getByPlaceholderText('Code Promo'), 'TEST');
+    expect(screen.getByRole('button', { name: 'Appliquer' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: /Confirmer la commande/i }).hasAttribute('disabled')).toBe(true);
+    expect(requests).not.toContain('POST /api/coupons/validate');
+    expect(requests).not.toContain('POST /api/orders');
+  });
+
+  it.each([
+    ['produit manquant', { unavailableItemsCount: 0, items: [{ product: null, quantity: 1 }] }],
+    ['identifiant absent', { unavailableItemsCount: 0, items: [{ product: { ...product, id: null, _id: null }, quantity: 1 }] }],
+    ['nom malformé', { unavailableItemsCount: 0, items: [{ product: { ...product, name: {} }, quantity: 1 }] }],
+    ['format introuvable', { unavailableItemsCount: 0, items: [{ ...item, variationId: 'absent' }] }],
+    ['format non choisi', { unavailableItemsCount: 0, items: [{ product, quantity: 1 }] }],
+    ['formats non tabulaires', { unavailableItemsCount: 0, items: [{ ...item, product: { ...product, variations: {} } }] }],
+    ['formats absents', { unavailableItemsCount: 0, items: [{ product: { ...product, variations: undefined }, quantity: 1 }] }],
+    ['formats nuls', { unavailableItemsCount: 0, items: [{ product: { ...product, variations: null }, quantity: 1 }] }],
+    ['format malformé dans la liste', { unavailableItemsCount: 0, items: [{ ...item, product: { ...product, variations: [null, product.variations[0]] } }] }],
+    ['quantité absente', { unavailableItemsCount: 0, items: [{ product, variationId: item.variationId }] }],
+    ['quantité nulle', { unavailableItemsCount: 0, items: [{ ...item, quantity: 0 }] }],
+    ['quantité non entière', { unavailableItemsCount: 0, items: [{ ...item, quantity: 1.5 }] }],
+    ['quantité objet', { unavailableItemsCount: 0, items: [{ ...item, quantity: { valeur: 1 } }] }],
+    ['ligne en double', { unavailableItemsCount: 0, items: [item, item] }],
+    ['sous-total trop élevé', { unavailableItemsCount: 0, items: [{ product: { ...product, price: 999_999_999.999, variations: [] }, quantity: 2 }] }],
+    ['prix négatif', { unavailableItemsCount: 0, items: [{ ...item, product: { ...product, variations: [{ ...product.variations[0], price: -1 }] } }] }],
+    ['prix non décimal', { unavailableItemsCount: 0, items: [{ ...item, product: { ...product, variations: [{ ...product.variations[0], price: '0x10' }] } }] }],
+    ['liste absente', { unavailableItemsCount: 0 }],
+    ['liste non tabulaire', { unavailableItemsCount: 0, items: {} }],
+    ['compteur absent', { items: [item] }],
+    ['compteur invalide', { unavailableItemsCount: -1, items: [item] }],
+  ])('ne propose pas de devis pour un panier invalide : %s', async (_label, cartResponse) => {
+    const requests: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      requests.push(`${req.method} ${path}`);
+      if (path === '/api/settings/shipping') return json({ standardShippingCost: 5, freeShippingThreshold: 25 });
+      if (path === '/api/cart') return json(cartResponse);
+      return json({}, 404);
+    }));
+    renderRoutes('/panier');
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    const proceed = screen.queryByRole('button', { name: 'Passer à la commande' });
+    if (proceed) expect(proceed.hasAttribute('disabled')).toBe(true);
+    expect(screen.queryByText(/0\.000 DT/)).toBeNull();
+    expect(requests).not.toContain('POST /api/orders');
+  });
+
+  it.each([
+    ['produit absent', { product: null, quantity: 1 }],
+    ['produit sans identifiant', { product: { ...product, _id: null, id: null }, quantity: 1 }],
+    ['formats non tabulaires', { ...item, product: { ...product, variations: {} } }],
+    ['quantité objet', { ...item, quantity: { valeur: 1 } }],
+  ])('bloque la confirmation si une ligne du checkout est invalide : %s', async (_label, invalidItem) => {
+    const actor = userEvent.setup();
+    const requests: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      requests.push(`${req.method} ${path}`);
+      if (path === '/api/settings/shipping') return json({ standardShippingCost: 5, freeShippingThreshold: 25 });
+      if (path === '/api/cart') return json({ unavailableItemsCount: 0, items: [item, invalidItem] });
+      return json({}, 404);
+    }));
+    renderRoutes('/paiement');
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await fillCheckout(actor);
+    expect(screen.getAllByText('Indisponible').length).toBeGreaterThan(0);
+    const confirm = screen.getByRole('button', { name: /Confirmer la commande/i });
+    expect(confirm.hasAttribute('disabled')).toBe(true);
+    await actor.click(confirm);
+    expect(requests).not.toContain('POST /api/orders');
+  });
+
+  it('bloque un total dont le sous-total et les frais dépassent ensemble la limite SQL', async () => {
+    const requests: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      requests.push(`${req.method} ${path}`);
+      if (path === '/api/settings/shipping') return json({ standardShippingCost: 5, freeShippingThreshold: 999_999_999.999 });
+      if (path === '/api/cart') return json({ unavailableItemsCount: 0, items: [{ product: { ...product, price: 999_999_999.998, variations: [] }, quantity: 1 }] });
+      return json({}, 404);
+    }));
+    renderRoutes('/panier');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/total dépasse la limite/i);
+    expect(screen.getByRole('button', { name: 'Passer à la commande' }).hasAttribute('disabled')).toBe(true);
+    expect(requests).not.toContain('POST /api/orders');
+  });
+
+  it('distingue un prix explicitement nul et confirme zéro millième', async () => {
+    const actor = userEvent.setup();
+    const bodies: Array<{ expectedTotalMillimes: number }> = [];
+    const freeItem = { product: { ...product, price: 0, variations: [] }, quantity: 1 };
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      if (path === '/api/csrf-token') return json({ csrfToken: 'token' });
+      if (path === '/api/settings/shipping') return json({ standardShippingCost: 5, freeShippingThreshold: 25 });
+      if (path === '/api/cart') return json({ unavailableItemsCount: 0, items: [freeItem] });
+      if (path === '/api/orders' && req.method === 'POST') {
+        bodies.push(await req.json());
+        return json({ data: { _id: 'free-order', orderNumber: 5, total: 0 } }, 201);
+      }
+      return json({}, 404);
+    }));
+    renderRoutes('/paiement');
+    await fillCheckout(actor);
+    expect(screen.getAllByText('0.000 DT').length).toBeGreaterThan(0);
+    await actor.click(screen.getByRole('button', { name: /Confirmer la commande/i }));
+    expect(await screen.findByText('Commande n°5')).toBeTruthy();
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].expectedTotalMillimes).toBe(0);
+  });
+
+  it('signale les lignes masquées et ne les retire qu’après une action explicite', async () => {
+    const actor = userEvent.setup();
+    const requests: string[] = [];
+    let unavailableItemsCount = 2;
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      requests.push(`${req.method} ${path}`);
+      if (path === '/api/csrf-token') return json({ csrfToken: 'token' });
+      if (path === '/api/settings/shipping') return json({ standardShippingCost: 5, freeShippingThreshold: 25 });
+      if (path === '/api/cart/items/unavailable' && req.method === 'DELETE') {
+        unavailableItemsCount = 0;
+        return json({ unavailableItemsCount, items: [item] });
+      }
+      if (path === '/api/cart') return json({ unavailableItemsCount, items: [item] });
+      return json({}, 404);
+    }));
+    renderRoutes('/panier');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/2 articles.*ne sont plus disponibles/i);
+    expect(screen.getByRole('button', { name: 'Passer à la commande' }).hasAttribute('disabled')).toBe(true);
+    expect(requests).not.toContain('DELETE /api/cart/items/unavailable');
+    await actor.click(screen.getByRole('button', { name: 'Retirer les articles indisponibles' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(requests.filter((request) => request === 'DELETE /api/cart/items/unavailable')).toHaveLength(1);
+    expect(screen.getByText('Produit test')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Passer à la commande' }).hasAttribute('disabled')).toBe(false);
+    expect(requests).not.toContain('POST /api/orders');
+  });
+
+  it('ne présente pas un panier dont toutes les lignes sont masquées comme vide', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      if (path === '/api/settings/shipping') return json({ standardShippingCost: 5, freeShippingThreshold: 25 });
+      if (path === '/api/cart') return json({ unavailableItemsCount: 1, items: [] });
+      return json({}, 404);
+    }));
+    renderRoutes('/panier');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/1 article.*n’est plus disponible/i);
+    expect(screen.queryByText('Panier vide.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Passer à la commande' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('refuse le checkout direct tant que des lignes masquées subsistent', async () => {
+    const requests: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      requests.push(`${req.method} ${path}`);
+      if (path === '/api/settings/shipping') return json({ standardShippingCost: 5, freeShippingThreshold: 25 });
+      if (path === '/api/cart') return json({ unavailableItemsCount: 1, items: [item] });
+      return json({}, 404);
+    }));
+    renderRoutes('/paiement');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/articles indisponibles/i);
+    expect(screen.getByRole('link', { name: 'Retour au panier' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Confirmer la commande/i })).toBeNull();
+    expect(requests).not.toContain('POST /api/orders');
+  });
+
   it('réutilise la même clé après une réponse serveur incertaine', async () => {
     const actor = userEvent.setup();
     const keys: string[] = [];
@@ -134,7 +353,7 @@ describe('panier et validation de commande', () => {
       const path = new URL(req.url).pathname;
       if (path === '/api/csrf-token') return json({ csrfToken: 'token' });
       if (path === '/api/settings/shipping') return json({ standardShippingCost: 5, freeShippingThreshold: 25 });
-      if (path === '/api/cart') return json({ items: [item] });
+      if (path === '/api/cart') return json({ unavailableItemsCount: 0, items: [item] });
       if (path === '/api/orders') {
         keys.push((await req.json()).idempotencyKey);
         return keys.length === 1 ? json({ message: 'Erreur temporaire' }, 503) : json({ data: { _id: 'existing-order', orderNumber: 2, total: 19, wasReplayed: true } }, 201);
@@ -154,6 +373,45 @@ describe('panier et validation de commande', () => {
     expect(screen.getByText(/commande précédente a bien été retrouvée/i)).toBeTruthy();
   });
 
+  it('demande une nouvelle confirmation si le total serveur a changé, sans changer la clé de tentative', async () => {
+    const actor = userEvent.setup();
+    const bodies: Array<{ idempotencyKey: string; expectedTotalMillimes: number; couponCode?: string }> = [];
+    let shipping = 5;
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      if (path === '/api/csrf-token') return json({ csrfToken: 'token' });
+      if (path === '/api/settings/shipping') return json({ standardShippingCost: shipping, freeShippingThreshold: 25 });
+      if (path === '/api/cart') return json({ unavailableItemsCount: 0, items: [item] });
+      if (path === '/api/coupons/validate') return json({ valid: true, couponCode: 'EXEMPLE', discountAmount: 2, message: 'Code appliqué' });
+      if (path === '/api/orders') {
+        bodies.push(await req.json());
+        if (bodies.length === 1) {
+          shipping = 6; // Tarif synthétique pour vérifier l'actualisation, pas un réglage réel.
+          return json({ code: 'ORDER_TOTAL_CHANGED', message: 'Le total a changé.' }, 409);
+        }
+        return json({ data: { _id: 'order-after-review', orderNumber: 4, total: 20 } }, 201);
+      }
+      return json({}, 404);
+    }));
+    renderRoutes('/paiement');
+    await fillCheckout(actor);
+    await actor.type(screen.getByPlaceholderText('Code Promo'), 'EXEMPLE');
+    await actor.click(screen.getByRole('button', { name: 'Appliquer' }));
+    await waitFor(() => expect(screen.getAllByText(/17\.000 DT/).length).toBeGreaterThan(0));
+    await actor.click(screen.getByRole('button', { name: /Confirmer la commande/i }));
+    expect(await screen.findByText(/Cette tentative n’a pas créé de commande/)).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByText(/20\.000 DT/).length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Confirmer la commande/i }).hasAttribute('disabled')).toBe(false));
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({ expectedTotalMillimes: 17000, couponCode: 'EXEMPLE' });
+    await actor.click(screen.getByRole('button', { name: /Confirmer la commande/i }));
+    expect(await screen.findByText('Commande n°4')).toBeTruthy();
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1].expectedTotalMillimes).toBe(20000);
+    expect(bodies[1].couponCode).toBeUndefined();
+    expect(bodies[1].idempotencyKey).toBe(bodies[0].idempotencyKey);
+  });
+
   it('ne demande pas de panier protégé pour un visiteur non connecté', async () => {
     const fetchMock = vi.fn(async (req: Request) => new URL(req.url).pathname === '/api/settings/shipping'
       ? json({ standardShippingCost: 5, freeShippingThreshold: 25 }) : json({}, 404));
@@ -171,8 +429,8 @@ describe('panier et validation de commande', () => {
       const path = new URL(req.url).pathname;
       if (path === '/api/csrf-token') return json({ csrfToken: 'token' });
       if (path === '/api/settings/shipping') return json({ standardShippingCost: 5, freeShippingThreshold: 25 });
-      if (path === '/api/cart' && req.method === 'POST') { sent = await req.json(); return json({ items: [item] }); }
-      if (path === '/api/cart') return json({ items: [item] });
+      if (path === '/api/cart' && req.method === 'POST') { sent = await req.json(); return json({ unavailableItemsCount: 0, items: [item] }); }
+      if (path === '/api/cart') return json({ unavailableItemsCount: 0, items: [item] });
       return json({}, 404);
     }));
     const { container } = renderRoutes('/panier');
@@ -193,9 +451,9 @@ describe('panier et validation de commande', () => {
       if (path === '/api/settings/shipping') return json({ standardShippingCost: 5, freeShippingThreshold: 25 });
       if (path === '/api/cart' && req.method === 'POST') {
         tokens.push(req.headers.get('x-csrf-token'));
-        return tokens.length === 1 ? json({ code: 'CSRF_TOKEN_INVALID' }, 403) : json({ items: [item] });
+        return tokens.length === 1 ? json({ code: 'CSRF_TOKEN_INVALID' }, 403) : json({ unavailableItemsCount: 0, items: [item] });
       }
-      if (path === '/api/cart') return json({ items: [item] });
+      if (path === '/api/cart') return json({ unavailableItemsCount: 0, items: [item] });
       return json({}, 404);
     }));
     renderRoutes('/panier');

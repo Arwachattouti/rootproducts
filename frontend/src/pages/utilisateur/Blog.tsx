@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
   Calendar,
@@ -11,7 +11,8 @@ import {
 import { useGetBlogsQuery } from '../../state/apiService';
 import { BlogPost } from '../../types';
 import { Helmet } from 'react-helmet-async';
-import { getSiteUrl } from '../../config/company';
+import { getCanonicalUrl } from '../../utils/canonical';
+import { formatBlogDate } from '../../utils/blogDate';
 
 const FeaturedPost: React.FC<{ post: BlogPost }> = ({ post }) => (
   <div className="group relative bg-white rounded-2xl sm:rounded-[2rem] border border-gray-100 overflow-hidden transition-all duration-500 hover:shadow-[0_30px_60px_rgba(0,0,0,0.05)] mb-8 sm:mb-12 md:mb-20">
@@ -77,10 +78,11 @@ const FeaturedPost: React.FC<{ post: BlogPost }> = ({ post }) => (
 );
 
 const Blog: React.FC = () => {
+  const canonical = getCanonicalUrl('/blog');
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState('');
   const selectedCategory = searchParams.get('category') || 'all';
-  const { data: blogs = [], isLoading } = useGetBlogsQuery();
+  const { data: blogs = [], isLoading, isError, refetch } = useGetBlogsQuery();
 
   const categories = [
     { value: 'all', label: 'Tous' },
@@ -108,12 +110,21 @@ const Blog: React.FC = () => {
       </div>
     );
 
+  if (isError) return (
+    <div role="alert" className="min-h-[55vh] bg-white flex flex-col items-center justify-center px-4 text-center">
+      <Helmet><meta name="robots" content="noindex, nofollow" /></Helmet>
+      <h1 className="text-2xl font-seasons text-[#4B2E05]">Articles indisponibles</h1>
+      <p className="mt-3 text-gray-600">Nous n’avons pas pu charger les articles. Réessayez dans un instant.</p>
+      <button type="button" onClick={() => refetch()} className="mt-5 rounded-xl bg-[#357A32] px-5 py-3 font-semibold text-white">Réessayer</button>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-white">
       <Helmet>
         <title>Blog | ROOT history</title>
         <meta name="description" content="Conseils et articles autour des produits tunisiens, des producteurs locaux et du terroir." />
-        <link rel="canonical" href={`${getSiteUrl()}/blog`} />
+        {canonical && <link rel="canonical" href={canonical} />}
       </Helmet>
       {/* Header */}
       <section className="py-8 sm:py-12 md:py-20 bg-gray-50 border-b border-gray-100">
@@ -214,10 +225,7 @@ const Blog: React.FC = () => {
                   <div className="flex items-center gap-2 sm:gap-3 text-[8px] sm:text-[9px] font-seasons tracking-wider sm:tracking-widest mb-2 sm:mb-3">
                     <div className="flex items-center gap-1">
                       <Calendar className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                      {new Date(post.date).toLocaleDateString('fr-FR', {
-                        day: 'numeric',
-                        month: 'short',
-                      })}
+                      {formatBlogDate(post.date)}
                     </div>
                     <span>•</span>
                     <div className="flex items-center gap-1">

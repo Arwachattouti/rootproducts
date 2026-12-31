@@ -1,3 +1,7 @@
+import { getCanonicalUrl } from './canonical';
+import { readStockCount } from './stock';
+import { getVariationPrice, hasValidProductVariations, readMoneyAmount } from './pricing';
+
 /**
  * Meta Tags Management Utility
  * Handles dynamic meta tags, Open Graph, Twitter Cards, and Schema.org data
@@ -28,7 +32,7 @@ export interface MetaTagsConfig {
     image?: string;
     creator?: string;
   };
-  schema?: Record<string, any>;
+  schema?: Record<string, unknown>;
 }
 
 /**
@@ -57,6 +61,8 @@ export const updateMetaTags = (config: MetaTagsConfig): void => {
   // Canonical URL
   if (config.canonical) {
     updateCanonical(config.canonical);
+  } else {
+    document.querySelector('link[rel="canonical"]')?.remove();
   }
 
   // Image
@@ -67,10 +73,9 @@ export const updateMetaTags = (config: MetaTagsConfig): void => {
   }
 
   // Open Graph
-  if (config.openGraph) {
-    if (config.openGraph.url) updateMetaTag('og:url', config.openGraph.url);
-    if (config.openGraph.type) updateMetaTag('og:type', config.openGraph.type);
-  }
+  if (config.openGraph?.url) updateMetaTag('og:url', config.openGraph.url);
+  else document.querySelector('meta[property="og:url"]')?.remove();
+  if (config.openGraph?.type) updateMetaTag('og:type', config.openGraph.type);
 
   // Twitter Card
   if (config.twitterCard) {
@@ -94,6 +99,8 @@ export const updateMetaTags = (config: MetaTagsConfig): void => {
   // Schema.org structured data
   if (config.schema) {
     updateSchemaScript(config.schema);
+  } else {
+    document.getElementById('schema-org')?.remove();
   }
 };
 
@@ -135,7 +142,7 @@ const updateCanonical = (url: string): void => {
 /**
  * Ajouter ou mettre à jour le script schema.org
  */
-const updateSchemaScript = (schema: Record<string, any>): void => {
+const updateSchemaScript = (schema: Record<string, unknown>): void => {
   // Supprimer les anciens scripts schema
   const oldScripts = document.querySelectorAll('script[type="application/ld+json"]');
   oldScripts.forEach(script => {
@@ -152,17 +159,40 @@ const updateSchemaScript = (schema: Record<string, any>): void => {
   document.head.appendChild(script);
 };
 
+type ProductMetaInput = {
+  _id?: string;
+  name: string;
+  description?: string;
+  category?: string;
+  images?: string[];
+  benefits?: string[];
+  brand?: string;
+  price?: number | string | null;
+  countInStock?: number | string | null;
+  variations?: Array<{ _id?: string; weight?: string | null; price?: number | string | null; countInStock?: number | string | null }> | null;
+  reviewCount?: number;
+  rating?: number;
+};
+
 /**
  * Configurer les meta tags pour une page produit
  */
-export const setProductMetaTags = (product: any, baseUrl: string = ''): void => {
-  const productUrl = `${baseUrl}/products/${product._id}/${slugify(product.name)}`;
-  const imageUrl = product.images?.[0] || `${baseUrl}/placeholder.jpg`;
+export const setProductMetaTags = (product: ProductMetaInput, _baseUrl: string = ''): void => {
+  // Paramètre historique gardé pour compatibilité ; seule la configuration
+  // canonique explicite est utilisée.
+  void _baseUrl;
+  const productUrl = product._id ? getCanonicalUrl(`/product/${encodeURIComponent(product._id)}`) : undefined;
+  const imageUrl = product.images?.[0] || undefined;
+  const variationsMalformed = !hasValidProductVariations(product.variations);
+  const variation = Array.isArray(product.variations) && !variationsMalformed ? product.variations[0] : undefined;
+  const price = variationsMalformed ? null : variation
+    ? getVariationPrice(product.price, variation.price) : readMoneyAmount(product.price);
+  const stock = variationsMalformed ? null : readStockCount(variation ? variation.countInStock : product.countInStock);
 
   updateMetaTags({
-    title: `${product.name} | Root Products`,
+    title: `${product.name} | ROOT history`,
     description: product.description?.substring(0, 160) || '',
-    keywords: [product.name, product.category, ...(product.benefits || [])].filter(Boolean),
+    keywords: [product.name, product.category, ...(product.benefits || [])].filter((value): value is string => Boolean(value)),
     canonical: productUrl,
     image: imageUrl,
     imageAlt: product.name,
@@ -178,34 +208,26 @@ export const setProductMetaTags = (product: any, baseUrl: string = ''): void => 
       title: product.name,
       description: product.description?.substring(0, 160),
       image: imageUrl,
-      creator: '@rootproducts',
     },
-    schema: {
+    schema: productUrl ? {
       '@context': 'https://schema.org/',
       '@type': 'Product',
       name: product.name,
       description: product.description,
-      image: imageUrl,
-      brand: {
-        '@type': 'Brand',
-        name: 'Root Products',
-      },
-      offers: {
+      ...(imageUrl ? { image: imageUrl } : {}),
+      ...(product.brand ? { brand: { '@type': 'Brand', name: product.brand } } : {}),
+      ...(price !== null ? { offers: {
         '@type': 'Offer',
         url: productUrl,
         priceCurrency: 'TND',
-        price: product.price?.toString() || '0',
-        availability: product.countInStock > 0 ? 'InStock' : 'OutOfStock',
-      },
-      aggregateRating:
-        product.reviewCount > 0
-          ? {
-              '@type': 'AggregateRating',
-              ratingValue: product.rating?.toString() || '0',
-              reviewCount: product.reviewCount?.toString() || '0',
-            }
-          : undefined,
-    },
+        price: String(price),
+        ...(stock === null ? {} : { availability: stock >= 1 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' }),
+      } } : {}),
+      ...(typeof product.rating === 'number' && Number.isFinite(product.rating) && product.rating >= 1 && product.rating <= 5 &&
+        typeof product.reviewCount === 'number' && Number.isInteger(product.reviewCount) && product.reviewCount > 0 ? {
+          aggregateRating: { '@type': 'AggregateRating', ratingValue: String(product.rating), reviewCount: String(product.reviewCount) },
+        } : {}),
+    } : undefined,
   });
 };
 
@@ -215,17 +237,18 @@ export const setProductMetaTags = (product: any, baseUrl: string = ''): void => 
 export const setCollectionMetaTags = (
   category: string,
   description: string,
-  baseUrl: string = ''
+  _baseUrl: string = ''
 ): void => {
-  const collectionUrl = `${baseUrl}/products?category=${category}`;
+  void _baseUrl; // Compatibilité avec l'ancienne signature, sans domaine de repli.
+  const collectionUrl = getCanonicalUrl('/products');
 
   updateMetaTags({
-    title: `${category} | Root Products`,
+    title: `${category} | ROOT history`,
     description: description || `Découvrez nos produits ${category}`,
-    keywords: [category, 'produits biologiques', 'naturel'],
+    keywords: [category, 'produits du terroir'],
     canonical: collectionUrl,
     openGraph: {
-      title: `${category} | Root Products`,
+      title: `${category} | ROOT history`,
       description: description,
       url: collectionUrl,
       type: 'website',
@@ -236,24 +259,25 @@ export const setCollectionMetaTags = (
 /**
  * Configurer les meta tags pour la page d'accueil
  */
-export const setHomeMetaTags = (baseUrl: string = ''): void => {
+export const setHomeMetaTags = (_baseUrl: string = ''): void => {
+  void _baseUrl; // Compatibilité avec l'ancienne signature, sans domaine de repli.
+  const homeUrl = getCanonicalUrl('/');
   updateMetaTags({
-    title: 'Root Products | Produits Biologiques Naturels',
-    description: 'Découvrez nos produits biologiques naturels de haute qualité. Livraison en Tunisie.',
-    keywords: ['produits biologiques', 'naturel', 'Tunisie', 'huiles essentielles', 'cosmétiques'],
-    canonical: baseUrl || window.location.origin,
+    title: 'ROOT history | Produits du terroir tunisien',
+    description: 'Découvrez des produits du terroir tunisien proposés par ROOT history.',
+    keywords: ['produits du terroir', 'Tunisie'],
+    canonical: homeUrl,
     openGraph: {
-      title: 'Root Products',
-      description: 'Produits biologiques naturels de haute qualité',
+      title: 'ROOT history',
+      description: 'Découvrez des produits du terroir tunisien proposés par ROOT history.',
       type: 'website',
     },
-    schema: {
+    schema: homeUrl ? {
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      name: 'Root Products',
-      url: baseUrl || window.location.origin,
-      description: 'Produits biologiques naturels de haute qualité',
-    },
+      name: 'ROOT history',
+      url: homeUrl,
+    } : undefined,
   });
 };
 

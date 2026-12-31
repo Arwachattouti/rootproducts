@@ -1,4 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, Home, RefreshCcw } from 'lucide-react';
 
 interface Props {
@@ -14,7 +14,7 @@ class ErrorBoundary extends Component<Props, State> {
     hasError: false
   };
 
-  public static getDerivedStateFromError(_: Error): State {
+  public static getDerivedStateFromError(): State {
     return { hasError: true };
   }
 
@@ -33,7 +33,7 @@ class ErrorBoundary extends Component<Props, State> {
             
             <h1 className="font-seasons text-3xl text-[#4B2E05] mb-4">Oups ! Quelque chose s'est mal passé.</h1>
             <p className="text-gray-600 mb-8 font-seasons">
-              Nous nous excusons pour ce désagrément. Nos artisans travaillent déjà à réparer le site.
+              Cette page n’a pas pu s’afficher. Vous pouvez réessayer ou revenir à l’accueil.
             </p>
             
             <div className="flex flex-col gap-4">

@@ -39,6 +39,7 @@ export interface Product {
   originalPrice?: number;
   images: string[];
   category: string;
+  brand?: string;
   countInStock?: number;
   weight?: string;
   variations?: Variation[];
@@ -68,6 +69,8 @@ export interface Cart {
   id?: string;
   _id?: string;
   items: CartItem[];
+  /** Lignes stockées mais non hydratables ; aucune n'est supprimée sur GET. */
+  unavailableItemsCount: number;
 }
 
 export interface CreateOrderRequest {
@@ -84,6 +87,7 @@ export interface CreateOrderRequest {
   };
   couponCode?: string;
   idempotencyKey: string;
+  expectedTotalMillimes: number;
 }
 
 export interface Customer {
@@ -104,7 +108,7 @@ export interface BlogPost {
   title: string;
   category: 'Nutrition' | 'Culture' | 'Jardinage' | 'Cuisine' | 'Technique';
   author: string;
-  date: string;
+  date: string | null;
   updatedAt?: string;
   readTime: string;
   image: string;
@@ -289,7 +293,7 @@ export interface Settings {
   newsletterEnabled: boolean;
   freeShippingThreshold: number;
   standardShippingCost: number;
-  expressShippingCost: number;
+  expressShippingCost: number | null;
   acceptCreditCards: boolean;
   acceptPaypal: boolean;
   acceptBankTransfer: boolean;

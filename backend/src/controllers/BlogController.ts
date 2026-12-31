@@ -2,12 +2,19 @@ import { Request, Response } from 'express';
 import { deleteRows, insertRow, selectOne, selectRows, updateRows } from '../db/supabaseRest';
 import { getRouteParam } from '../utils/RouteParams';
 
+// PostgREST expose published_at sous publishedAt, tandis que les écrans
+// historiques attendent date. Préserver les deux sans inventer de date.
+const serializeBlog = (blog: Record<string, any>) => ({
+  ...blog,
+  date: blog.publishedAt ?? blog.date ?? null,
+});
+
 export const getBlogs = async (req: Request, res: Response) => {
   try {
-    const blogs = await selectRows('blog_posts', { filters: { isPublished: true }, order: 'published_at.desc', limit: 1000 });
-    res.json(blogs);
+    const blogs = await selectRows('blog_posts', { filters: { isPublished: true, isDemo: false }, order: 'published_at.desc', limit: 1000 });
+    res.json(blogs.filter((blog) => blog.isPublished === true && blog.isDemo === false).map(serializeBlog));
   } catch (error) {
-    res.status(500).json({ message: "Erreur lors de la récupération des articles" });
+    res.status(503).json({ message: "Articles temporairement indisponibles." });
   }
 };
 export const getBlogById = async (req: Request, res: Response) => {
@@ -15,20 +22,19 @@ export const getBlogById = async (req: Request, res: Response) => {
   try {
     const blog = await selectOne('blog_posts', { id });
 
-    // F-03 (audit Phase 1) : un brouillon n'est visible que par un admin connecté.
+    // Brouillons et contenus démo ne sont jamais accessibles au public.
     const requesterRole = (req as any).user?.role;
-    if (blog && (!blog.isPublished && requesterRole !== 'admin')) {
+    if (blog && ((blog.isPublished !== true || blog.isDemo !== false) && requesterRole !== 'admin')) {
       return res.status(404).json({ message: "Article non trouvé" });
     }
 
     if (blog) {
-      res.json(blog);
+      res.json(serializeBlog(blog));
     } else {
       res.status(404).json({ message: "Article non trouvé" });
     }
   } catch (error) {
-    // Gestion de l'erreur si l'ID n'est pas au format valide (CastError)
-    res.status(400).json({ message: "Format d'ID invalide" });
+    res.status(503).json({ message: "Article temporairement indisponible." });
   }
 };
 export const createBlog = async (req: Request, res: Response) => {
@@ -45,7 +51,7 @@ export const createBlog = async (req: Request, res: Response) => {
       tags: req.body.tags || [],
       isPublished: req.body.isPublished ?? true,
     });
-    res.status(201).json(savedBlog);
+    res.status(201).json(serializeBlog(savedBlog));
   } catch (error) {
     res.status(400).json({ message: "Données invalides" });
   }
@@ -59,7 +65,7 @@ export const updateBlog = async (req: Request, res: Response) => {
       title, category, author, readTime, image, excerpt, content, tags,
     }))[0];
     if (updatedBlog) {
-      res.json(updatedBlog);
+      res.json(serializeBlog(updatedBlog));
     } else {
       res.status(404).json({ message: "Article non trouvé" });
     }

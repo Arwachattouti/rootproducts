@@ -44,6 +44,9 @@ export const createOrderSchema = z.object({
   // Toléré pour les anciens clients, recalculé exclusivement côté serveur.
   discountApplied: z.number().nonnegative('La réduction doit être positive').optional(),
   idempotencyKey: z.string().uuid('Clé idempotence invalide').optional(),
+  // Les anciens clients peuvent reprendre une commande existante sans devis ;
+  // une nouvelle commande exige ce montant, vérifié dans la transaction SQL.
+  expectedTotalMillimes: z.number().int().min(0).max(999_999_999_999).optional(),
 }).strict();
 
 export const updateOrderStatusSchema = z.object({

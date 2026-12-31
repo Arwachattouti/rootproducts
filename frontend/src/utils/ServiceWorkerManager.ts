@@ -166,13 +166,14 @@ export class ServiceWorkerManager {
   /**
    * Gérer un message du Service Worker
    */
-  private handleMessage(data: any): void {
+  private handleMessage(data: unknown): void {
+    if (!data || typeof data !== 'object' || !('type' in data)) return;
     if (data.type === 'OFFLINE_READY') {
       console.log('[SW Manager] Offline ready');
       this.showOfflineReadyNotification();
     }
 
-    if (data.type === 'SYNC_COMPLETED') {
+    if (data.type === 'SYNC_COMPLETED' && 'tag' in data && typeof data.tag === 'string') {
       console.log('[SW Manager] Sync completed:', data.tag);
       this.showSyncNotification(data.tag);
     }
@@ -230,9 +231,12 @@ export class ServiceWorkerManager {
     // Déclencher la synchronisation en arrière-plan
     if ('serviceWorker' in navigator && 'SyncManager' in window) {
       navigator.serviceWorker.ready.then(registration => {
-        (registration.sync as any).register('sync-orders');
-        (registration.sync as any).register('sync-cart');
-      });
+        // L'API Background Sync est facultative et absente de certains types DOM.
+        const sync = (registration as ServiceWorkerRegistration & { sync?: { register: (tag: string) => Promise<void> } }).sync;
+        if (!sync) return;
+        void sync.register('sync-orders').catch(() => undefined);
+        void sync.register('sync-cart').catch(() => undefined);
+      }).catch(() => undefined);
     }
   }
 

@@ -1,4 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useCallback, useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import {
   Search,
   Loader2,
@@ -6,7 +8,6 @@ import {
   Package,
   Map,
   List,
-  ChevronRight,
 } from 'lucide-react';
 import { Product } from '../../types';
 import MapView from '../../components/MapView';
@@ -25,17 +26,21 @@ const regionDescriptions: Record<string, string> = {
 };
 
 const Carte: React.FC = () => {
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
-  
-  const { data: products = [], isLoading } = useGetProductsQuery();
+  const { data: products = [], isLoading, isError, refetch } = useGetProductsQuery();
+  const openProduct = useCallback((product: Product) => {
+    const id = product._id || product.id;
+    if (id) navigate(`/product/${encodeURIComponent(id)}`);
+  }, [navigate]);
 
   // 1. Logique de regroupement par Localisation
   const locationStats = useMemo(() => {
     const stats: Record<string, { count: number; products: Product[] }> = {};
     
     products.forEach((product) => {
-      const origin = product.origin || 'Tunisie';
+      const origin = typeof product.origin === 'string' && product.origin.trim() ? product.origin.trim() : 'Origine non renseignée';
       if (!stats[origin]) {
         stats[origin] = { count: 0, products: [] };
       }
@@ -48,7 +53,9 @@ const Carte: React.FC = () => {
       .map(([name, data]) => ({
         name,
         count: data.count,
-        description: regionDescriptions[name] || "Région riche en savoir-faire ancestral et produits du terroir.",
+        description: name === 'Origine non renseignée'
+          ? 'Les fiches correspondantes n’indiquent pas d’origine.'
+          : regionDescriptions[name] || 'Origine indiquée dans les fiches des produits.',
       }))
       .filter(loc => 
         loc.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -65,6 +72,15 @@ const Carte: React.FC = () => {
     );
   }
 
+  if (isError) return (
+    <div role="alert" className="min-h-[55vh] flex flex-col items-center justify-center px-4 text-center">
+      <Helmet><meta name="robots" content="noindex, nofollow" /></Helmet>
+      <h1 className="font-seasons text-2xl text-[#4B2E05]">Carte momentanément indisponible</h1>
+      <p className="mt-3 text-gray-600">Les produits n’ont pas pu être chargés.</p>
+      <button type="button" onClick={() => refetch()} className="mt-5 rounded-xl bg-[#357A32] px-5 py-3 font-semibold text-white">Réessayer</button>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-white">
       {/* HEADER */}
@@ -77,8 +93,9 @@ const Carte: React.FC = () => {
             Nos Origines
           </h1>
           <p className="max-w-2xl mx-auto font-seasons text-sm md:text-base text-gray-600">
-            Parcourez la Tunisie à travers ses spécialités locales et l'origine de nos produits.
+            Découvrez l’origine indiquée sur les fiches des produits.
           </p>
+          <p className="mt-3 text-xs text-gray-600">Cette vue utilise la première page du catalogue ; elle ne représente pas nécessairement tous les produits. Seuls ceux avec des coordonnées enregistrées apparaissent sur la carte.</p>
         </div>
       </section>
 
@@ -131,7 +148,7 @@ const Carte: React.FC = () => {
           `}>
             <div className="space-y-4 overflow-y-auto max-h-[80vh] pr-2 scrollbar-hide">
               <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#357A32]" /> {locationStats.length} Localisations trouvées
+                <MapPin className="w-4 h-4 text-[#357A32]" /> {locationStats.length} origines dans les produits chargés
               </h3>
               
               {locationStats.length === 0 ? (
@@ -142,10 +159,10 @@ const Carte: React.FC = () => {
                 locationStats.map((loc) => (
                   <div 
                     key={loc.name}
-                    className="group bg-white p-4 rounded-2xl border border-gray-100 shadow-sm hover:border-[#357A32]/30 transition-all cursor-pointer"
+                    className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm"
                   >
                     <div className="flex justify-between items-start mb-2">
-                      <h4 className="text-lg font-seasons text-[#4B2E05] group-hover:text-[#357A32] transition-colors">
+                      <h4 className="text-lg font-seasons text-[#4B2E05]">
                         {loc.name}
                       </h4>
                       <span className="bg-[#357A32]/10 text-[#357A32] text-[10px] px-2 py-1 rounded-full font-bold">
@@ -155,9 +172,6 @@ const Carte: React.FC = () => {
                     <p className="text-xs text-gray-500 font-seasons leading-relaxed mb-3">
                       {loc.description}
                     </p>
-                    <div className="flex items-center text-[10px] text-[#357A32] font-bold uppercase tracking-wider">
-                      Explorer la région <ChevronRight className="w-3 h-3 ml-1" />
-                    </div>
                   </div>
                 ))
               )}
@@ -170,13 +184,13 @@ const Carte: React.FC = () => {
             flex-1
           `}>
             <div className="relative h-[500px] lg:h-[650px] bg-gradient-to-b from-amber-50 to-emerald-50 rounded-3xl overflow-hidden p-2 shadow-inner border border-gray-100">
-              <MapView products={products} onProductClick={() => {}} />
+              <MapView products={products} onProductClick={openProduct} />
               
               {/* Overlay d'aide sur la carte */}
               {!isIsolatedPreview() && <div className="absolute bottom-6 left-6 right-6 bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-white/50 shadow-lg lg:max-w-xs">
                 <p className="text-[11px] font-seasons text-gray-600 flex items-center gap-2">
                   <Package className="w-4 h-4 text-[#357A32]" />
-                  Cliquez sur un marqueur pour voir les produits de la zone.
+                  Cliquez sur un marqueur pour consulter le produit localisé.
                 </p>
               </div>}
             </div>

@@ -36,7 +36,11 @@ describe('configuration HTML de l’aperçu', () => {
       server = await buildServer();
       expect(server.config.define?.['import.meta.env.VITE_ISOLATED_PREVIEW']).toBe('"true"');
       expect(server.config.server.proxy).toBeUndefined();
-      const elements = createdElements(await renderIndex(server), 'apercu.example.test');
+      const html = await renderIndex(server);
+      // Les robots ne doivent pas dépendre de l'exécution du bootstrap JS.
+      expect(html).toMatch(/<meta\s+name="robots"\s+content="noindex, nofollow"/);
+      expect(html).toMatch(/<meta\s+http-equiv="Content-Security-Policy"/);
+      const elements = createdElements(html, 'apercu.example.test');
       expect(elements.find((element) => element.httpEquiv === 'Content-Security-Policy')?.content).toContain("form-action 'none'");
       expect(elements.find((element) => element.name === 'robots')?.content).toBe('noindex, nofollow');
     } finally {
@@ -58,6 +62,7 @@ describe('configuration HTML de l’aperçu', () => {
       server = await buildServer();
       expect(server.config.define?.['import.meta.env.VITE_ISOLATED_PREVIEW']).toBeUndefined();
       const html = await renderIndex(server);
+      expect(html).not.toMatch(/<meta\s+name="robots"\s+content="noindex/);
       expect(createdElements(html, 'rootproducts-git-demo.vercel.app').length).toBe(2);
       expect(createdElements(html, 'rootproducts.vercel.app').length).toBe(0);
       expect(createdElements(html, 'www.exemple.test').length).toBe(0);
