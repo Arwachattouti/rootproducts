@@ -61,6 +61,22 @@
       "destination": "frontend/index.html"
     },
     {
+      "source": "/partenaires",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/partenaires/:path*",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/producteur",
+      "destination": "frontend/index.html"
+    },
+    {
+      "source": "/apercu/:path*",
+      "destination": "frontend/index.html"
+    },
+    {
       "source": "/ateliers",
       "destination": "frontend/index.html"
     },

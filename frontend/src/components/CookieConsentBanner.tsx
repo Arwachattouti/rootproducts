@@ -1,8 +1,10 @@
-﻿import { useConsent } from '../context/consentContext';
+import { useConsent } from '../context/consentContext';
+import { isIsolatedPreview } from '../features/partnerPreview/sandbox';
 
 export const CookieConsentBanner = () => {
   const { consent, choose } = useConsent();
-  if (consent) return null;
+  // Aucun suivi ni choix de mesure d'audience dans la simulation.
+  if (isIsolatedPreview() || consent) return null;
 
   return (
     <section aria-label="Préférences de confidentialité" className="fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-4xl rounded-2xl border border-[#C8AD7F] bg-white p-5 shadow-2xl sm:inset-x-6 sm:p-6">

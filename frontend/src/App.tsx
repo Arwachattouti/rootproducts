@@ -10,6 +10,8 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { ConsentProvider } from './context/consentContext';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { useGoogleAnalytics } from './hooks/useGoogleAnalytics';
+import { PartnerDemoProvider } from './features/partnerPreview/PartnerDemoContext';
+import { PreviewNotice } from './features/partnerPreview/PreviewNotice';
 
 // On applique le HOC de traduction au composant de routage
 const TranslatedAppRoutes = withAutoTranslation(AppRoutes);
@@ -56,10 +58,13 @@ function App() {
           <ConsentProvider>
             <Analytics />
             <BrowserRouter>
-              <ErrorBoundary>
-                <TranslatedAppRoutes />
-                <CookieConsentBanner />
-              </ErrorBoundary>
+              <PartnerDemoProvider>
+                <ErrorBoundary>
+                  <PreviewNotice />
+                  <TranslatedAppRoutes />
+                  <CookieConsentBanner />
+                </ErrorBoundary>
+              </PartnerDemoProvider>
             </BrowserRouter>
           </ConsentProvider>
         </TranslationProvider>

@@ -1,4 +1,5 @@
 import React, { useEffect, useCallback, useRef, ComponentType } from 'react';
+import { isIsolatedPreview } from '../features/partnerPreview/sandbox';
 
 // --- TYPES & INTERFACES ---
 
@@ -94,7 +95,8 @@ const withAutoTranslation = <P extends object>(WrappedComponent: ComponentType<P
 
     // Fonction de traduction
     const translatePageInternal = async (language: string = currentGlobalLanguage) => {
-      if (isTranslating.current) return;
+      // Le service externe de traduction ne doit jamais recevoir le contenu de l'aperçu.
+      if (isIsolatedPreview() || isTranslating.current) return;
       isTranslating.current = true;
 
       try {

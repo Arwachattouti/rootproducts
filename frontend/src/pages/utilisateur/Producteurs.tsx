@@ -52,6 +52,9 @@ const Producteurs: React.FC = () => {
             Derrière chaque produit du terroir, il y a une personne, un lieu, un savoir-faire. Cette rubrique
             présente les fermes et producteurs partenaires de ROOT history — et leurs produits dans la boutique.
           </p>
+          <Link to="/partenaires" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#a9bda3] px-5 py-2.5 text-sm font-semibold text-[#315f32] hover:border-[#357A32]">
+            Devenir producteur partenaire <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
       </section>
 
@@ -93,7 +96,7 @@ const Producteurs: React.FC = () => {
                 Découvrir la boutique <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                to="/contact?subject=partenariat"
+                to="/partenaires"
                 className="inline-flex items-center gap-2 border border-[#4B2E05]/30 hover:border-[#357A32] text-[#4B2E05] font-seasons px-5 py-3 rounded-full transition-colors"
               >
                 Proposer un partenariat

@@ -21,6 +21,8 @@ const Breadcrumbs: React.FC = () => {
     privacy: 'Confidentialité',
     terms: 'CGV / CGU',
     product: 'Boutique',
+    partenaires: 'Partenaires',
+    candidature: 'Candidature',
   };
 
   return (

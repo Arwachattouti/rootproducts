@@ -30,6 +30,7 @@ import { assertProductionPaymentConfig } from './config/payment';
 import { csrfProtection, getCsrfToken } from './middleware/CsrfMiddleware';
 import { requestLogging } from './middleware/RequestLoggingMiddleware';
 import { healthCheck, selectRows } from './db/supabaseRest';
+import { isIsolatedPreview, previewIsolation } from './middleware/PreviewIsolation';
 
 dotenv.config({ quiet: true });
 setupLogging(); 
@@ -91,6 +92,10 @@ app.use(hpp());
 app.use(cacheHeaders);
 app.use(cacheSecurityHeaders);
 
+// Une prévisualisation ne doit jamais accéder à la base ou aux e-mails réels,
+// même si les variables d'environnement de production ont été partagées.
+app.use(['/api', '/uploads', '/sitemap.xml', '/robots.txt'], previewIsolation);
+
 // 4. Parsing Body (avant les routes)
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -142,7 +147,9 @@ const connectDB = async () => {
         logger.error('Connexion Supabase impossible (mode dégradé, pas d\'arrêt)', { error });
     }
 };
-connectDB(); 
+// Sur un hôte de prévisualisation, l'hôte n'est connu qu'à la requête :
+// aucun diagnostic de base au démarrage d'un environnement production ambigu.
+if (!isIsolatedPreview(undefined) && (process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV !== 'production')) connectDB();
 
 // Routes
 

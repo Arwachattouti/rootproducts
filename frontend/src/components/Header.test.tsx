@@ -40,10 +40,11 @@ describe('navigation et espace client', () => {
     expect(within(navigation).getByRole('link', { name: 'Blog' }).getAttribute('href')).toBe('/blog');
     expect(within(navigation).getByRole('link', { name: 'Notre histoire' }).getAttribute('href')).toBe('/about');
     expect(within(navigation).getAllByRole('link').map((link) => link.textContent?.trim())).toEqual([
-      'Accueil', 'Nos produits', 'Notre histoire', 'Blog',
+      'Accueil', 'Nos produits', 'Notre histoire', 'Blog', 'Partenaires',
     ]);
     expect(within(navigation).queryByRole('link', { name: 'Carte' })).toBeNull();
     expect(within(navigation).queryByText(/producteurs|ateliers|contact|conseils/i)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Devenir producteur partenaire' }).getAttribute('href')).toBe('/partenaires');
     expect(screen.getByRole('img', { name: 'ROOT history' }).getAttribute('src')).toBe('/images/logo-root-history.png');
   });
 
@@ -55,6 +56,7 @@ describe('navigation et espace client', () => {
       ['Nos produits', '/products'],
       ['Notre histoire', '/about'],
       ['Blog', '/blog'],
+      ['Partenaires', '/partenaires'],
     ];
 
     const desktop = screen.getByRole('navigation', { name: 'Navigation principale' });
@@ -103,7 +105,7 @@ describe('navigation et espace client', () => {
     expect(within(navigation).getByRole('link', { name: 'Blog' }).getAttribute('href')).toBe('/blog');
     expect(within(navigation).getByRole('link', { name: 'Notre histoire' }).getAttribute('href')).toBe('/about');
     expect(within(navigation).getAllByRole('link').map((link) => link.textContent?.trim())).toEqual([
-      'Accueil', 'Nos produits', 'Notre histoire', 'Blog',
+      'Accueil', 'Nos produits', 'Notre histoire', 'Blog', 'Partenaires',
     ]);
     expect(within(navigation).queryByRole('link', { name: 'Carte' })).toBeNull();
     expect(within(navigation).queryByText(/producteurs|ateliers|contact|conseils/i)).toBeNull();

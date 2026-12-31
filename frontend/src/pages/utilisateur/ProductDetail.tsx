@@ -280,6 +280,7 @@ const ProductDetail = () => {
                 <dt className="text-xs font-bold uppercase tracking-wider text-gray-500">Origine</dt>
                 <dd className="mt-1 font-seasons text-sm text-[#4B2E05] sm:text-base">{product.origin || 'Non renseignée'}</dd>
                 {producer?.slug && <dd className="mt-1"><Link to={`/producteurs/${producer.slug}`} className="text-sm font-medium text-[#357A32] underline underline-offset-4">Produit par {producer.name}{producer.locality ? ` · ${producer.locality}` : ''}</Link></dd>}
+                {producer?.isPartnerSeller && <dd className="mt-2 text-xs text-gray-600">Vendu par un producteur partenaire — <Link to="/partenaires" className="font-semibold text-[#357A32] underline underline-offset-2">devenir partenaire ?</Link></dd>}
               </div>
               {ingredients.length > 0 && (
                 <div className="col-span-2 border-t border-[#f0ede7] pt-4">

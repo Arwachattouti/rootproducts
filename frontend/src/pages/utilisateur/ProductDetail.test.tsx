@@ -168,6 +168,15 @@ describe('fiche produit et contrat de l’API', () => {
     renderRoutes();
     const producerLink = await screen.findByRole('link', { name: /Produit par Ferme des Oliviers/ });
     expect(producerLink.getAttribute('href')).toBe('/producteurs/ferme-olive');
+    expect(screen.queryByRole('link', { name: /devenir partenaire/i })).toBeNull();
+  });
+
+  it('réserve le lien partenaire aux produits explicitement vendus par un partenaire', async () => {
+    mockApi((request) => new URL(request.url).pathname.startsWith('/api/producers/')
+      ? jsonResponse({ success: true, data: { slug: 'ferme-olive', name: 'Ferme des Oliviers', locality: 'Sousse', isPartnerSeller: true } })
+      : jsonResponse({ success: true, data: product }));
+    renderRoutes();
+    expect((await screen.findByRole('link', { name: /devenir partenaire/i })).getAttribute('href')).toBe('/partenaires');
   });
 
   it('change le format, son prix et limite la quantité au stock disponible', async () => {

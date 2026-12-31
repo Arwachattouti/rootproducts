@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import ProtectedRoute from '../components/ProtectedRoute'; // Vérifiez le chemin
 import AdminLayout from '../components/AdminLayout'; // Vérifiez le chemin
@@ -42,10 +42,15 @@ import PrivacyPreferences from '../pages/utilisateur/PrivacyPreferences';
 import SiteMapPage from '../pages/utilisateur/SiteMapPage';
 import NotFound from '../pages/utilisateur/NotFound';
 import RouteMetadata from '../components/RouteMetadata';
+import { isIsolatedPreview } from '../features/partnerPreview/sandbox';
 import Login from '../pages/authentification/Login';
 import Register from '../pages/authentification/Register';
 import ForgotPassword from '../pages/authentification/ForgotPassword';
 import ResetPassword from '../pages/authentification/ResetPassword';
+const Partenaires = lazy(() => import('../pages/utilisateur/Partenaires'));
+const PartnerApplication = lazy(() => import('../pages/utilisateur/PartnerApplication'));
+const PartnerApplicationsPreview = lazy(() => import('../pages/admin/PartnerApplicationsPreview'));
+const ProducerPortalPreview = lazy(() => import('../pages/utilisateur/ProducerPortalPreview'));
 const AdminProducts = lazy(() => import('../pages/admin/AdminProducts'));
 const AdminOrders = lazy(() => import('../pages/admin/AdminOrders'));
 const AdminCustomers = lazy(() => import('../pages/admin/AdminCustomers'));
@@ -61,6 +66,12 @@ const AdminReturns = lazy(() => import('../pages/admin/AdminReturns'));
 const AdminProducers = lazy(() => import('../pages/admin/AdminProducers'));
 const AdminWorkshops = lazy(() => import('../pages/admin/AdminWorkshops'));
 
+const PartnerPage = ({ children }: { children: ReactNode }) => (
+  <Suspense fallback={<div role="status" className="p-8 text-center text-[#4B2E05]">Chargement de la page…</div>}>
+    {children}
+  </Suspense>
+);
+
 const AppRoutes = () => {
   usePageTracker(); // Active le suivi global ici, à l'intérieur du Router
   return (
@@ -72,6 +83,9 @@ const AppRoutes = () => {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        {/* Parcours fictifs, jamais accessibles depuis la production. */}
+        <Route path="/producteur" element={isIsolatedPreview() ? <PartnerPage><ProducerPortalPreview /></PartnerPage> : <NotFound />} />
+        <Route path="/apercu/candidatures" element={isIsolatedPreview() ? <PartnerPage><PartnerApplicationsPreview /></PartnerPage> : <NotFound />} />
         {/* Admin routes */}
         <Route path="/admin" element={
           <ProtectedRoute requireAdmin>
@@ -109,6 +123,8 @@ const AppRoutes = () => {
                 <Route path="/carte" element={<Carte />} />
                 <Route path="/producteurs" element={<Producteurs />} />
                 <Route path="/producteurs/:slug" element={<PortraitProducteur />} />
+                <Route path="/partenaires" element={<PartnerPage><Partenaires /></PartnerPage>} />
+                <Route path="/partenaires/candidature" element={<PartnerPage><PartnerApplication /></PartnerPage>} />
                 <Route path="/ateliers" element={<Ateliers />} />
                 <Route path="/ateliers/:slug" element={<AtelierDetail />} />
                 <Route path="/atelier-producteurs" element={<AtelierProducteurs />} />

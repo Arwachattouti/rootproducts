@@ -1,6 +1,7 @@
 import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router-dom';
 import { getSiteUrl } from '../config/company';
+import { isIsolatedPreview } from '../features/partnerPreview/sandbox';
 
 const publicTitles: Record<string, string> = {
   '/': 'Produits du terroir tunisien',
@@ -10,6 +11,7 @@ const publicTitles: Record<string, string> = {
   '/blog': 'Blog',
   '/carte': 'Carte des producteurs',
   '/producteurs': 'Nos producteurs',
+  '/partenaires': 'Devenir producteur partenaire',
   '/plan-du-site': 'Plan du site',
 };
 
@@ -17,12 +19,14 @@ const privatePatterns = [
   /^\/admin(?:\/|$)/, /^\/login$/, /^\/register$/, /^\/forgot-password$/, /^\/reset-password$/,
   /^\/account$/, /^\/panier$/, /^\/paiement$/, /^\/mes-commandes$/, /^\/commande(?:\/|$)/,
   /^\/order-success$/, /^\/order-confirmation$/,
+  /^\/producteur(?:\/|$)/, /^\/apercu(?:\/|$)/, /^\/partenaires(?:\/|$)/,
 ];
 
 const RouteMetadata = () => {
   const { pathname } = useLocation();
   const siteUrl = getSiteUrl();
-  const isPrivate = privatePatterns.some((pattern) => pattern.test(pathname));
+  // Les conditions partenaires étant incomplètes, ces pages restent noindex.
+  const isPrivate = isIsolatedPreview() || privatePatterns.some((pattern) => pattern.test(pathname));
   const staticTitle = publicTitles[pathname];
   const dynamicTitle = pathname.startsWith('/product/') ? 'Produit' : pathname.startsWith('/blog/') ? 'Article' : 'ROOT history';
   const title = `${staticTitle || dynamicTitle} | ROOT history`;

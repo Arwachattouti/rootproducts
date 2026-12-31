@@ -336,6 +336,8 @@ export interface Producer {
   status: 'draft' | 'published';
   displayOrder?: number;
   productIds?: string[];
+  /** Vrai uniquement lorsque le producteur est identifié comme vendeur partenaire. */
+  isPartnerSeller?: boolean;
 }
 
 export interface ProducerPayload {

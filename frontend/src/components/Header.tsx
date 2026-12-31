@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Menu, Search, ShoppingCart, User, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, Menu, Search, ShoppingCart, User, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import BrandLogo from './BrandLogo';
@@ -19,6 +19,7 @@ const categories = [
 const navLinks = [
   { name: 'Notre histoire', path: '/about' },
   { name: 'Blog', path: '/blog' },
+  { name: 'Partenaires', path: '/partenaires' },
 ];
 
 const desktopLink = 'whitespace-nowrap font-seasons text-base xl:text-lg text-[#4B2E05] hover:text-[#357A32] transition-colors';
@@ -223,6 +224,15 @@ const Header: React.FC = () => {
           >
             {isMenuOpen ? <X className="h-7 w-7" /> : <Menu className="h-7 w-7" />}
           </button>
+        </div>
+      </div>
+
+      <div className="border-t border-[#eef1eb] bg-[#f8faf7] px-4">
+        <div className="mx-auto flex min-h-11 max-w-[1800px] items-center justify-center gap-4 sm:justify-end">
+          <span className="hidden text-xs text-[#61735d] sm:inline">Vous cultivez ou créez des produits du terroir ?</span>
+          <Link to="/partenaires" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#a9bda3] bg-white px-3 py-1.5 text-xs font-semibold text-[#315f32] hover:border-[#357A32] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#357A32]">
+            Devenir producteur partenaire <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
         </div>
       </div>
 

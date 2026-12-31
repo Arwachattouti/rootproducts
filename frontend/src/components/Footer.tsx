@@ -123,6 +123,7 @@ const Footer: React.FC = () => {
                 { name: 'Nos produits', path: '/products' },
                 { name: 'Notre histoire', path: '/about' },
                 { name: 'Blog', path: '/blog' },
+                { name: 'Devenir partenaire', path: '/partenaires' },
                 { name: 'Questions fréquentes', path: '/faq' },
                 { name: 'Livraison et retours', path: '/livraison-retours' },
                 { name: 'Plan du site', path: '/plan-du-site' },

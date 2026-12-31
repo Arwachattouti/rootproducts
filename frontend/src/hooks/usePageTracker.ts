@@ -6,6 +6,7 @@ import { selectUser } from '../state/slices/userSlice';
 import { v4 as uuidv4 } from 'uuid';
 import { useConsent } from '../context/consentContext';
 import { runIfAnalyticsAllowed } from '../utils/trackingConsent';
+import { isIsolatedPreview } from '../features/partnerPreview/sandbox';
 
 export const usePageTracker = () => {
   const location = useLocation();
@@ -15,6 +16,7 @@ export const usePageTracker = () => {
   const { consent } = useConsent();
 
   useEffect(() => {
+    if (isIsolatedPreview()) return;
     runIfAnalyticsAllowed(consent, () => {
     // 1. Gérer le visitorId pour le tracking anonyme
     let visitorId = localStorage.getItem('visitorId');
