@@ -1,18 +1,25 @@
 # Préproduction Supabase séparée — préparation sans création
 
-**État : préparée sur le papier, pas créée ni reliée à l’aperçu.** La propriétaire autorise sa préparation sous réserve de valider les éventuels coûts. Le plan et les droits de facturation de l’organisation n’ont pas été déterminés par le connecteur ; aucun montant propre au compte n’est confirmé et aucun budget n’a été approuvé. Ne pas créer de ressource payante ni changer l’abonnement avant accord explicite.
+**État : préparée sur le papier, pas créée ni reliée à l’aperçu.** La propriétaire souhaite vérifier d’abord une option gratuite ; si elle n’est pas possible, aucun coût n’est autorisé sans nouvel accord. Le connecteur montre une organisation et un projet accessibles, mais ne fournit ni le forfait ni l’éligibilité ou les droits de facturation : une seule base visible ne garantit donc pas qu’une place gratuite soit disponible. Ne pas créer de ressource payante, changer l’abonnement ou modifier une organisation existante avant accord explicite.
 
 ## Coûts publics à confirmer avant décision
 
 Tarifs Supabase consultés le 30 décembre 2026, en dollars américains :
 
-- Le plan Free annonce jusqu’à deux projets actifs et une mise en pause après une semaine d’inactivité [1](https://supabase.com/pricing). La disponibilité d’une place gratuite, le plan de l’organisation et l’éligibilité du compte n’ont pas été vérifiés.
+- Le plan Free annonce jusqu’à deux projets actifs et une mise en pause après une semaine d’inactivité [1](https://supabase.com/pricing). Le plafond tient compte des projets Free dans les organisations dont les propriétaires ou administrateurs concernés sont membres, et les forfaits Free et payants ne peuvent pas être mélangés dans une même organisation [3](https://supabase.com/docs/guides/platform/billing-on-supabase) [5](https://supabase.com/docs/guides/platform/billing-faq.md). La disponibilité d’une place, le plan de l’organisation et l’éligibilité du compte restent inconnus.
 - Le plan Pro est annoncé à partir de 25 USD/mois ; un projet supplémentaire est annoncé à partir de 10 USD/mois en Micro [1](https://supabase.com/pricing). La facture effective dépend du plan de l’organisation, des crédits encore disponibles, de la taille choisie, de l’usage, des taxes et des options.
 - Une branche de prévisualisation Micro commence à 0,01344 USD/heure de calcul : environ 0,40 USD pour 30 heures ou 9,68 USD pour 720 heures, **hors abonnement, autres usages et taxes**. Le crédit de calcul ne couvre pas le calcul des branches et le plafond de dépenses ne les couvre pas [2](https://supabase.com/docs/guides/platform/manage-your-usage/branching). Ces montants sont des estimations de tarif public, pas un devis ni un plafond garanti.
 
 La liste en lecture seule montre un environnement nommé `audit-phase2-test`, associé à une autre branche Git et signalé actif. Son statut de facturation réel et son usage ne sont pas connus. Il n’a pas été modifié ; ne pas le supprimer, le rattacher ou l’utiliser pour cette branche sans décision distincte.
 
-## Proposition de préparation après accord sur le budget
+## Vérifications encore nécessaires pour l’option gratuite
+
+1. Dans Supabase, consulter **Billing → Subscription Plan** pour connaître le forfait de l’organisation, puis vérifier l’éligibilité et le prix annoncé d’un nouveau projet **sans confirmer sa création**. Ne transmettre ni identifiant secret, ni mot de passe, ni donnée de paiement.
+2. Si l’organisation est payante, un projet Free ne peut pas y être mélangé : il faudrait une organisation Free distincte et une place éligible. Le connecteur de cette conversation ne propose pas la création d’organisation.
+3. Même sur Free, deux projets d’une même organisation partagent certains quotas. Un environnement séparé par organisation est préférable pour éviter que les essais n’épuisent des quotas utilisés par la boutique ; l’éligibilité au nombre de projets gratuits reste comptée selon les règles Supabase [3](https://supabase.com/docs/guides/platform/billing-on-supabase). Ne pas tester en charge la production ni créer de risque sur ses quotas.
+4. La gratuité et les droits doivent être confirmés dans le tableau de bord avant toute création. Aucune ressource n’a été créée et le projet existant n’a pas été modifié.
+
+## Proposition de préparation après vérification de la gratuité ou accord sur le budget
 
 1. Privilégier un projet de préproduction distinct pour une durée longue, ou une branche temporaire pour un test court, après confirmation du plan, des droits, de la durée, du coût et des conditions de suppression. Ne copier aucune donnée ni aucun fichier de production.
 2. Créer une base, un stockage, des utilisateurs et des identifiants distincts. Les secrets restent dans le gestionnaire sécurisé approprié, jamais dans le dépôt, les journaux, les URL ou la conversation. Si l’outil de création exige un mot de passe visible dans ses arguments, utiliser une procédure sécurisée plutôt que le divulguer.
