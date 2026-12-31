@@ -1,6 +1,6 @@
 # Préproduction Supabase séparée — préparation sans création
 
-**État : préparée sur le papier, pas créée ni reliée à l’aperçu.** La propriétaire souhaite vérifier d’abord une option gratuite ; si elle n’est pas possible, aucun coût n’est autorisé sans nouvel accord. Le connecteur montre une organisation et un projet accessibles, mais ne fournit ni le forfait ni l’éligibilité ou les droits de facturation : une seule base visible ne garantit donc pas qu’une place gratuite soit disponible. Ne pas créer de ressource payante, changer l’abonnement ou modifier une organisation existante avant accord explicite.
+**État : préparée sur le papier, pas créée ni reliée à l’aperçu.** La propriétaire souhaite d’abord une option gratuite ; aucun coût n’est autorisé sans nouvel accord. Elle indique que l’organisation `rootproducts` est sur le forfait Free. Le connecteur montre une organisation et un projet accessibles, mais ne fournit ni le forfait ni l’éligibilité ou les droits de facturation : une seule base visible ne garantit donc pas qu’une place gratuite soit disponible. Ne pas créer de ressource payante, changer l’abonnement ou modifier une organisation existante avant accord explicite.
 
 ## Coûts publics à confirmer avant décision
 
@@ -14,10 +14,10 @@ La liste en lecture seule montre un environnement nommé `audit-phase2-test`, as
 
 ## Vérifications encore nécessaires pour l’option gratuite
 
-1. Dans Supabase, consulter **Billing → Subscription Plan** pour connaître le forfait de l’organisation, puis vérifier l’éligibilité et le prix annoncé d’un nouveau projet **sans confirmer sa création**. Ne transmettre ni identifiant secret, ni mot de passe, ni donnée de paiement.
-2. Si l’organisation est payante, un projet Free ne peut pas y être mélangé : il faudrait une organisation Free distincte et une place éligible. Le connecteur de cette conversation ne propose pas la création d’organisation.
+1. La propriétaire indique que l’organisation actuelle est en **Free** ; le connecteur ne permet pas de vérifier directement cette information. L’éligibilité à un projet gratuit supplémentaire et le prix affiché au moment de la création restent à vérifier dans le tableau de bord. Ne transmettre ni identifiant secret, ni mot de passe, ni donnée de paiement.
+2. Le connecteur ne propose pas la création d’une organisation et la création d’un projet exige un mot de passe dans ses arguments visibles. Pour éviter de divulguer un secret, faire créer par la propriétaire une organisation Free et un projet vides via le tableau de bord, uniquement si Supabase confirme la gratuité et qu’elle souhaite poursuivre. Ne pas copier les données de production ni changer son forfait ; si l’écran indique un coût ou une place indisponible, s’arrêter.
 3. Même sur Free, deux projets d’une même organisation partagent certains quotas. Un environnement séparé par organisation est préférable pour éviter que les essais n’épuisent des quotas utilisés par la boutique ; l’éligibilité au nombre de projets gratuits reste comptée selon les règles Supabase [3](https://supabase.com/docs/guides/platform/billing-on-supabase). Ne pas tester en charge la production ni créer de risque sur ses quotas.
-4. La gratuité et les droits doivent être confirmés dans le tableau de bord avant toute création. Aucune ressource n’a été créée et le projet existant n’a pas été modifié.
+4. Une fois le projet vide créé, le retrouver par la liste des projets du connecteur et vérifier son identité avant toute configuration ou migration. La gratuité, les droits et l’isolation complète des services restent à contrôler. À ce stade aucune ressource n’a été créée et le projet existant n’a pas été modifié.
 
 ## Proposition de préparation après vérification de la gratuité ou accord sur le budget
 
