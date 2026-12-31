@@ -1,3 +1,4 @@
+import { getApiErrorMessage } from '../../utils/apiError';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Pencil, Plus, Search, Trash2 } from 'lucide-react';
@@ -149,8 +150,8 @@ const AdminProducers: React.FC = () => {
         setFeedback({ type: 'ok', text: 'Producteur enregistré.' });
       }
       closePanel();
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Enregistrement impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: getApiErrorMessage(error, 'Enregistrement impossible.') });
     }
   };
 
@@ -164,8 +165,8 @@ const AdminProducers: React.FC = () => {
         type: 'ok',
         text: producer.status === 'published' ? 'Producteur retiré du site.' : 'Producteur publié.',
       });
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Changement de statut impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: getApiErrorMessage(error, 'Changement de statut impossible.') });
     }
   };
 
@@ -176,8 +177,8 @@ const AdminProducers: React.FC = () => {
       await deleteProducer(toDelete.id).unwrap();
       setFeedback({ type: 'ok', text: 'Producteur supprimé.' });
       setToDelete(null);
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Suppression impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: getApiErrorMessage(error, 'Suppression impossible.') });
       setToDelete(null);
     } finally {
       setDeleting(false);

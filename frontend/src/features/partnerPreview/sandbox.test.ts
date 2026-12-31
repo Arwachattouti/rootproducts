@@ -15,6 +15,10 @@ describe('transport de l’aperçu isolé', () => {
     expect((await products.json()).data).toEqual([]);
     const featured = await fetch('/api/products/featured');
     expect((await featured.json()).data).toEqual([]);
+    const catalogue = await fetch('/api/products/catalog/search?page=2&limit=10');
+    expect(await catalogue.json()).toEqual({
+      data: [], pagination: { page: 2, limit: 10, total: 0, pages: 0, hasNextPage: false, hasPreviousPage: true }, maxPrice: null,
+    });
     const producers = await fetch('/api/producers');
     expect((await producers.json()).data).toEqual([]);
     const oldProduct = await fetch('/api/products/produit-apercu');

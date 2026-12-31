@@ -29,6 +29,7 @@ const fixtures = vi.hoisted(() => ({
 }));
 vi.mock('../state/apiService', () => ({
   useGetProductsQuery: () => ({ data: [], isLoading: false }),
+  useGetCatalogPageQuery: () => ({ currentData: { data: [], pagination: { page: 1, limit: 20, total: 0, pages: 0, hasNextPage: false, hasPreviousPage: false }, maxPrice: null }, isLoading: false, isFetching: false, refetch: fixtures.refetch }),
   useGetBlogsQuery: () => fixtures.blogsResult,
   useGetBlogDetailsQuery: () => fixtures.blogResult,
   useGetProducerBySlugQuery: () => fixtures.producerResult,

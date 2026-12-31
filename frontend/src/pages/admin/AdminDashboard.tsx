@@ -21,8 +21,12 @@ interface DashboardStats {
   totalProducts: number;
   lowStockProducts: number;
   pendingReturns: number;
-  recentOrders: any[];
-  inventoryAlerts: any[];
+  recentOrders?: {
+    id?: string; _id?: string; orderNumber?: number | null; isDemo?: boolean;
+    status: string; createdAt?: string; total: number;
+    user?: { firstName?: string; lastName?: string };
+  }[];
+  inventoryAlerts?: { id?: string; product?: string; name?: string; currentStock?: number }[];
 }
 
 const ORDER_STATUS: Record<string, { label: string; tone: BadgeTone }> = {
@@ -143,7 +147,7 @@ const AdminDashboard: React.FC = () => {
                     <div className="-mx-5 overflow-x-auto sm:-mx-6">
                       <table className="w-full text-left">
                         <tbody>
-                          {stats.recentOrders.slice(0, 5).map((order: any, index: number) => {
+                          {stats.recentOrders.slice(0, 5).map((order, index) => {
                             const status = ORDER_STATUS[order.status] || { label: order.status, tone: 'neutral' as BadgeTone };
                             return (
                               <tr key={order.id || order._id || index} className={ADMIN_ROW}>
@@ -185,7 +189,7 @@ const AdminDashboard: React.FC = () => {
                   <AdminSectionTitle title="Alertes de stock" icon={<AlertTriangle className="h-4 w-4" aria-hidden="true" />} />
                   {stats.inventoryAlerts?.length ? (
                     <ul className="space-y-2">
-                      {stats.inventoryAlerts.slice(0, 6).map((alert: any, index: number) => (
+                      {stats.inventoryAlerts.slice(0, 6).map((alert, index) => (
                         <li
                           key={alert.id || index}
                           className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-3 py-2"

@@ -1,48 +1,83 @@
 // frontend/src/pages/Products.tsx
-import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import {
   Grid, List, Loader2, AlertCircle,
   SlidersHorizontal, Check, X, Filter, Tag, Search
 } from 'lucide-react';
 import ProductCard from '../../components/ProductCard';
-import { useGetProductsQuery } from '../../state/apiService';
+import { useGetCatalogPageQuery } from '../../state/apiService';
 import { Helmet } from 'react-helmet-async';
 import { getCanonicalUrl } from '../../utils/canonical';
-import { getProductPriceRange, getVariationPrice, readMoneyAmount } from '../../utils/pricing';
-import { getProductStockStatus } from '../../utils/stock';
+import { readCatalogFilters, updateCatalogParam } from '../../utils/catalogFilters';
 
 const Products: React.FC = () => {
   const canonical = getCanonicalUrl('/products');
   const [searchParams, setSearchParams] = useSearchParams();
-  const [selectedCategory, setSelectedCategory] = useState<string>(
-    searchParams.get('category') || ''
-  );
-  // C-04 : la recherche du Header arrive via ?search= — on la branche enfin.
-  const [searchTerm, setSearchTerm] = useState<string>(
-    searchParams.get('search') || ''
-  );
-  const [sortBy, setSortBy] = useState<string>('default');
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const filters = readCatalogFilters(searchParams);
+  const selectedCategory = filters.category || '';
+  const urlSearch = (searchParams.get('search') || '').slice(0, 200);
+  const [searchTerm, setSearchTerm] = useState(urlSearch);
+  const previousUrlSearch = useRef(urlSearch);
+  const pendingSearchNavigation = useRef<string | null>(null);
+  const sortBy = filters.sortBy || 'default';
+  const onlyInStock = Boolean(filters.inStock);
+  const onlyDiscounted = Boolean(filters.discounted);
+  const priceFilter = filters.maxPrice ?? null;
+  const page = filters.page || 1;
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [onlyInStock, setOnlyInStock] = useState<boolean>(false);
-  const [onlyDiscounted, setOnlyDiscounted] = useState<boolean>(false); 
-  // null = aucun filtre de prix demandé ; les prix inconnus restent visibles.
-  const [priceFilter, setPriceFilter] = useState<number | null>(null);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
-  const { data: products = [], isLoading, error } = useGetProductsQuery();
-  const maxPriceLimit = useMemo(() => products.reduce<number | null>((max, product) => {
-    const range = getProductPriceRange(product);
-    return range ? Math.max(max ?? 0, range.max) : max;
-  }, null), [products]);
-  const priceRange = priceFilter === null ? (maxPriceLimit ?? 0) : Math.min(priceFilter, maxPriceLimit ?? 0);
-  const priceFilterActive = priceFilter !== null && maxPriceLimit !== null && priceFilter < maxPriceLimit;
-
-  // Les liens du menu et la recherche peuvent modifier l'URL sans remonter la page.
+  // La saisie est locale et immédiate : le routeur ne doit pas perdre de
+  // caractères lorsque plusieurs touches arrivent avant une navigation React.
+  // L'URL et la requête ne sont actualisées qu'après une pause de 250 ms.
   useEffect(() => {
-    setSelectedCategory(searchParams.get('category') || '');
-    setSearchTerm(searchParams.get('search') || '');
-  }, [searchParams]);
+    const searchChanged = previousUrlSearch.current !== urlSearch;
+    previousUrlSearch.current = urlSearch;
+    // Une réponse du routeur à notre propre saisie ne doit pas effacer une
+    // nouvelle touche arrivée entre le déclenchement et la navigation.
+    if (navigationType === 'REPLACE' && pendingSearchNavigation.current === urlSearch) {
+      pendingSearchNavigation.current = null;
+      return;
+    }
+    if (searchChanged || navigationType === 'POP') {
+      pendingSearchNavigation.current = null;
+      setSearchTerm(urlSearch);
+    }
+  }, [location.key, navigationType, urlSearch]);
+  useEffect(() => {
+    if (searchTerm === urlSearch) return;
+    const timer = window.setTimeout(() => {
+      pendingSearchNavigation.current = searchTerm;
+      setSearchParams((previous) => updateCatalogParam(previous, 'search', searchTerm || null), { replace: true });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm, urlSearch, setSearchParams]);
+
+  const { currentData: catalog, isLoading, isFetching, error, refetch } = useGetCatalogPageQuery(filters);
+  const processedProducts = catalog?.data ?? [];
+  const totalProducts = catalog?.pagination.total ?? 0;
+  const maxPriceLimit = catalog?.maxPrice ?? null;
+  const priceRange = priceFilter === null ? (maxPriceLimit ?? 0) : Math.min(priceFilter, maxPriceLimit ?? 0);
+  const priceFilterActive = priceFilter !== null;
+  const searchPending = searchTerm.trim() !== (filters.search || '');
+  const resultsPending = searchPending || (isFetching && !catalog);
+
+  const updateFilter = (key: string, value: string | null, replace = false) => {
+    setSearchParams((previous) => updateCatalogParam(previous, key, value), { replace });
+  };
+
+  // Le tiroir mobile peut aussi être fermé au clavier.
+  useEffect(() => {
+    if (!isFilterOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsFilterOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [isFilterOpen]);
 
   // Bloquer le scroll du body quand le drawer est ouvert
   useEffect(() => {
@@ -103,109 +138,16 @@ const Products: React.FC = () => {
     { value: 'price-desc', label: 'Prix décroissant' },
   ];
 
-  const processedProducts = useMemo(() => {
-    let result = [...products];
-
-    // C-04 : filtrage par terme de recherche (nom, description, catégorie, marque)
-    const term = searchTerm.trim().toLowerCase();
-    if (term) {
-      result = result.filter((p) =>
-        [p.name, p.description, p.category, p.brand]
-          .filter(Boolean)
-          .some((field) => String(field).toLowerCase().includes(term))
-      );
-    }
-
-    if (selectedCategory) {
-      const categoryConfig = categories.find(
-        (c) =>
-          (Array.isArray(c.value) ? c.value.join(',') : c.value) ===
-          selectedCategory
-      );
-      if (categoryConfig) {
-        const val = categoryConfig.value;
-        result = result.filter((p) =>
-          Array.isArray(val) ? val.includes(p.category) : p.category === val
-        );
-      }
-    }
-
-    if (onlyInStock) {
-      result = result.filter((p) => getProductStockStatus(p) === 'available');
-    }
-
-    // Un prix inconnu n'est ni zéro ni une preuve qu'il satisfait le filtre.
-    if (priceFilterActive) {
-      result = result.filter((p) => {
-        const range = getProductPriceRange(p);
-        return range !== null && range.min <= priceRange;
-      });
-    }
-
-    if (onlyDiscounted) {
-      result = result.filter((p) => {
-        const range = getProductPriceRange(p);
-        if (!range) return false;
-        if (Array.isArray(p.variations) && p.variations.length) {
-          return p.variations.some((variation) => {
-            const original = readMoneyAmount(variation.originalPrice);
-            const current = getVariationPrice(p.price, variation.price);
-            return original !== null && current !== null && original > current;
-          });
-        }
-        const original = readMoneyAmount(p.originalPrice);
-        return original !== null && original > range.min;
-      });
-    }
-
-    return result.sort((a, b) => {
-      if (sortBy === 'name') return a.name.localeCompare(b.name);
-      if (sortBy !== 'price-asc' && sortBy !== 'price-desc') return 0;
-      const priceA = getProductPriceRange(a)?.min;
-      const priceB = getProductPriceRange(b)?.min;
-      if (priceA === undefined) return priceB === undefined ? 0 : 1;
-      if (priceB === undefined) return -1;
-      return sortBy === 'price-asc' ? priceA - priceB : priceB - priceA;
-    });
-  }, [products, categories, selectedCategory, searchTerm, sortBy, onlyInStock, onlyDiscounted, priceRange, priceFilterActive]);
-
   const handleCategoryChange = (categoryValue: string | string[]) => {
-    const valueToStore = Array.isArray(categoryValue)
-      ? categoryValue.join(',')
-      : categoryValue;
-    setSelectedCategory(valueToStore);
-    if (valueToStore) {
-      setSearchParams({ category: valueToStore });
-    } else {
-      setSearchParams({});
-    }
-    // Fermer le drawer sur mobile après sélection
+    updateFilter('category', Array.isArray(categoryValue) ? categoryValue.join(',') : categoryValue);
     setIsFilterOpen(false);
   };
 
-  const handleResetFilters = () => {
-    setSelectedCategory('');
-    setSearchTerm('');
-    setOnlyInStock(false);
-    setPriceFilter(null);
-     setOnlyDiscounted(false);
-    setSortBy('default');
-    setSearchParams({});
-  };
-
-  const handleSearchChange = (value: string) => {
-    setSearchTerm(value);
-    const params = new URLSearchParams(searchParams);
-    if (value.trim()) {
-      params.set('search', value.trim());
-    } else {
-      params.delete('search');
-    }
-    setSearchParams(params);
-  };
+  const handleResetFilters = () => { setSearchTerm(''); setSearchParams({}); };
+  const handleSearchChange = (value: string) => setSearchTerm(value);
 
   // ── État de chargement ──
-  if (isLoading) {
+  if (isLoading && !catalog) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center">
         <Loader2 className="h-8 w-8 sm:h-10 sm:w-10 animate-spin text-[#357A32]" />
@@ -223,9 +165,10 @@ const Products: React.FC = () => {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4">
         <AlertCircle className="h-8 w-8 text-red-500 mb-3" />
-        <p className="text-red-600 text-sm sm:text-base text-center">
+        <p role="alert" className="text-red-600 text-sm sm:text-base text-center">
           {errorMessage}
         </p>
+        <button type="button" onClick={() => refetch()} className="mt-4 rounded-xl bg-[#357A32] px-5 py-3 text-white">Réessayer</button>
       </div>
     );
   }
@@ -233,6 +176,12 @@ const Products: React.FC = () => {
   // ── Composant Sidebar / Filtres (réutilisé desktop + drawer mobile) ──
   const FilterContent = () => (
     <div className="space-y-6 sm:space-y-8 lg:space-y-10">
+      <div className="hidden lg:block">
+        <label htmlFor="catalog-search" className="mb-2 block text-xs font-bold uppercase text-[#4B2E05]">Rechercher dans le catalogue</label>
+        <input id="catalog-search" type="search" maxLength={200} value={searchTerm}
+          onChange={(event) => handleSearchChange(event.target.value)}
+          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" placeholder="Nom, catégorie, marque…" />
+      </div>
       {/* Stock & Prix */}
       <div
         className="
@@ -252,7 +201,7 @@ const Products: React.FC = () => {
             type="button"
             aria-label="Afficher seulement les produits en stock"
             aria-pressed={onlyInStock}
-            onClick={() => setOnlyInStock(!onlyInStock)}
+            onClick={() => updateFilter('inStock', onlyInStock ? null : 'true')}
             className={`
               relative inline-flex items-center rounded-full
               transition-colors
@@ -277,7 +226,7 @@ const Products: React.FC = () => {
           <span className="text-xs sm:text-sm font-bold text-[#4B2E05] flex items-center gap-2">
             <Tag className="w-3.5 h-3.5 text-rose-500" /> EN PROMOTION
           </span>
-          <button type="button" aria-label="Afficher seulement les produits en promotion" aria-pressed={onlyDiscounted} onClick={() => setOnlyDiscounted(!onlyDiscounted)} className={`relative inline-flex items-center rounded-full transition-colors h-5 w-10 sm:h-6 sm:w-11 ${onlyDiscounted ? 'bg-rose-500' : 'bg-gray-200'}`}>
+          <button type="button" aria-label="Afficher seulement les produits en promotion" aria-pressed={onlyDiscounted} onClick={() => updateFilter('discounted', onlyDiscounted ? null : 'true')} className={`relative inline-flex items-center rounded-full transition-colors h-5 w-10 sm:h-6 sm:w-11 ${onlyDiscounted ? 'bg-rose-500' : 'bg-gray-200'}`}>
             <span className={`inline-block rounded-full bg-white transition-transform h-3 w-3 sm:h-4 sm:w-4 ${onlyDiscounted ? 'translate-x-5 sm:translate-x-6' : 'translate-x-1'}`} />
           </button>
         </div>
@@ -300,7 +249,10 @@ const Products: React.FC = () => {
             value={priceRange}
             disabled={maxPriceLimit === null || maxPriceLimit === 0}
             aria-label="Prix maximum"
-            onChange={(e) => setPriceFilter(Number(e.target.value))}
+            onChange={(e) => {
+              const value = Number(e.target.value);
+              updateFilter('maxPrice', maxPriceLimit !== null && value >= maxPriceLimit ? null : String(value), true);
+            }}
             className="
               w-full h-1 sm:h-1.5
               bg-gray-200 rounded-lg
@@ -308,6 +260,7 @@ const Products: React.FC = () => {
               accent-[#357A32]
             "
           />
+          {priceFilterActive && <button type="button" onClick={() => updateFilter('maxPrice', null)} className="text-xs text-[#357A32] underline">Effacer le prix maximum</button>}
           <div className="flex justify-between text-[9px] sm:text-[10px] text-gray-400">
             <span>0 DT</span>
             <span>{maxPriceLimit === null ? 'Non renseigné' : `${maxPriceLimit.toFixed(3)} DT`}</span>
@@ -467,6 +420,8 @@ const Products: React.FC = () => {
         >
           <button
             onClick={() => setIsFilterOpen(true)}
+            aria-expanded={isFilterOpen}
+            aria-controls="catalog-filters"
             className="
               flex items-center gap-1.5 sm:gap-2
               font-bold text-xs sm:text-sm text-[#4B2E05]
@@ -475,7 +430,7 @@ const Products: React.FC = () => {
             <Filter className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#357A32]" />
             Filtres
             {/* Badge compteur de filtres actifs */}
-            {(selectedCategory || onlyInStock || onlyDiscounted || priceFilterActive) && (
+            {(selectedCategory || searchTerm.trim() || onlyInStock || onlyDiscounted || priceFilterActive) && (
               <span
                 className="
                   bg-[#357A32] text-white
@@ -503,6 +458,7 @@ const Products: React.FC = () => {
             <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#357A32]" />
             <input
               type="search"
+              maxLength={200}
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder="Rechercher un produit…"
@@ -515,7 +471,7 @@ const Products: React.FC = () => {
 
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
+            onChange={(e) => updateFilter('sortBy', e.target.value === 'default' ? null : e.target.value)}
             aria-label="Trier les produits"
             className="
               w-[92px] shrink-0 bg-transparent outline-none sm:w-auto
@@ -550,7 +506,7 @@ const Products: React.FC = () => {
           )}
 
           {/* Drawer mobile + Sidebar desktop */}
-          <aside
+          <aside id="catalog-filters"
             className={`
               fixed top-0 left-0 bottom-0 z-[110]
               w-[85vw] max-w-[320px]
@@ -561,7 +517,7 @@ const Products: React.FC = () => {
               lg:z-0 lg:w-64 xl:w-72
               lg:max-w-none lg:transform-none
               lg:bg-transparent lg:overflow-visible
-              ${isFilterOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+              ${isFilterOpen ? 'translate-x-0' : 'invisible -translate-x-full lg:visible lg:translate-x-0'}
             `}
           >
             {/* Header du drawer mobile */}
@@ -578,6 +534,7 @@ const Products: React.FC = () => {
               </h2>
               <button
                 onClick={() => setIsFilterOpen(false)}
+                aria-label="Fermer les filtres"
                 className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
               >
                 <X className="h-5 w-5 sm:h-6 sm:w-6" />
@@ -587,7 +544,7 @@ const Products: React.FC = () => {
             {/* Contenu des filtres */}
             <div className="p-4 sm:p-6 lg:p-0">
               <div className="lg:sticky lg:top-24">
-                <FilterContent />
+                {FilterContent()}
 
                 {/* Bouton "Voir les résultats" — mobile seulement */}
                 <button
@@ -604,8 +561,8 @@ const Products: React.FC = () => {
                     active:scale-[0.98]
                   "
                 >
-                  Voir {processedProducts.length} produit
-                  {processedProducts.length > 1 ? 's' : ''}
+                  Voir {totalProducts} produit
+                  {totalProducts > 1 ? 's' : ''}
                 </button>
               </div>
             </div>
@@ -628,18 +585,19 @@ const Products: React.FC = () => {
               {/* Compteur de produits */}
               <div className="text-xs sm:text-sm md:text-base">
                 <span className="text-[#4B2E05] font-seasons font-bold">
-                  {processedProducts.length}
+                  {totalProducts}
                 </span>{' '}
                 <span className="text-gray-500">
-                  produit{processedProducts.length > 1 ? 's' : ''}
+                  produit{totalProducts > 1 ? 's' : ''}
                 </span>
               </div>
 
               <div className="flex items-center gap-2 sm:gap-4">
                 {/* Tri desktop */}
                 <select
+                  aria-label="Trier les produits"
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  onChange={(e) => updateFilter('sortBy', e.target.value === 'default' ? null : e.target.value)}
                   className="
                     hidden lg:block
                     bg-gray-50 border border-gray-200
@@ -661,6 +619,7 @@ const Products: React.FC = () => {
                 <div className="hidden sm:flex bg-gray-100 p-0.5 sm:p-1 rounded-lg sm:rounded-xl">
                   <button
                     onClick={() => setViewMode('grid')}
+                    aria-label="Afficher en grille" aria-pressed={viewMode === 'grid'}
                     className={`
                       p-1.5 sm:p-2 rounded-md sm:rounded-lg transition-all
                       ${viewMode === 'grid'
@@ -673,6 +632,7 @@ const Products: React.FC = () => {
                   </button>
                   <button
                     onClick={() => setViewMode('list')}
+                    aria-label="Afficher en liste" aria-pressed={viewMode === 'list'}
                     className={`
                       p-1.5 sm:p-2 rounded-md sm:rounded-lg transition-all
                       ${viewMode === 'list'
@@ -688,7 +648,9 @@ const Products: React.FC = () => {
             </div>
 
             {/* Contenu : produits ou état vide */}
-            {processedProducts.length === 0 ? (
+            {resultsPending ? (
+              <p role="status" className="py-12 text-center text-sm text-gray-600">Chargement des résultats…</p>
+            ) : processedProducts.length === 0 ? (
               <div
                 className="
                   text-center
@@ -748,6 +710,17 @@ const Products: React.FC = () => {
                   </div>
                 ))}
               </div>
+            )}
+            {catalog && (catalog.pagination.pages > 1 || page > 1) && (
+              <nav aria-label="Pagination du catalogue" className="mt-8 flex items-center justify-center gap-4">
+                <button type="button" disabled={resultsPending || !catalog.pagination.hasPreviousPage}
+                  onClick={() => updateFilter('page', page - 1 === 1 ? null : String(page - 1))}
+                  className="rounded-lg border border-gray-200 px-4 py-2 text-sm disabled:opacity-40">Précédent</button>
+                <span className="text-sm text-gray-600">Page {page}{catalog.pagination.pages > 0 ? ` sur ${catalog.pagination.pages}` : ''}</span>
+                <button type="button" disabled={resultsPending || !catalog.pagination.hasNextPage}
+                  onClick={() => updateFilter('page', String(page + 1))}
+                  className="rounded-lg border border-gray-200 px-4 py-2 text-sm disabled:opacity-40">Suivant</button>
+              </nav>
             )}
           </main>
         </div>

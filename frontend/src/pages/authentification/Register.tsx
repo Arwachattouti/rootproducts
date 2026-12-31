@@ -1,3 +1,4 @@
+import { getApiErrorMessage } from '../../utils/apiError';
 import React, { useState, useEffect } from 'react';
 import BrandLogo from '../../components/BrandLogo';
 import { Link, useNavigate } from 'react-router-dom';
@@ -5,7 +6,6 @@ import { Eye, EyeOff, Mail, Lock, User, AlertCircle, CheckCircle, Loader2 } from
 import { useRegisterMutation } from '../../state/apiService';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../../state/slices/userSlice';
-import { RegisterData } from '../../types';
 
 const Register: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -42,8 +42,10 @@ const Register: React.FC = () => {
     }
     if (!formData.password) {
       newErrors.password = 'Mot de passe requis';
-    } else if (formData.password.length < 6) {
-      newErrors.password = 'Minimum 6 caractères';
+    } else if (formData.password.length < 8 || formData.password.length > 128 ||
+      !/[A-Z]/.test(formData.password) || !/\d/.test(formData.password) ||
+      !Array.from(formData.password).some((char) => `!@#$%^&*()_+-=[]{};':"\\|,.<>/?`.includes(char))) {
+      newErrors.password = '8 à 128 caractères, avec une majuscule, un chiffre et un caractère spécial';
     }
     if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = 'Les mots de passe diffèrent';
@@ -55,12 +57,15 @@ const Register: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm()) return;
-
+    // Ne pas inventer une acceptation de textes qui ne sont pas publiés.
+    // Ce verrou d'interface ne remplace pas un contrôle côté serveur.
+    const registrationAvailable = false;
+    if (!registrationAvailable || !validateForm()) return;
     try {
-      await register(formData as RegisterData).unwrap();
-    } catch (err: any) {
-      console.error("Erreur d'inscription:", err);
+      const { firstName, lastName, email, password } = formData;
+      await register({ firstName, lastName, email, password }).unwrap();
+    } catch {
+      // L'erreur du service est affichée dans le formulaire.
     }
   };
 
@@ -78,17 +83,12 @@ const Register: React.FC = () => {
 
   const getPasswordStrength = (password: string) => {
     if (!password) return { strength: 0, label: '', color: 'bg-gray-200' };
-    if (password.length < 6) return { strength: 1, label: 'Faible', color: 'bg-red-400' };
+    if (password.length < 8) return { strength: 1, label: 'Faible', color: 'bg-red-400' };
     if (password.match(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)) return { strength: 3, label: 'Fort', color: 'bg-[#357A32]' };
     return { strength: 2, label: 'Moyen', color: 'bg-orange-400' };
   };
 
   const passwordStrength = getPasswordStrength(formData.password);
-
-  const getErrorMessage = (err: any): string => {
-    if (err && 'data' in err) return (err.data as any)?.message || "Erreur serveur";
-    return "Une erreur est survenue lors de l'inscription.";
-  };
 
   return (
     <div className="min-h-screen bg-[#FDFCFB] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans">
@@ -104,7 +104,7 @@ const Register: React.FC = () => {
           {error && (
             <div className="p-4 mb-6 bg-red-50 border-l-4 border-red-500 text-red-700 rounded-r-xl flex items-center animate-in fade-in zoom-in-95">
               <AlertCircle className="h-5 w-5 mr-3 shrink-0" />
-              <span className="text-xs font-bold uppercase">{getErrorMessage(error)}</span>
+              <span className="text-xs font-bold uppercase">{getApiErrorMessage(error, "Une erreur est survenue lors de l'inscription.")}</span>
             </div>
           )}
 
@@ -115,35 +115,42 @@ const Register: React.FC = () => {
             </div>
           )}
 
-          <form className="space-y-5" onSubmit={handleSubmit}>
+          <p id="registration-suspended" role="status" className="mb-5 rounded-xl bg-amber-50 p-4 text-xs text-amber-900">
+            La création de compte est suspendue dans cette version de l’interface : les textes juridiques ne sont pas encore disponibles. Les comptes existants restent accessibles.
+          </p>
+          <form onSubmit={handleSubmit}>
+            <fieldset disabled aria-describedby="registration-suspended" className="space-y-5">
+              <legend className="sr-only">Formulaire d’inscription indisponible</legend>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 {/* CHANGÉ : text-gray-400 -> text-slate-500 (Plus lisible sur blanc) */}
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Prénom</label>
+                <label htmlFor="register-firstName" className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Prénom</label>
                 <div className="relative">
-                  <input name="firstName" type="text" value={formData.firstName} onChange={handleChange}
+                  <input id="register-firstName" name="firstName" type="text" value={formData.firstName} onChange={handleChange}
                     className={`w-full px-4 py-3 pl-10 border rounded-xl outline-none transition-all ${errors.firstName ? 'border-red-300 ring-1 ring-red-100' : 'border-gray-100 focus:border-[#357A32]'}`} 
                   />
                   <User className="h-4 w-4 text-gray-300 absolute left-3.5 top-3.5" />
                 </div>
+                {errors.firstName && <p role="alert" className="text-[10px] text-red-500">{errors.firstName}</p>}
               </div>
               <div className="space-y-1">
                 {/* CHANGÉ : text-gray-400 -> text-slate-500 */}
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Nom</label>
+                <label htmlFor="register-lastName" className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Nom</label>
                 <div className="relative">
-                  <input name="lastName" type="text" value={formData.lastName} onChange={handleChange}
+                  <input id="register-lastName" name="lastName" type="text" value={formData.lastName} onChange={handleChange}
                     className={`w-full px-4 py-3 pl-10 border rounded-xl outline-none transition-all ${errors.lastName ? 'border-red-300 ring-1 ring-red-100' : 'border-gray-100 focus:border-[#357A32]'}`} 
                   />
                   <User className="h-4 w-4 text-gray-300 absolute left-3.5 top-3.5" />
                 </div>
+                {errors.lastName && <p role="alert" className="text-[10px] text-red-500">{errors.lastName}</p>}
               </div>
             </div>
 
             <div className="space-y-1">
               {/* CHANGÉ : text-gray-400 -> text-slate-500 */}
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Adresse email</label>
+              <label htmlFor="register-email" className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Adresse email</label>
               <div className="relative">
-                <input name="email" type="email" value={formData.email} onChange={handleChange}
+                <input id="register-email" name="email" type="email" value={formData.email} onChange={handleChange}
                   className={`w-full px-4 py-3 pl-10 border rounded-xl outline-none transition-all ${errors.email ? 'border-red-300 ring-1 ring-red-100' : 'border-gray-100 focus:border-[#357A32]'}`} 
                 />
                 <Mail className="h-4 w-4 text-gray-300 absolute left-3.5 top-3.5" />
@@ -153,17 +160,19 @@ const Register: React.FC = () => {
 
             <div className="space-y-1">
               {/* CHANGÉ : text-gray-400 -> text-slate-500 */}
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Mot de passe</label>
+              <label htmlFor="register-password" className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Mot de passe</label>
               <div className="relative">
-                <input name="password" type={showPassword ? 'text' : 'password'} value={formData.password} onChange={handleChange}
+                <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} value={formData.password} onChange={handleChange}
                   className={`w-full px-4 py-3 pl-10 pr-10 border rounded-xl outline-none transition-all ${errors.password ? 'border-red-300 ring-1 ring-red-100' : 'border-gray-100 focus:border-[#357A32]'}`} 
                 />
                 <Lock className="h-4 w-4 text-gray-300 absolute left-3.5 top-3.5" />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-3.5 text-gray-300 hover:text-gray-500">
+                <button type="button" aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-3.5 text-gray-300 hover:text-gray-500">
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
               
+              <p className="text-[10px] text-slate-500">8 à 128 caractères, avec une majuscule, un chiffre et un caractère spécial.</p>
+              {errors.password && <p role="alert" className="text-[10px] text-red-500 font-bold mt-1 ml-1">{errors.password}</p>}
               {formData.password && (
                 <div className="mt-2 px-1">
                   <div className="flex justify-between items-center mb-1">
@@ -179,32 +188,25 @@ const Register: React.FC = () => {
 
             <div className="space-y-1">
               {/* CHANGÉ : text-gray-400 -> text-slate-500 */}
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Confirmation</label>
+              <label htmlFor="register-confirmPassword" className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Confirmation</label>
               <div className="relative">
-                <input name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} value={formData.confirmPassword} onChange={handleChange}
+                <input id="register-confirmPassword" name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} value={formData.confirmPassword} onChange={handleChange}
                   className={`w-full px-4 py-3 pl-10 border rounded-xl outline-none transition-all ${errors.confirmPassword ? 'border-red-300 ring-1 ring-red-100' : 'border-gray-100 focus:border-[#357A32]'}`} 
                 />
                 <Lock className="h-4 w-4 text-gray-300 absolute left-3.5 top-3.5" />
-                <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-3.5 text-gray-300 hover:text-gray-500">
+                <button type="button" aria-label={showConfirmPassword ? 'Masquer la confirmation' : 'Afficher la confirmation'} onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-3.5 text-gray-300 hover:text-gray-500">
                   {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
               {errors.confirmPassword && <p className="text-[10px] text-red-500 font-bold mt-1 ml-1">{errors.confirmPassword}</p>}
             </div>
 
-            <div className="flex items-start p-1">
-              <input id="terms" type="checkbox" required className="mt-1 h-3.5 w-3.5 text-[#357A32] border-gray-300 rounded focus:ring-0 cursor-pointer" />
-              {/* CHANGÉ : text-gray-500 -> text-zinc-600 (Plus pro pour du texte de lecture) */}
-              <label htmlFor="terms" className="ml-2 text-[11px] text-zinc-600 leading-tight">
-                J'accepte les Conditions et la Politique de confidentialité.
-              </label>
-            </div>
-
-            <button type="submit" disabled={isLoading}
+            <button type="submit" disabled
               className="w-full bg-[#4B2E05] hover:bg-[#357A32] text-white py-4 rounded-2xl text-[11px] font-bold uppercase tracking-[0.2em] shadow-lg shadow-black/10 transition-all active:scale-[0.98] disabled:opacity-50 flex justify-center items-center"
             >
               {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Créer mon compte'}
             </button>
+            </fieldset>
           </form>
 
           <div className="mt-8 pt-6 border-t border-gray-50 text-center">

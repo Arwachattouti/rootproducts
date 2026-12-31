@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
 import {
-  Loader2, AlertCircle, TrendingUp, MousePointer2, Target, BarChart3, 
-  AlertTriangle, PlusCircle, Save
+  Loader2, AlertCircle, MousePointer2, Target, BarChart3, PlusCircle, Save
 } from 'lucide-react';
 import { useGetAdminStatsQuery, useUpsertMarketingDataMutation } from '../../state/apiService';
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
-import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../../state/slices/userSlice';
+import type { AdminStats } from '../../types';
 
 const UnifiedDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'performance' | 'movement' | 'marketing'>('performance');
@@ -22,7 +21,7 @@ const UnifiedDashboard: React.FC = () => {
   });
   
   if (isLoading) return <LoadingScreen />;
-  if (isError || !stats) return <ErrorScreen refetch={refetch} />;
+  if (isError || !stats) return <ErrorScreen refetch={() => { void refetch(); }} />;
 
   return (
     <div className="space-y-8 pb-12">
@@ -37,26 +36,6 @@ const UnifiedDashboard: React.FC = () => {
         <QuickStat label="Nouveaux clients" value={stats.newCustomers} />
         <QuickStat label="LTV moyenne" value={`${stats.ltv.toFixed(0)} DT`} />
       </div>
-
-      {/* 2. ALERTES AUTOMATIQUES */}
-      <AnimatePresence>
-        {(stats.alerts.badRoas || stats.alerts.highAbandonment) && (
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-3">
-            {stats.alerts.badRoas && (
-              <div className="bg-rose-50 border border-rose-200 p-4 rounded-2xl flex items-center gap-4 text-rose-800">
-                <AlertTriangle className="shrink-0" />
-                <p className="text-sm font-black uppercase tracking-tight">Alerte ROAS : la rentabilité publicitaire est sous le seuil de 2,5.</p>
-              </div>
-            )}
-            {stats.alerts.highAbandonment && (
-              <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex items-center gap-4 text-amber-800">
-                <AlertCircle className="shrink-0" />
-                <p className="text-sm font-black uppercase tracking-tight">Alerte flux : plus de 5 paniers abandonnés sur la dernière heure.</p>
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* 3. NAVIGATION PAR ONGLETS */}
       <div className="flex w-fit flex-wrap gap-1 rounded-2xl bg-gray-100 p-1.5">
@@ -76,7 +55,7 @@ const UnifiedDashboard: React.FC = () => {
 };
 
 /* ─── PERFORMANCE TAB ─── */
-const PerformanceTab: React.FC<{ stats: any }> = ({ stats }) => (
+const PerformanceTab: React.FC<{ stats: AdminStats }> = ({ stats }) => (
   <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
      <div className="lg:col-span-2 bg-white p-8 rounded-2xl border border-gray-100 shadow-sm min-h-[500px] flex flex-col">
         <h2 className="text-xl font-black text-gray-900 mb-8">Performance des Ventes</h2>
@@ -109,7 +88,7 @@ const PerformanceTab: React.FC<{ stats: any }> = ({ stats }) => (
         <div className="bg-gray-900 text-white p-8 rounded-2xl shadow-xl">
            <h3 className="text-lg font-black mb-4">Répartition Catégories</h3>
            <div className="space-y-4">
-              {(stats.categoryDistribution || []).map((cat: any, idx: number) => (
+              {(stats.categoryDistribution || []).map((cat, idx) => (
                 <div key={idx} className="space-y-1">
                   <div className="flex justify-between text-xs font-bold text-gray-400">
                     <span>{cat.name}</span>
@@ -122,7 +101,7 @@ const PerformanceTab: React.FC<{ stats: any }> = ({ stats }) => (
               ))}
            </div>
            {(!stats.categoryDistribution || stats.categoryDistribution.length === 0) && (
-             <p className="text-xs font-bold text-gray-500">Aucune vente sur la période : rien à répartir.</p>
+             <p className="text-xs font-bold text-gray-500">Répartition par catégorie non disponible.</p>
            )}
         </div>
         <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm flex flex-col items-center">
@@ -135,7 +114,7 @@ const PerformanceTab: React.FC<{ stats: any }> = ({ stats }) => (
 );
 
 /* ─── MOVEMENT TAB ─── */
-const MovementTab: React.FC<{ stats: any }> = ({ stats }) => (
+const MovementTab: React.FC<{ stats: AdminStats }> = ({ stats }) => (
   <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
     {/* Paniers Abandonnés */}
     <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm">
@@ -144,7 +123,7 @@ const MovementTab: React.FC<{ stats: any }> = ({ stats }) => (
         <span className="px-3 py-1 bg-amber-50 text-amber-700 text-[10px] font-black uppercase rounded-lg">Priorité de relance</span>
       </div>
       <div className="space-y-4">
-        {stats.abandonedCarts?.map((cart: any) => (
+        {stats.abandonedCarts?.map((cart) => (
           <div key={cart.id} className="p-4 bg-gray-50 rounded-2xl flex justify-between items-center group hover:bg-gray-100 transition-colors">
             <div className="flex items-center gap-4">
               <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center font-black text-gray-400">{cart.user?.firstName?.[0]}</div>
@@ -159,7 +138,7 @@ const MovementTab: React.FC<{ stats: any }> = ({ stats }) => (
             </div>
           </div>
         ))}
-        {(!stats.abandonedCarts || stats.abandonedCarts.length === 0) && <p className="text-center text-gray-400 py-10 font-bold">Zéro panier abandonné récent.</p>}
+        {(!stats.abandonedCarts || stats.abandonedCarts.length === 0) && <p className="text-center text-gray-400 py-10 font-bold">Données de paniers abandonnés non disponibles.</p>}
       </div>
     </div>
 
@@ -170,7 +149,7 @@ const MovementTab: React.FC<{ stats: any }> = ({ stats }) => (
         <span className="px-3 py-1 bg-gray-100 text-gray-600 text-[10px] font-black uppercase rounded-lg">A vu {'>'} 2 fois un produit</span>
       </div>
       <div className="space-y-4">
-        {stats.undecidedCustomers?.map((cust: any) => (
+        {stats.undecidedCustomers?.map((cust) => (
           <div key={cust._id} className="p-4 border border-gray-100 rounded-2xl flex justify-between items-center">
              <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-black text-xs">UTM</div>
@@ -181,41 +160,53 @@ const MovementTab: React.FC<{ stats: any }> = ({ stats }) => (
              </div>
              <div className="text-right">
                 <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Origine</p>
-                <p className="text-xs font-black text-gray-900">{cust.acquisitionSource || 'Organique'}</p>
+                <p className="text-xs font-black text-gray-900">{cust.acquisitionSource || 'Non renseignée'}</p>
              </div>
           </div>
         ))}
-        {(!stats.undecidedCustomers || stats.undecidedCustomers.length === 0) && <p className="text-center text-gray-400 py-10 font-bold">Pas de comportement indécis détecté.</p>}
+        {(!stats.undecidedCustomers || stats.undecidedCustomers.length === 0) && <p className="text-center text-gray-400 py-10 font-bold">Données de navigation non disponibles.</p>}
       </div>
     </div>
   </div>
 );
 
 /* ─── MARKETING TAB (META ADS) ─── */
-const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
+const MarketingTab: React.FC<{ stats: AdminStats }> = ({ stats }) => {
   const [upsertMarketing, { isLoading: isSaving }] = useUpsertMarketingDataMutation();
   // Les champs sont gardés en texte : vider un champ ne doit jamais produire NaN.
   const [formData, setFormData] = useState({
-    spend: String(stats.marketing?.spend ?? 0),
-    impressions: String(stats.marketing?.impressions ?? 0),
-    clicks: String(stats.marketing?.clicks ?? 0),
-    orders: String(stats.marketing?.orders ?? 0),
-    revenue: String(stats.marketing?.revenue ?? 0),
+    spend: '',
+    impressions: '',
+    clicks: '',
+    orders: '',
+    revenue: '',
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const number = (value: string) => {
-      const parsed = Number(String(value).replace(',', '.'));
-      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    const amount = (value: string): number | null => {
+      const text = value.trim().replace(',', '.');
+      if (!/^\d{1,9}(?:\.\d{1,3})?$/.test(text)) return null;
+      const parsed = Number(text);
+      return Number.isFinite(parsed) ? parsed : null;
     };
-    const payload = {
-      spend: number(formData.spend),
-      impressions: Math.round(number(formData.impressions)),
-      clicks: Math.round(number(formData.clicks)),
-      orders: Math.round(number(formData.orders)),
-      revenue: number(formData.revenue),
+    const count = (value: string): number | null => {
+      const text = value.trim();
+      if (!/^\d+$/.test(text)) return null;
+      const parsed = Number(text);
+      return Number.isSafeInteger(parsed) && parsed <= 2_147_483_647 ? parsed : null;
     };
+    const spend = amount(formData.spend);
+    const impressions = count(formData.impressions);
+    const clicks = count(formData.clicks);
+    const orders = count(formData.orders);
+    const revenue = amount(formData.revenue);
+    if ([spend, impressions, clicks, orders, revenue].some((value) => value === null) ||
+        spend === null || impressions === null || clicks === null || orders === null || revenue === null) {
+      toast.error('Renseignez tous les champs avec des valeurs valides et positives ou nulles.');
+      return;
+    }
+    const payload = { spend, impressions, clicks, orders, revenue };
     if (payload.impressions < payload.clicks) {
       toast.error('Les impressions ne peuvent pas être inférieures aux clics.');
       return;
@@ -223,26 +214,25 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
     try {
       await upsertMarketing(payload).unwrap();
       toast.success('Données Meta Ads mises à jour !');
-    } catch (error) {
+    } catch {
       toast.error('Données non enregistrées : vérifiez les valeurs saisies.');
     }
   };
 
   // `marketing` peut être absent (aucune saisie) : on ne déréférence jamais undefined.
-  const marketing = stats.marketing || {};
-  const value = (key: string, suffix = '') => {
-    const raw = (marketing as Record<string, any>)[key];
+  const marketing: Partial<NonNullable<AdminStats['marketing']>> = stats.marketing || {};
+  const value = (key: keyof NonNullable<AdminStats['marketing']>, suffix = '') => {
+    const raw = marketing[key];
     return raw === null || raw === undefined || Number.isNaN(Number(raw)) ? '—' : `${Number(raw).toFixed(2)}${suffix}`;
   };
-  const meets = (key: string, target: number) => Number((marketing as Record<string, any>)[key]) >= target;
 
   const marketingStats = [
-    { label: 'CPM', val: value('cpm'), target: '< 2.5', status: Number(marketing.cpm) > 0 && Number(marketing.cpm) < 2.5 ? 'good' : 'bad' },
-    { label: 'CTR', val: value('ctr', '%'), target: '> 2.5%', status: meets('ctr', 2.5) ? 'good' : 'bad' },
-    { label: 'CPC', val: value('cpc'), target: '< 0.3', status: Number(marketing.cpc) > 0 && Number(marketing.cpc) < 0.3 ? 'good' : 'bad' },
-    { label: 'CR (Pub)', val: value('cr', '%'), target: '> 1.5%', status: meets('cr', 1.5) ? 'good' : 'bad' },
-    { label: 'CPA', val: value('cpa'), target: 'Auto', status: 'neutral' },
-    { label: 'ROAS', val: value('roas'), target: '> 2.5', status: meets('roas', 2.5) ? 'good' : 'bad' },
+    { label: 'CPM', val: value('cpm') },
+    { label: 'CTR', val: value('ctr', '%') },
+    { label: 'CPC', val: value('cpc') },
+    { label: 'CR (Pub)', val: value('cr', '%') },
+    { label: 'CPA', val: value('cpa') },
+    { label: 'ROAS', val: value('roas') },
   ];
 
   return (
@@ -250,12 +240,13 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
       {/* Saisie des données */}
       <div className="xl:col-span-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-bold text-amber-800">
         Aucune donnée publicitaire n’est collectée automatiquement : ces chiffres sont saisis à la main.
-        Tant qu’aucune saisie n’existe, les indicateurs affichent « — » et le score reste à 0 %.
+        Les indicateurs affichent la dernière saisie disponible, pas nécessairement celle du jour.
       </div>
       <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm h-fit">
         <h2 className="text-xl font-black text-gray-900 mb-6 flex items-center gap-2">
           <PlusCircle className="h-4 w-4 text-gray-400" aria-hidden="true" /> Saisie Meta Ads (jour)
         </h2>
+        {stats.marketing && <p className="mb-4 text-xs text-gray-500">Dernière saisie : {stats.marketing.metricDate}</p>}
         <form onSubmit={handleSubmit} className="space-y-4">
           <InputField label="Dépenses (DT)" value={formData.spend} onChange={(v: string) => setFormData({ ...formData, spend: v })} />
           <InputField integer label="Impressions" value={formData.impressions} onChange={(v: string) => setFormData({ ...formData, impressions: v })} />
@@ -266,7 +257,7 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
             <Save size={18} /> {isSaving ? 'ENREGISTREMENT…' : 'ENREGISTRER'}
           </button>
           <p className="text-[10px] font-bold text-gray-400 text-center">
-            Chiffres relevés dans Meta Ads Manager. Aucune valeur n’est calculée ni estimée ici.
+            La saisie remplace les chiffres du jour ; les ratios sont calculés à partir des valeurs renseignées.
           </p>
         </form>
       </div>
@@ -275,7 +266,7 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
       <div className="xl:col-span-2 bg-white p-8 rounded-2xl border border-gray-100 shadow-sm relative overflow-hidden">
         <div className="flex justify-between items-center mb-8">
            <h2 className="text-xl font-black text-gray-900">Mission Control Meta Ads</h2>
-           <span className="text-[10px] font-black text-gray-400 bg-gray-50 px-3 py-1 rounded-lg uppercase tracking-widest">Valeurs Cibles Tunisie</span>
+           <span className="text-[10px] font-black text-gray-400 bg-gray-50 px-3 py-1 rounded-lg uppercase tracking-widest">Aucun seuil configuré</span>
         </div>
         
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-6">
@@ -283,27 +274,20 @@ const MarketingTab: React.FC<{ stats: any }> = ({ stats }) => {
             <div key={i} className="p-6 rounded-3xl border border-gray-50 bg-gray-50/50 block">
                <div className="flex justify-between items-start mb-2">
                   <span className="text-xs font-bold text-gray-400 uppercase tracking-tight">{ms.label}</span>
-                  <span className={`text-[9px] font-black px-2 py-0.5 rounded-full ${ms.status === 'good' ? 'bg-emerald-50 text-emerald-700' : ms.status === 'bad' ? 'bg-rose-50 text-rose-700' : 'bg-gray-100 text-gray-500'}`}>
-                    {ms.target}
-                  </span>
                </div>
-               <div className="text-2xl font-black text-gray-900 italic">{ms.val || '0.00'}</div>
+               <div className="text-2xl font-black text-gray-900 italic">{ms.val}</div>
             </div>
           ))}
         </div>
 
         <div className="mt-8 p-6 bg-gray-900 rounded-2xl text-white flex items-center justify-between">
            <div>
-              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Impact Global (Aujourd'hui)</p>
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Dernière saisie</p>
               <h3 className="text-xl font-black">
-                Score de Performance : {Number.isFinite(Number(stats.marketing?.roas))
-                  ? Math.round((Number(stats.marketing?.roas) / 2.5) * 100)
-                  : 0}%
+                ROAS : {stats.marketing ? stats.marketing.roas.toFixed(2) : '—'}
               </h3>
            </div>
-           <div className={`p-4 rounded-2xl ${stats.alerts.badRoas ? 'bg-rose-600' : 'bg-gray-900'}`}>
-              {stats.alerts.badRoas ? <AlertTriangle size={24} /> : <TrendingUp size={24} />}
-           </div>
+           <span className="text-xs text-gray-400">Sans objectif de rentabilité validé</span>
         </div>
       </div>
     </div>
@@ -319,17 +303,18 @@ const QuickStat = ({ label, value }: { label: string; value: React.ReactNode }) 
   </div>
 );
 
-const TabButton = ({ active, onClick, icon, label }: any) => (
+const TabButton = ({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) => (
   <button onClick={onClick} className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all sm:px-5 ${active ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}>
     {icon} <span>{label}</span>
   </button>
 );
 
-const InputField = ({ label, value, onChange, integer = false }: any) => (
-  <div className="space-y-1">
-    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">{label}</label>
+const InputField = ({ label, value, onChange, integer = false }: { label: string; value: string; onChange: (value: string) => void; integer?: boolean }) => (
+  <label className="block space-y-1">
+    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">{label}</span>
     <input
       type="number"
+      required
       inputMode="decimal"
       min="0"
       step={integer ? '1' : '0.01'}
@@ -337,7 +322,7 @@ const InputField = ({ label, value, onChange, integer = false }: any) => (
       onChange={(e) => onChange(e.target.value)}
       className="w-full bg-gray-50 border border-gray-100 rounded-2xl p-4 text-sm font-bold focus:border-gray-400 focus:ring-4 focus:ring-gray-900/5 outline-none transition-all"
     />
-  </div>
+  </label>
 );
 
 const LoadingScreen = () => (
@@ -347,7 +332,7 @@ const LoadingScreen = () => (
   </div>
 );
 
-const ErrorScreen = ({ refetch }: any) => (
+const ErrorScreen = ({ refetch }: { refetch: () => void }) => (
   <div className="min-h-[400px] flex flex-col items-center justify-center text-center">
     <AlertCircle className="h-12 w-12 text-rose-500 mb-4" />
     <h2 className="text-xl font-black text-gray-900">Échec de la connexion</h2>

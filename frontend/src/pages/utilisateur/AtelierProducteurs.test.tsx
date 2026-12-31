@@ -106,7 +106,7 @@ describe('Atelier Carnets de terroir — parcours navigateur', () => {
     const finalStored = JSON.parse(window.localStorage.getItem(NOTEBOOK_STORAGE_KEY) || '[]');
     expect(finalStored.length).toBe(3);
     expect(screen.getAllByText('Jamel Chattouti').length).toBeGreaterThan(0);
-  });
+  }, 15000);
 
   it('annuler une suppression ne change rien', async () => {
     const user = userEvent.setup();

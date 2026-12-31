@@ -39,6 +39,7 @@ Thumbs.db
 temp/
 tmp/
 *.tmp
+.arena/
 
 # Database
 *.db

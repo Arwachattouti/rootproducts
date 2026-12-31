@@ -1,7 +1,9 @@
-import { deleteRows, insertRow, selectOne, selectRows, updateRows } from '../db/supabaseRest';
+import { callRpc, deleteRows, insertRow, selectOne, selectRows, toApiRow, updateRows } from '../db/supabaseRest';
 import { logger } from '../utils/logger';
-import { errors } from '../middleware/AsyncHandler';
+import { AppError, errors } from '../middleware/AsyncHandler';
 import { visibleProductImages } from '../utils/productImages';
+import { CatalogQuery } from '../utils/catalogQuery';
+import { readMoneyAmount } from '../utils/money';
 
 // Sélection éditoriale de l'accueil, indépendante de l'ordre et de la
 // pagination du catalogue. Les slugs identifient les produits réels du seed.
@@ -20,6 +22,54 @@ const featuredProductSlugs = [
  * ProductService - Logique métier pour les produits
  */
 export class ProductService {
+  /**
+   * Page filtrée en base, avant pagination : aucune limite de 1 000 produits
+   * chargés en mémoire et aucune écriture dans le catalogue existant.
+   */
+  async searchCatalog(query: CatalogQuery): Promise<{ products: Record<string, any>[]; total: number; maxPrice: number | null }> {
+    let result: { products?: unknown; total?: unknown; max_price?: unknown };
+    try {
+      result = await callRpc('catalog_products_v1', {
+        pSearch: query.search,
+        pCategories: query.categories,
+        pInStock: query.inStock,
+        pDiscounted: query.discounted,
+        pMaxPrice: query.maxPrice,
+        pSort: query.sortBy,
+        pPage: query.page,
+        pLimit: query.limit,
+      });
+    } catch {
+      // La migration additive doit être installée avant le backend. Ne jamais
+      // présenter une première page incomplète comme le catalogue entier.
+      throw new AppError('Le catalogue est temporairement indisponible.', 503, 'CATALOG_UNAVAILABLE');
+    }
+    const maxPrice = result?.max_price === null ? null : readMoneyAmount(result?.max_price);
+    if (!result || !Array.isArray(result.products) || !Number.isSafeInteger(result.total) ||
+        (result.total as number) < 0 || (result.max_price !== null && maxPrice === null)) {
+      throw new AppError('Le catalogue est temporairement indisponible.', 503, 'CATALOG_RESPONSE_INVALID');
+    }
+    const total = result.total as number;
+    const expectedCount = Math.min(query.limit, Math.max(0, total - (query.page - 1) * query.limit));
+    const ids = new Set<string>();
+    if (result.products.length !== expectedCount || result.products.some((product: unknown) => {
+      if (!product || typeof product !== 'object' || Array.isArray(product)) return true;
+      const row = product as Record<string, unknown>;
+      if (row.is_demo !== false || typeof row.id !== 'string' || !row.id ||
+          typeof row.name !== 'string' || ids.has(row.id)) return true;
+      ids.add(row.id);
+      return false;
+    })) {
+      // Une page tronquée ou incohérente ne doit pas passer pour un catalogue complet.
+      throw new AppError('Le catalogue est temporairement indisponible.', 503, 'CATALOG_RESPONSE_INVALID');
+    }
+    return {
+      products: result.products.map((product: Record<string, unknown>) => visibleProductImages(toApiRow(product))),
+      total,
+      maxPrice,
+    };
+  }
+
   /** Produits de l'accueil, dans l'ordre choisi, sans inventer les absents. */
   async getFeaturedProducts(): Promise<any[]> {
     const products = await selectRows('products', {

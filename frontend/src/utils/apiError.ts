@@ -80,3 +80,15 @@ export const errorFromException = (error: unknown, fallback?: string): FriendlyE
     retryable: true,
   };
 };
+
+/** Extrait seulement un message textuel d'une erreur réseau ou RTK Query. */
+export const getApiErrorMessage = (error: unknown, fallback: string): string => {
+  if (error instanceof Error && error.message) return error.message;
+  if (!error || typeof error !== 'object') return fallback;
+  const data = 'data' in error ? (error as { data?: unknown }).data : undefined;
+  if (data && typeof data === 'object' && 'message' in data) {
+    const message = (data as { message?: unknown }).message;
+    if (typeof message === 'string' && message.trim()) return message;
+  }
+  return fallback;
+};

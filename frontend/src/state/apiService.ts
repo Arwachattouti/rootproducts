@@ -1,7 +1,7 @@
 // frontend/src/state/apiService.ts
 
 import { createApi, fetchBaseQuery, type FetchArgs } from '@reduxjs/toolkit/query/react';
-import { Cart, CreateOrderRequest, Product, User, LoginCredentials, RegisterData, Order, BlogPost, AdminStats, Settings, Coupon, Message, Producer, ProducerPayload, Workshop, WorkshopPayload, WorkshopBooking, BookingPayload } from '../types';
+import { Cart, CatalogFilters, CatalogPage, CreateOrderRequest, Product, User, ProfileUpdate, LoginCredentials, RegisterData, Order, BlogPost, AdminStats, Settings, Coupon, Message, Producer, ProducerPayload, Workshop, WorkshopPayload, WorkshopBooking, BookingPayload } from '../types';
 
 const rawBaseQuery = fetchBaseQuery({
     baseUrl: '/api/',
@@ -79,7 +79,12 @@ export const apiService = createApi({
             query: (body) => ({ url: 'users/reset-password', method: 'POST', body }),
         }),
 
-        register: builder.mutation<User, RegisterData>({
+        requestNewsletterInfo: builder.mutation<{ success: boolean; message: string }, { email: string; website: string; consentToContact: true }>({
+            query: (body) => ({ url: 'newsletter', method: 'POST', body }),
+            invalidatesTags: (_result, error) => error ? [] : ['Message'],
+        }),
+
+        register: builder.mutation<User, Omit<RegisterData, 'confirmPassword'>>({
             query: (data) => ({
                 url: 'users/register',
                 method: 'POST',
@@ -102,7 +107,7 @@ export const apiService = createApi({
             providesTags: ['User'],
         }),
 
-        updateProfile: builder.mutation<User, Partial<User>>({
+        updateProfile: builder.mutation<User, ProfileUpdate>({
             query: (data) => ({
                 url: 'users/profile',
                 method: 'PUT',
@@ -141,6 +146,12 @@ export const apiService = createApi({
                 Array.isArray(result)
                     ? [...result.map(({ _id }) => ({ type: 'Product' as const, id: _id })), 'Product']
                     : ['Product'],
+        }),
+
+        // Recherche sur l'ensemble du catalogue ; le backend filtre avant de paginer.
+        getCatalogPage: builder.query<CatalogPage, CatalogFilters>({
+            query: (params) => ({ url: 'products/catalog/search', params }),
+            providesTags: ['Product'],
         }),
 
         getFeaturedProducts: builder.query<Product[], void>({
@@ -274,8 +285,21 @@ export const apiService = createApi({
             invalidatesTags: (_result, error) => error ? [] : ['Order', 'Cart'],
         }),
         getUserOrders: builder.query<Order[], void>({
-            query: () => 'orders/myorders',
-            transformResponse: (response: Order[] | { data: Order[] }) => unwrapList(response),
+            async queryFn(_arg, _api, _extraOptions, baseQuery) {
+                const response = await baseQuery('orders/myorders');
+                if (response.error) return { error: response.error };
+                const body = response.data;
+                const orders = Array.isArray(body) ? body :
+                    body && typeof body === 'object' && 'data' in body ? body.data : null;
+                // Une ligne sans identité exploitable ne doit pas faire planter
+                // les écrans ou fabriquer un lien de détail vers /undefined.
+                if ((body && typeof body === 'object' && 'success' in body && body.success === false) ||
+                    !Array.isArray(orders) || orders.some((order) => !order || typeof order !== 'object' ||
+                    Array.isArray(order) || typeof order._id !== 'string' || !order._id.trim())) {
+                    return { error: { status: 'CUSTOM_ERROR', error: 'Historique des commandes indisponible.' } };
+                }
+                return { data: orders as Order[] };
+            },
             providesTags: ['Order'],
         }),
 
@@ -324,12 +348,12 @@ export const apiService = createApi({
             providesTags: ['Order', 'Product', 'User'],
         }),
 
-        getMarketingStats: builder.query<any[], void>({
+        getMarketingStats: builder.query<Record<string, unknown>[], void>({
             query: () => 'marketing',
             providesTags: ['Order'], // Invalider via Order pour simplifier
         }),
 
-        upsertMarketingData: builder.mutation<any, any>({
+        upsertMarketingData: builder.mutation<Record<string, unknown>, { spend: number; impressions: number; clicks: number; orders: number; revenue: number; date?: string }>({
             query: (data) => ({
                 url: 'marketing',
                 method: 'POST',
@@ -354,15 +378,15 @@ export const apiService = createApi({
         }),
 
         // --- ANALYTICS ---
-        getAnalyticsSummary: builder.query<any, number | void>({
+        getAnalyticsSummary: builder.query<Record<string, unknown>, number | void>({
             query: (days = 30) => `analytics/summary?days=${days}`,
             providesTags: ['Order', 'User', 'Product'], // Invalidate/update based on these changes
         }),
-        getRealTimeVisitors: builder.query<any, void>({
+        getRealTimeVisitors: builder.query<Record<string, unknown>, void>({
             query: () => 'analytics/realtime',
             // Typically polling is used here without pure caching tags
         }),
-        getTopPages: builder.query<any[], number | void>({
+        getTopPages: builder.query<Record<string, unknown>[], number | void>({
             query: (days = 30) => `analytics/pages?days=${days}`,
         }),
         
@@ -554,6 +578,7 @@ export const {
     useLoginMutation,
     useRequestPasswordResetMutation,
     useResetPasswordMutation,
+    useRequestNewsletterInfoMutation,
     useRegisterMutation,
     useLogoutMutation,
     useGetProfileQuery,
@@ -562,6 +587,7 @@ export const {
     useUpdateUserMutation,
     useDeleteUserMutation,
     useGetProductsQuery,
+    useGetCatalogPageQuery,
     useGetFeaturedProductsQuery,
     useGetProductDetailsQuery,
     useCreateProductMutation,

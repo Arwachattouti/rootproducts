@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Save,
   Globe,
@@ -25,12 +25,15 @@ const AdminSettings: React.FC = () => {
   
   const { data: serverSettings, isLoading, isError, error, refetch } = useGetSettingsQuery();
   const [updateSettings, { isLoading: isUpdating }] = useUpdateSettingsMutation();
-  // Aucun état prérempli ne peut être sauvegardé avant la lecture du serveur.
-  const [settings, setSettings] = useState<Settings | null>(null);
-
-  useEffect(() => {
-    if (serverSettings) setSettings(serverSettings);
-  }, [serverSettings]);
+  // Seuls les champs réellement modifiés restent en brouillon. Une nouvelle
+  // lecture du serveur actualise les autres champs sans effacer la saisie.
+  const [draft, setDraft] = useState<Partial<Settings>>({});
+  const [isSaving, setIsSaving] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [needsRefresh, setNeedsRefresh] = useState(false);
+  const operationRef = useRef(false);
+  const savedAwaitingRead = useRef<Partial<Settings> | null>(null);
+  const settings = serverSettings ? { ...serverSettings, ...draft } : null;
 
   const tabs = [
     { id: 'general', name: 'Général', icon: SettingsIcon },
@@ -44,20 +47,88 @@ const AdminSettings: React.FC = () => {
   const activeTabData = tabs.find((t) => t.id === activeTab);
 
   const handleInputChange = (field: keyof Settings, value: Settings[keyof Settings]) => {
-    setSettings((prev) => prev ? { ...prev, [field]: value } : prev);
+    if (serverSettings) setDraft((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const reconcileSaved = (fresh: Settings, saved: Partial<Settings>) => {
+    const keys = Object.keys(saved) as (keyof Settings)[];
+    const matches = keys.every((key) => Object.is(fresh?.[key], saved[key]));
+    // Effacer uniquement ce qui a été relu et n'a pas été modifié depuis
+    // l'envoi. Les autres saisies restent visibles pour vérification.
+    setDraft((previous) => {
+      const next = { ...previous };
+      for (const key of keys) {
+        if (Object.is(fresh?.[key], saved[key]) && Object.is(next[key], saved[key])) delete next[key];
+      }
+      return next;
+    });
+    return matches;
+  };
+
+  const reportSavedRead = (fresh: Settings, saved: Partial<Settings>) => {
+    if (reconcileSaved(fresh, saved)) {
+      toast.success('Paramètres sauvegardés et relus.');
+    } else {
+      toast.error('Des valeurs relues diffèrent de votre enregistrement. Vérifiez les saisies conservées avant de réenregistrer.');
+    }
+  };
+
+  const handleRefresh = async () => {
+    if (operationRef.current) return;
+    operationRef.current = true;
+    setIsRefreshing(true);
+    try {
+      const fresh = await refetch().unwrap();
+      setNeedsRefresh(false);
+      if (savedAwaitingRead.current) {
+        reportSavedRead(fresh, savedAwaitingRead.current);
+        savedAwaitingRead.current = null;
+      } else if (needsRefresh) {
+        toast('Réglages relus. Vérifiez vos saisies avant de les enregistrer.');
+      }
+    } catch {
+      setNeedsRefresh(true);
+      toast.error('Relecture impossible. Réessayez avant de sauvegarder.');
+    } finally {
+      operationRef.current = false;
+      setIsRefreshing(false);
+    }
   };
 
   const handleSave = async () => {
-    if (!settings) return;
-    // Ne pas écraser le tarif express existant lors d'une autre modification.
-    // Sa règle et son activation sont reportées à une décision ultérieure.
-    const changes: Partial<Settings> = { ...settings };
-    delete changes.expressShippingCost;
+    if (!serverSettings || operationRef.current || needsRefresh) return;
+    // Ne transmettre que les champs modifiés, jamais le tarif express dont la
+    // règle est reportée. Les autres réglages ne sont pas réécrits avec une
+    // ancienne lecture du navigateur.
+    const changes = Object.fromEntries(Object.entries(draft).filter(([key, value]) =>
+      key !== 'expressShippingCost' && !Object.is(value, serverSettings[key as keyof Settings]),
+    )) as Partial<Settings>;
+    if (!Object.keys(changes).length) {
+      setDraft({});
+      toast('Aucune modification à enregistrer.');
+      return;
+    }
+    operationRef.current = true;
+    setIsSaving(true);
+    let saved = false;
     try {
       await updateSettings(changes).unwrap();
-      toast.success('Paramètres sauvegardés avec succès !');
+      saved = true;
+      savedAwaitingRead.current = changes;
+      const fresh = await refetch().unwrap();
+      setNeedsRefresh(false);
+      reportSavedRead(fresh, changes);
+      savedAwaitingRead.current = null;
     } catch {
-      toast.error('Erreur lors de la sauvegarde des paramètres.');
+      // Une erreur réseau ne prouve pas que l'écriture a échoué côté serveur.
+      // On conserve le brouillon et on impose une relecture avant de réessayer.
+      setNeedsRefresh(true);
+      toast.error(saved
+        ? 'Paramètres enregistrés, mais leur relecture a échoué. Rechargez-les avant de continuer.'
+        : 'Enregistrement non confirmé. Rechargez les paramètres avant de réessayer.');
+    } finally {
+      operationRef.current = false;
+      setIsSaving(false);
     }
   };
 
@@ -70,13 +141,16 @@ const AdminSettings: React.FC = () => {
   const ToggleSwitch = ({
     checked,
     onChange,
+    ariaLabel,
   }: {
     checked: boolean;
     onChange: (checked: boolean) => void;
+    ariaLabel?: string;
   }) => (
     <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-3">
       <input
         type="checkbox"
+        aria-label={ariaLabel}
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
         className="sr-only peer"
@@ -94,7 +168,7 @@ const AdminSettings: React.FC = () => {
   }
 
   if (isError) {
-    const missing = error && 'status' in error && error.status === 404 &&
+    const missing = !serverSettings && !needsRefresh && error && 'status' in error && error.status === 404 &&
       typeof error.data === 'object' && error.data !== null && 'code' in error.data && error.data.code === 'SETTINGS_NOT_CONFIGURED';
     if (missing) return <MissingShippingSettings saving={isUpdating} onCreate={async (values) => {
       await updateSettings(values).unwrap();
@@ -103,7 +177,10 @@ const AdminSettings: React.FC = () => {
     return <AdminShell>
       <div role="alert" className="space-y-4 rounded-2xl border border-red-200 bg-white p-6">
         <p>Impossible de charger les paramètres. Aucune valeur par défaut ne sera enregistrée.</p>
-        <button type="button" onClick={() => refetch()} className="rounded-lg bg-gray-900 px-5 py-3 text-white">Réessayer</button>
+        {needsRefresh && <p>La dernière sauvegarde ou sa relecture n’a pas pu être confirmée. Les saisies sont conservées jusqu’à la prochaine lecture.</p>}
+        <button type="button" onClick={handleRefresh} disabled={isSaving || isRefreshing} className="rounded-lg bg-gray-900 px-5 py-3 text-white disabled:opacity-50">
+          {isRefreshing ? 'Relecture…' : 'Réessayer'}
+        </button>
       </div>
     </AdminShell>;
   }
@@ -121,16 +198,16 @@ const AdminSettings: React.FC = () => {
             actions={
               <AdminButton
                 onClick={handleSave}
-                disabled={isUpdating || isLoading}
+                disabled={isUpdating || isLoading || isSaving || isRefreshing || needsRefresh}
                 icon={
-                  isUpdating ? (
+                  isSaving || isUpdating ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   ) : (
                     <Save className="h-4 w-4" aria-hidden="true" />
                   )
                 }
               >
-                {isUpdating ? 'Sauvegarde…' : 'Sauvegarder'}
+                {isSaving || isUpdating ? 'Sauvegarde et relecture…' : 'Sauvegarder'}
               </AdminButton>
             }
           />
@@ -138,6 +215,14 @@ const AdminSettings: React.FC = () => {
         <p role="note" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Les préférences enregistrées ne prouvent pas à elles seules l’activation des paiements, des notifications ou des fonctions de sécurité ; leur fonctionnement doit être vérifié séparément.
         </p>
+        {needsRefresh && (
+          <div role="alert" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <p>La dernière sauvegarde ou sa relecture n’a pas pu être confirmée. Rechargez les réglages avant de réessayer ; vos saisies sont conservées.</p>
+            <button type="button" onClick={handleRefresh} disabled={isSaving || isRefreshing} className="rounded-lg bg-gray-900 px-4 py-2 text-white disabled:opacity-50">
+              {isRefreshing ? 'Relecture…' : 'Recharger les réglages'}
+            </button>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
           {/* Mobile Tab Selector (visible < lg) */}
@@ -216,10 +301,11 @@ const AdminSettings: React.FC = () => {
                   <div className="space-y-4 sm:space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                        <label htmlFor="settings-site-name" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
                           Nom du site
                         </label>
                         <input
+                          id="settings-site-name"
                           type="text"
                           value={settings.siteName}
                           onChange={(e) =>
@@ -229,10 +315,11 @@ const AdminSettings: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                        <label htmlFor="settings-contact-email" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
                           Email de contact
                         </label>
                         <input
+                          id="settings-contact-email"
                           type="email"
                           value={settings.contactEmail}
                           onChange={(e) =>
@@ -244,10 +331,11 @@ const AdminSettings: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                      <label htmlFor="settings-site-description" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
                         Description du site
                       </label>
                       <textarea
+                        id="settings-site-description"
                         rows={3}
                         value={settings.siteDescription}
                         onChange={(e) =>
@@ -259,10 +347,11 @@ const AdminSettings: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                       <div>
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                        <label htmlFor="settings-contact-phone" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
                           Téléphone
                         </label>
                         <input
+                          id="settings-contact-phone"
                           type="tel"
                           value={settings.contactPhone}
                           onChange={(e) =>
@@ -278,10 +367,11 @@ const AdminSettings: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                      <label htmlFor="settings-address" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
                         Adresse
                       </label>
                       <input
+                        id="settings-address"
                         type="text"
                         value={settings.address}
                         onChange={(e) =>
@@ -364,10 +454,11 @@ const AdminSettings: React.FC = () => {
                           Newsletter
                         </h3>
                         <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-                          Permettre les inscriptions à la newsletter
+                          Indicateur enregistré uniquement : il ne contrôle pas les demandes de contact et n’active aucun service d’abonnement ou de désinscription.
                         </p>
                       </div>
                       <ToggleSwitch
+                        ariaLabel="Indicateur newsletter non relié"
                         checked={settings.newsletterEnabled}
                         onChange={(val) =>
                           handleInputChange('newsletterEnabled', val)

@@ -43,6 +43,7 @@ describe('parcours atelier : ajouter → modifier → recharger → supprimer', 
     // Ajout d'une fiche
     const withAdded = addProducer(initial, sampleInput());
     expect(withAdded.length).toBe(4);
+    expect(withAdded[3].id).toMatch(/^exemple-/);
     expect(saveNotebook(withAdded, storage)).toBe(true);
 
     // Rechargement : la fiche ajoutée est toujours là (persistance)

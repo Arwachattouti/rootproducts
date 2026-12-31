@@ -91,7 +91,16 @@ describe('getAdminDashboardStats', () => {
             expect(body).toHaveProperty(key);
         }
         expect(body.alerts).toHaveProperty('badRoas');
-        expect(body.alerts).toHaveProperty('highAbandonment');
+        expect(body.alerts).not.toHaveProperty('highAbandonment');
+        expect(body.marketing).toBeNull();
+    });
+
+    it('renvoie les valeurs de la dernière saisie sans interpréter les commandes en attente comme des abandons', async () => {
+        rows.marketing_metrics = [{ metricDate: '2026-12-30', spend: 10, impressions: 200, clicks: 12, orders: 2, revenue: 35, roas: 3.5, cpm: 50, ctr: 6, cpc: 0.833, cpa: 5, conversionRate: 16.67 }];
+        const { body } = await run(getAdminDashboardStats);
+        expect(body.marketing).toMatchObject({ metricDate: '2026-12-30', spend: 10, impressions: 200, clicks: 12, orders: 2, revenue: 35, cpa: 5, roas: 3.5 });
+        expect(body.alerts).not.toHaveProperty('highAbandonment');
+        expect(body.alerts.badRoas).toBeNull();
     });
 
     it('plafonne le taux de conversion à 100 %', async () => {
@@ -134,7 +143,7 @@ describe('getAdminDashboardStats — robustesse (cas de la base presque vide)', 
         expect(body.conversionRate).toBe(0);
         expect(body.ltv).toBe(0);
         expect(body.salesHistory).toHaveLength(30);
-        expect(body.alerts).toEqual({ badRoas: false, highAbandonment: false });
+        expect(body.alerts).toEqual({ badRoas: null });
     });
 
     it('survit à l’absence des tables secondaires (visites, produits, clients)', async () => {

@@ -1,30 +1,36 @@
 import React, { useState } from 'react';
 import { Send, CheckCircle2, AlertCircle } from 'lucide-react';
+import { getApiErrorMessage } from '../utils/apiError';
+import { useRequestNewsletterInfoMutation } from '../state/apiService';
+import { isIsolatedPreview } from '../features/partnerPreview/sandbox';
 
 const Newsletter: React.FC = () => {
   const [email, setEmail] = useState('');
   const [website, setWebsite] = useState('');
+  const [consentToContact, setConsentToContact] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
+  const [requestInfo] = useRequestNewsletterInfoMutation();
 
-  // C-08 : inscription réelle via POST /api/newsletter (plus de simulation)
+  // Le stockage existant reçoit seulement une demande de contact. Il ne
+  // constitue pas un service d'abonnement ou de désinscription.
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!consentToContact) {
+      setMessage('Confirmez que vous acceptez d’être recontacté(e) au sujet de cette demande.');
+      setStatus('error');
+      return;
+    }
     setStatus('loading');
     setMessage('');
     try {
-      const res = await fetch('/api/newsletter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ email, website }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.message || 'Inscription impossible');
-      setMessage(data?.message || 'Inscription enregistrée. Merci !');
+      const result = await requestInfo({ email, website, consentToContact: true }).unwrap();
+      if (!result || result.success !== true) throw new Error('Réponse du service invalide.');
+      // Ne pas reprendre les anciennes réponses qui annonçaient un abonnement.
+      setMessage('Votre demande est enregistrée ou a déjà été reçue. Aucun abonnement à une newsletter n’est confirmé.');
       setStatus('success');
-    } catch (err: any) {
-      setMessage(err?.message || 'Impossible de vous inscrire pour le moment.');
+    } catch (err) {
+      setMessage(getApiErrorMessage(err, 'Impossible d’envoyer votre demande pour le moment.'));
       setStatus('error');
     }
   };
@@ -44,16 +50,20 @@ const Newsletter: React.FC = () => {
               <span className="text-[#357A32] italic">Héritage Culinaire</span>
             </h2>
             <p className="font-seasons text-lg text-[#4B2E05]/70 max-w-md">
-              Inscrivez-vous pour recevoir des recettes traditionnelles, des nouvelles de nos récoltes et des offres exclusives.
+              La newsletter n’est pas encore active. Vous pouvez demander à être recontacté(e) à son sujet ; cette demande ne crée pas d’abonnement.
             </p>
           </div>
 
           <div className="flex-1 w-full max-w-md">
-            {status === 'success' ? (
-              <div className="bg-white p-8 rounded-2xl shadow-xl border border-green-100 flex flex-col items-center text-center animate-in fade-in zoom-in duration-500">
+            {isIsolatedPreview() ? (
+              <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+                Formulaire indisponible dans cet aperçu. N’y saisissez aucune donnée personnelle.
+              </p>
+            ) : status === 'success' ? (
+              <div role="status" className="bg-white p-8 rounded-2xl shadow-xl border border-green-100 flex flex-col items-center text-center animate-in fade-in zoom-in duration-500">
                 <CheckCircle2 className="h-16 w-16 text-[#357A32] mb-4" />
-                <h3 className="font-seasons text-2xl text-[#4B2E05] mb-2 text-balance">Bienvenue dans la famille !</h3>
-                <p className="text-gray-500">{message || 'Vous recevrez bientôt nos premiers trésors.'}</p>
+                <h3 className="font-seasons text-2xl text-[#4B2E05] mb-2 text-balance">Demande reçue</h3>
+                <p className="text-gray-500">{message}</p>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -80,6 +90,7 @@ const Newsletter: React.FC = () => {
                   />
                   <button
                     type="submit"
+                    aria-label="Envoyer ma demande"
                     disabled={status === 'loading'}
                     className="absolute right-3 top-1/2 -translate-y-1/2 bg-[#4B2E05] hover:bg-[#357A32] text-white p-3 rounded-xl transition-all duration-300 hover:scale-105 active:scale-95 disabled:opacity-50"
                   >
@@ -90,13 +101,17 @@ const Newsletter: React.FC = () => {
                     )}
                   </button>
                 </div>
+                <label className="flex items-start gap-2 text-sm text-gray-700">
+                  <input type="checkbox" required checked={consentToContact} onChange={(event) => setConsentToContact(event.target.checked)} className="mt-1" />
+                  <span>J’accepte d’être recontacté(e) au sujet de cette demande.</span>
+                </label>
                 {status === 'error' && (
                   <p className="flex items-center gap-2 text-sm text-red-600 font-seasons" role="alert">
                     <AlertCircle className="h-4 w-4 shrink-0" /> {message}
                   </p>
                 )}
-                <p className="text-[10px] text-gray-400 text-center font-seasons uppercase tracking-wider">
-                  Nous respectons votre vie privée. Désinscription possible à tout moment.
+                <p className="text-xs text-gray-600 text-center font-seasons">
+                  Aucune inscription à une liste de diffusion n’est effectuée par ce formulaire.
                 </p>
               </form>
             )}

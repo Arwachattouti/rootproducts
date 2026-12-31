@@ -139,15 +139,24 @@ export const updateUserProfile = async (req: AuthenticatedRequest, res: Response
     const validation = validateUpdateProfile(req.body);
     if (!validation.success) return res.status(400).json({ success: false, message: 'Données de profil invalides', errors: validation.error.issues });
     const data = validation.data;
+    // Le formulaire n'offre pas de vérification du mot de passe actuel ni de
+    // confirmation de nouvelle adresse. Ne pas modifier ces identifiants par
+    // cette route en attendant des parcours vérifiés de bout en bout.
+    if (data.password) {
+        return res.status(400).json({ success: false, code: 'PASSWORD_CHANGE_UNAVAILABLE', message: 'Utilisez la demande de réinitialisation pour modifier votre mot de passe.' });
+    }
+    if (data.email !== undefined && data.email !== String(req.user.email || '').trim().toLowerCase()) {
+        return res.status(400).json({ success: false, code: 'EMAIL_CHANGE_UNAVAILABLE', message: 'La modification de l’adresse e-mail n’est pas disponible ici. Contactez la boutique.' });
+    }
     const changes: Record<string, any> = {};
     if (data.firstName !== undefined) changes.firstName = data.firstName;
     if (data.lastName !== undefined) changes.lastName = data.lastName;
-    if (data.email !== undefined) changes.email = data.email;
     if (data.phone !== undefined) changes.phone = data.phone;
     if (data.address !== undefined) changes.address = { ...(req.user.address || {}), ...data.address };
-    if (data.password) changes.passwordHash = await bcrypt.hash(data.password, 12);
+    if (Object.keys(changes).length === 0) return res.status(200).json(sanitizeUser(req.user));
     try {
         const updated = (await updateRows('app_users', { id: req.user._id }, changes))[0];
+        if (!updated) return res.status(404).json({ message: 'Utilisateur non trouvé.' });
         return res.status(200).json(sanitizeUser(updated));
     } catch (error: any) {
         return res.status(error.status === 409 ? 409 : 500).json({ message: 'Erreur lors de la mise à jour du profil.' });

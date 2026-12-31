@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Edit, Image as ImageIcon, Plus, Save, Search, Trash2, Upload } from 'lucide-react';
+import { BookOpen, Edit, Image as ImageIcon, Plus, Save, Search, Trash2 } from 'lucide-react';
 import {
   useCreateBlogMutation,
   useDeleteBlogMutation,
@@ -27,7 +27,7 @@ import {
 import type { BlogPost } from '../../types';
 import toast from 'react-hot-toast';
 
-const CATEGORIES = ['Nutrition', 'Culture', 'Jardinage', 'Cuisine', 'Technique'];
+const CATEGORIES: BlogPost['category'][] = ['Nutrition', 'Culture', 'Jardinage', 'Cuisine', 'Technique'];
 
 const EMPTY_FORM: Partial<BlogPost> = {
   title: '',
@@ -126,27 +126,7 @@ const AdminBlog: React.FC = () => {
     }
   };
 
-  const openCloudinaryWidget = () => {
-    if ((window as any).cloudinary) {
-      const widget = (window as any).cloudinary.createUploadWidget(
-        {
-          cloudName: 'dxk2lvcjy',
-          uploadPreset: 'Root_products',
-          sources: ['local', 'url', 'camera'],
-          multiple: false,
-          folder: 'blog',
-        },
-        (error: any, result: any) => {
-          if (!error && result && result.event === 'success') {
-            setFormData((prev) => ({ ...prev, image: result.info.secure_url }));
-          }
-        },
-      );
-      widget.open();
-    } else {
-      toast.error('Téléversement indisponible : collez plutôt une URL d’image.');
-    }
-  };
+
 
   if (isLoading) {
     return (
@@ -326,7 +306,7 @@ const AdminBlog: React.FC = () => {
           <AdminField label="Catégorie">
             <select
               value={formData.category || 'Nutrition'}
-              onChange={(event) => setFormData({ ...formData, category: event.target.value as any })}
+              onChange={(event) => setFormData({ ...formData, category: event.target.value as BlogPost['category'] })}
               className={INPUT}
             >
               {CATEGORIES.map((category) => (
@@ -346,27 +326,17 @@ const AdminBlog: React.FC = () => {
 
           <AdminField
             label="Image de couverture"
-            hint="Téléverser via Cloudinary, ou coller une URL"
+            hint="Collez l’adresse HTTPS d’une image existante."
             className="sm:col-span-2"
           >
             <div className="space-y-2">
-              <div
-                onClick={openCloudinaryWidget}
-                className="flex h-32 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-200 bg-gray-50 transition-colors hover:border-gray-400"
-              >
-                {formData.image ? (
-                  <img src={formData.image} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <>
-                    <Upload className="mb-1 h-5 w-5 text-gray-300" aria-hidden="true" />
-                    <span className="text-xs font-medium text-gray-400">Téléverser une image</span>
-                  </>
-                )}
-              </div>
+              {formData.image && (
+                <img src={formData.image} alt="Aperçu de la couverture" className="h-32 w-full rounded-xl object-cover" />
+              )}
               <input
                 value={formData.image || ''}
                 onChange={(event) => setFormData({ ...formData, image: event.target.value })}
-                placeholder="https://res.cloudinary.com/…/article.jpg"
+                placeholder="https://…/article.jpg"
                 className={INPUT}
               />
             </div>

@@ -1,3 +1,4 @@
+import { getApiErrorMessage } from '../../utils/apiError';
 import React, { useState, useEffect } from 'react';
 import BrandLogo from '../../components/BrandLogo';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -42,12 +43,7 @@ const Login: React.FC = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const getErrorMessage = (err: any): string => {
-    if (err && 'data' in err) {
-      return (err.data as any)?.message || 'Une erreur est survenue côté serveur.';
-    }
-    return 'Email ou mot de passe incorrect.';
-  };
+
 
   return (
     <div className="min-h-screen bg-[#FDFCFB] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans">
@@ -63,7 +59,7 @@ const Login: React.FC = () => {
           {error && (
             <div className="p-4 mb-6 bg-red-50 border-l-4 border-red-500 text-red-700 rounded-r-xl flex items-center animate-in fade-in slide-in-from-top-1">
               <AlertCircle className="h-5 w-5 mr-3 shrink-0" />
-              <p className="text-xs font-bold uppercase">{getErrorMessage(error)}</p>
+              <p className="text-xs font-bold uppercase">{getApiErrorMessage(error, 'Email ou mot de passe incorrect.')}</p>
             </div>
           )}
 

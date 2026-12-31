@@ -83,24 +83,29 @@ export const updateProfileSchema = z.object({
     .or(z.literal('')),
 
   address: z.object({
+    // Une chaîne vide permet d'effacer explicitement un champ ; une valeur
+    // incomplète non vide reste invalide et n'est jamais ignorée silencieusement.
     street: z.string()
       .min(5, 'La rue doit contenir au moins 5 caractères')
       .max(100, 'La rue ne doit pas dépasser 100 caractères')
+      .or(z.literal(''))
       .optional(),
 
     city: z.string()
       .min(2, 'La ville doit contenir au moins 2 caractères')
       .max(50, 'La ville ne doit pas dépasser 50 caractères')
+      .or(z.literal(''))
       .optional(),
 
     postalCode: z.string()
       .regex(/^\d{4}$/, 'Le code postal doit être composé de 4 chiffres')
+      .or(z.literal(''))
       .optional(),
 
     country: z.string()
       .max(50, 'Le pays ne doit pas dépasser 50 caractères')
       .optional(),
-  }).optional().or(z.object({})),
+  }).strict().optional(),
 }).strict(); // Rejeter les propriétés supplémentaires
 
 // Exporter les types TypeScript générés par Zod

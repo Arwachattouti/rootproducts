@@ -5,16 +5,17 @@ import { Package, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
 
 import type { Order } from '../../types';
 import { formatOrderReference } from '../../utils/orderReference';
+import { formatOrderAmount, formatOrderDate } from '../../utils/orderDisplay';
 
 const MesCommandes: React.FC = () => {
   const navigate = useNavigate();
-  const { data: orders = [], isLoading, error } = useGetUserOrdersQuery();
+  const { data: orders = [], isLoading, error, refetch } = useGetUserOrdersQuery();
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: unknown) => {
     const statuses: { [key: string]: { bg: string; text: string; label: string } } = {
       pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'En attente' },
       confirmed: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Confirmée' },
@@ -22,20 +23,14 @@ const MesCommandes: React.FC = () => {
       delivered: { bg: 'bg-green-100', text: 'text-green-800', label: 'Livrée' },
       cancelled: { bg: 'bg-red-100', text: 'text-red-800', label: 'Annulée' },
     };
-    const s = statuses[status] || statuses.pending;
+    const s = typeof status === 'string' && Object.prototype.hasOwnProperty.call(statuses, status)
+      ? statuses[status]
+      : { bg: 'bg-gray-100', text: 'text-gray-700', label: 'Statut indisponible' };
     return (
       <span className={`inline-block px-3 py-1 rounded-full text-xs sm:text-sm font-semibold ${s.bg} ${s.text}`}>
         {s.label}
       </span>
     );
-  };
-
-  const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('fr-FR', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
   };
 
   return (
@@ -47,7 +42,7 @@ const MesCommandes: React.FC = () => {
             <Package className="w-8 h-8 text-[#357A32]" />
             <h1 className="text-3xl sm:text-4xl font-serif text-[#4B2E05]">Mes commandes</h1>
           </div>
-          <p className="text-gray-600 text-sm sm:text-base">Suivi de l'historique de vos commandes</p>
+          <p className="text-gray-600 text-sm sm:text-base">Jusqu’à 20 commandes récentes sont affichées. Pour une commande plus ancienne, contactez la boutique.</p>
         </div>
 
         {/* Loading State */}
@@ -60,11 +55,12 @@ const MesCommandes: React.FC = () => {
 
         {/* Error State */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6 flex items-start gap-3 mb-8">
+          <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-6 flex items-start gap-3 mb-8">
             <AlertCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5" />
             <div>
               <h3 className="font-semibold text-red-900 mb-1">Erreur</h3>
-              <p className="text-red-700 text-sm">Impossible de charger vos commandes. Veuillez réessayer.</p>
+              <p className="text-red-700 text-sm">Impossible de charger vos commandes. Veuillez réessayer ou contacter la boutique.</p>
+              <button type="button" onClick={() => { void refetch(); }} className="mt-2 text-sm font-semibold text-red-800 underline">Réessayer</button>
             </div>
           </div>
         )}
@@ -99,7 +95,7 @@ const MesCommandes: React.FC = () => {
                       <div>
                         <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold">Référence</p>
                         <p className="text-sm sm:text-base text-[#4B2E05] font-semibold">
-                          {formatOrderReference(order.orderNumber, order.isDemo)}
+                          {formatOrderReference(order.orderNumber, order.isDemo === true)}
                         </p>
                       </div>
                       <div>
@@ -110,20 +106,20 @@ const MesCommandes: React.FC = () => {
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
                       <div>
                         <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold">Date</p>
-                        <p className="text-gray-700">{formatDate(order.createdAt)}</p>
+                        <p className="text-gray-700">{formatOrderDate(order.createdAt)}</p>
                       </div>
                       <div>
                         <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold">Articles</p>
-                        <p className="text-gray-700">{order.items.length}</p>
+                        <p className="text-gray-700">{Array.isArray(order.items) ? order.items.length : 'Indisponible'}</p>
                       </div>
                       <div>
                         <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold">Montant</p>
-                        <p className="text-gray-700 font-semibold">{order.total} DT</p>
+                        <p className="text-gray-700 font-semibold">{formatOrderAmount(order.total)}</p>
                       </div>
                       <div>
                         <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold">Paiement</p>
-                        <p className={`${order.paymentStatus === 'collected' ? 'text-green-700' : 'text-yellow-700'}`}>
-                          {order.paymentStatus === 'collected' ? '✓ Reçu' : 'En attente'}
+                        <p className={order.paymentStatus === 'collected' ? 'text-green-700' : order.paymentStatus === 'pending' ? 'text-yellow-700' : 'text-gray-600'}>
+                          {order.paymentStatus === 'collected' ? '✓ Reçu' : order.paymentStatus === 'pending' ? 'En attente' : 'Indisponible'}
                         </p>
                       </div>
                     </div>
@@ -131,7 +127,7 @@ const MesCommandes: React.FC = () => {
 
                   {/* Right Side - Action Button */}
                   <button
-                    onClick={() => navigate(`/commande/${order._id}`)}
+                    onClick={() => navigate(`/commande/${encodeURIComponent(order._id)}`)}
                     className="flex items-center justify-center gap-2 bg-[#357A32] text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors whitespace-nowrap font-seasons uppercase text-sm tracking-wide"
                   >
                     Détails

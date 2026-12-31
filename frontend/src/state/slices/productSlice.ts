@@ -52,6 +52,6 @@ const productSlice = createSlice({
 export const { setLocalProducts, setFilterCategory, resetFilters } = productSlice.actions;
 
 // Sélecteur pour récupérer l'état des produits
-export const selectProductsState = (state: any) => state.products;
+export const selectProductsState = (state: { products: ProductState }) => state.products;
 
 export default productSlice.reducer;

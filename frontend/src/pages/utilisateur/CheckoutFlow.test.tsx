@@ -514,4 +514,48 @@ describe('panier et validation de commande', () => {
     expect(screen.getByText('5.000 DT')).toBeTruthy();
     expect(screen.getByText('19.000 DT')).toBeTruthy();
   });
+
+  it('préserve les millièmes et signale les données partielles dans le compte', async () => {
+    const actor = userEvent.setup();
+    const order = { _id: 'exemple-commande', orderNumber: 8, total: '12.345', status: null, createdAt: 'date invalide',
+      items: [{ name: 'Miel exemple', quantity: '3', price: '1.234' }, { name: {}, quantity: null, price: null }, null],
+      shippingAddress: { street: {}, city: 'Tunis', postalCode: null, country: 'Tunisie' } };
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      if (path === '/api/users/profile') return json(user);
+      if (path === '/api/orders/myorders') return json({ data: [order] });
+      return json({}, 404);
+    }));
+    renderRoutes('/account');
+    await screen.findByText(/Bienvenue, Amina/);
+    await actor.click(screen.getAllByRole('button', { name: 'Commandes' })[0]);
+    expect(await screen.findByText('Commande n°8')).toBeTruthy();
+    expect(screen.getAllByText('12.345 DT')).toHaveLength(2);
+    expect(screen.getByText('1.234 DT / unité')).toBeTruthy();
+    expect(screen.getByText('3.702 DT')).toBeTruthy();
+    expect(screen.getByText('Date indisponible')).toBeTruthy();
+    expect(screen.getByText('Statut indisponible')).toBeTruthy();
+    expect(screen.getAllByText('Article indisponible')).toHaveLength(2);
+  });
+
+  it.each([null, 'constructor', {}])('n’invente ni paiement en attente ni montant si une ancienne commande est incomplète : %p', async (status) => {
+    const order = { _id: 'exemple-commande', orderNumber: 8, total: null, status, createdAt: 'date invalide', items: null };
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => new URL(req.url).pathname === '/api/orders/myorders'
+      ? json({ data: [order] }) : json({}, 404)));
+    renderRoutes('/mes-commandes');
+    expect(await screen.findByText('Commande n°8')).toBeTruthy();
+    expect(screen.getByText('Date indisponible')).toBeTruthy();
+    expect(screen.getByText('Statut indisponible')).toBeTruthy();
+    expect(screen.getAllByText('Indisponible')).toHaveLength(3);
+    expect(screen.queryByText('En attente')).toBeNull();
+  });
+
+  it('affiche une erreur récupérable, pas une liste vide, si une commande n’a pas d’identité', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (req: Request) => new URL(req.url).pathname === '/api/orders/myorders'
+      ? json({ data: [null] }) : json({}, 404)));
+    renderRoutes('/mes-commandes');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Impossible de charger vos commandes/);
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeTruthy();
+    expect(screen.queryByText('Aucune commande')).toBeNull();
+  });
 });

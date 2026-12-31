@@ -147,15 +147,21 @@ export const getAdminDashboardStats = async (_req: AuthenticatedRequest, res: Re
 
     // Marketing (table marketing_metrics, saisie manuelle admin)
     const marketingRows = await selectRows('marketing_metrics', { order: 'metric_date.desc', limit: 30 }).catch(() => []);
-    const latest = marketingRows[0] || {};
-    const marketing = {
+    const latest = marketingRows[0];
+    const marketing = latest ? {
+      metricDate: latest.metricDate,
       spend: asNumber(latest.spend),
+      impressions: asNumber(latest.impressions),
+      clicks: asNumber(latest.clicks),
+      orders: asNumber(latest.orders),
+      revenue: asNumber(latest.revenue),
       roas: asNumber(latest.roas),
       cpm: asNumber(latest.cpm),
       ctr: asNumber(latest.ctr),
       cpc: asNumber(latest.cpc),
+      cpa: asNumber(latest.cpa),
       cr: asNumber(latest.conversionRate),
-    };
+    } : null;
 
     res.status(200).json({
       totalRevenue: round2(totalRevenue),
@@ -181,8 +187,8 @@ export const getAdminDashboardStats = async (_req: AuthenticatedRequest, res: Re
       salesHistory,
       marketing,
       alerts: {
-        badRoas: marketing.spend > 0 && marketing.roas > 0 && marketing.roas < 1.5,
-        highAbandonment: orders.length > 0 && validOrders.filter((o) => o.status === 'pending').length / orders.length > 0.5,
+        // Aucun seuil de rentabilité n'a été validé par la propriétaire.
+        badRoas: null,
       },
       // Chiffres utiles au reste du back-office
       pendingOrders: orders.filter((o) => o.status === 'pending').length,

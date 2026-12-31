@@ -1,3 +1,4 @@
+import { getApiErrorMessage } from '../../utils/apiError';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, CalendarDays, CheckCircle2, Mail, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
@@ -194,8 +195,8 @@ const AdminWorkshops: React.FC = () => {
         setFeedback({ type: 'ok', text: 'Atelier enregistré.' });
       }
       closePanel();
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Enregistrement impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: getApiErrorMessage(error, 'Enregistrement impossible.') });
     }
   };
 
@@ -206,8 +207,8 @@ const AdminWorkshops: React.FC = () => {
       await deleteWorkshop(toDelete.id).unwrap();
       setFeedback({ type: 'ok', text: 'Atelier supprimé.' });
       setToDelete(null);
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Suppression impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: getApiErrorMessage(error, 'Suppression impossible.') });
       setToDelete(null);
     } finally {
       setDeleting(false);
@@ -223,8 +224,8 @@ const AdminWorkshops: React.FC = () => {
           status === 'confirmed' ? 'confirmée' : status === 'cancelled' ? 'annulée' : 'remise en attente'
         }.`,
       });
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Mise à jour impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: getApiErrorMessage(error, 'Mise à jour impossible.') });
     }
   };
 
@@ -238,8 +239,8 @@ const AdminWorkshops: React.FC = () => {
         type: 'ok',
         text: workshop.status === 'published' ? 'Atelier retiré du site.' : 'Atelier publié.',
       });
-    } catch (error: any) {
-      setFeedback({ type: 'error', text: error?.data?.message || 'Changement de statut impossible.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: getApiErrorMessage(error, 'Changement de statut impossible.') });
     }
   };
 

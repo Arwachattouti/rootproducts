@@ -11,6 +11,7 @@ import { toast } from 'react-hot-toast';
 import { ADMIN_ICON_BUTTON } from '../../components/admin/ui';
 import { AdminShell } from '../../components/AdminLayout';
 import { AdminError, AdminLoading } from '../../components/admin/AdminState';
+import { buildSafeCsv } from '../../utils/csv';
 
 const AdminCustomers: React.FC = () => {
   const { data: customers = [], isLoading, error, refetch } = useGetAllUsersQuery();
@@ -39,7 +40,7 @@ const AdminCustomers: React.FC = () => {
   }, [customers, searchTerm, statusFilter]);
 
   // --- ACTIONS ---
-  const handleToggleStatus = async (user: any) => {
+  const handleToggleStatus = async (user: User) => {
     try {
       const userId = user._id || user.id;
       if (!userId) {
@@ -54,7 +55,7 @@ const AdminCustomers: React.FC = () => {
           error: 'Erreur lors de la mise à jour',
         }
       );
-    } catch (err) {
+    } catch {
       // géré par toast.promise
     }
   };
@@ -64,7 +65,7 @@ const AdminCustomers: React.FC = () => {
       try {
         await deleteUser(id).unwrap();
         toast.success('Client supprimé avec succès');
-      } catch (err) {
+      } catch {
         toast.error('Impossible de supprimer ce client');
       }
     }
@@ -73,7 +74,7 @@ const AdminCustomers: React.FC = () => {
   // --- EXPORT CSV ---
   const exportCustomers = () => {
     const headers = ['ID', 'Nom Complet', 'Email', 'Ville', 'Statut', 'Date Inscription'];
-    const rows = filteredCustomers.map((c: any) => [
+    const rows = filteredCustomers.map((c) => [
       c._id || c.id,
       `${c.firstName || ''} ${c.lastName || ''}`,
       c.email,
@@ -81,16 +82,15 @@ const AdminCustomers: React.FC = () => {
       c.isActive ? 'Actif' : 'Inactif',
       new Date(c.createdAt).toLocaleDateString(),
     ]);
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers, ...rows].map((e) => e.join(',')).join('\n');
-    const encodedUri = encodeURI(csvContent);
+    const blob = new Blob([buildSafeCsv([headers, ...rows])], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
+    link.setAttribute('href', url);
     link.setAttribute('download', `export_clients_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     link.remove();
+    URL.revokeObjectURL(url);
   };
 
   // --- LOADING ---
@@ -173,7 +173,7 @@ const AdminCustomers: React.FC = () => {
               <p className="text-sm text-gray-500 font-medium">Aucun client trouvé</p>
             </div>
           ) : (
-            filteredCustomers.map((customer: any) => {
+            filteredCustomers.map((customer) => {
               const userId = customer._id || customer.id;
               return (
                 <div
@@ -192,7 +192,7 @@ const AdminCustomers: React.FC = () => {
                           {customer.firstName} {customer.lastName}
                         </p>
                         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-tight italic">
-                          Client Premium
+                          Client
                         </p>
                       </div>
                     </div>
@@ -292,7 +292,7 @@ const AdminCustomers: React.FC = () => {
                     </td>
                   </tr>
                 ) : (
-                  filteredCustomers.map((customer: any) => {
+                  filteredCustomers.map((customer) => {
                     const userId = customer._id || customer.id;
                     return (
                       <tr key={userId} className="hover:bg-gray-50/60 transition-all group">
@@ -307,7 +307,7 @@ const AdminCustomers: React.FC = () => {
                                 {customer.firstName} {customer.lastName}
                               </p>
                               <p className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter italic">
-                                Client Premium
+                                Client
                               </p>
                             </div>
                           </div>

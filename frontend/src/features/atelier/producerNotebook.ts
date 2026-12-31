@@ -91,9 +91,9 @@ export const getDefaultStorage = (): KeyValueStorage => {
 
 const createId = (): string => {
   try {
-    if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
+    if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return `exemple-${crypto.randomUUID()}`;
   } catch { /* repli ci-dessous */ }
-  return `fiche-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return `exemple-fiche-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 };
 
 /** Trois exemples illustrés initiaux (aucun produit achetable, aucun partenaire publié). */

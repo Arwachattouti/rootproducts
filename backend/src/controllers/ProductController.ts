@@ -9,6 +9,7 @@ import { errors } from '../middleware/AsyncHandler';
 import { logger } from '../utils/logger';
 import { selectRows } from '../db/supabaseRest';
 import { getRouteParam } from '../utils/RouteParams';
+import { readCatalogQuery } from '../utils/catalogQuery';
 
 /**
  * GET /api/v1/products - Récupérer tous les produits avec pagination
@@ -35,6 +36,16 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
   res.status(200).json(
     formatPaginatedResponse(products, total, page, limit)
   );
+};
+
+/** GET /api/products/catalog/search - Filtres et pagination sur tout le catalogue. */
+export const getCatalogPage = async (req: Request, res: Response): Promise<void> => {
+  const query = readCatalogQuery(req.query);
+  const { products, total, maxPrice } = await productService.searchCatalog(query);
+  res.status(200).json({
+    ...formatPaginatedResponse(products, total, query.page, query.limit),
+    maxPrice,
+  });
 };
 
 /** GET /api/products/featured - Sélection éditoriale de l'accueil. */

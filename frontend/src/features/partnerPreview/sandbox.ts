@@ -32,6 +32,13 @@ export const installPreviewTransport = (): void => {
         return json({ success: false, message: 'Action indisponible hors de la simulation partenaire.' }, 403);
       }
       // Aucun prix ou partenaire inventé n'apparaît dans le catalogue de l'aperçu.
+      if (path === '/api/products/catalog/search') {
+        const requestedPage = Number(url.searchParams.get('page') || 1);
+        const requestedLimit = Number(url.searchParams.get('limit') || 20);
+        const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+        const limit = Number.isInteger(requestedLimit) && requestedLimit > 0 ? requestedLimit : 20;
+        return json({ data: [], pagination: { page, limit, total: 0, pages: 0, hasNextPage: false, hasPreviousPage: page > 1 }, maxPrice: null });
+      }
       if (path === '/api/products' || path === '/api/products/featured') return json({ success: true, data: [] });
       if (path === '/api/producers' || path === '/api/workshops') return json({ success: true, data: [] });
       if (path.startsWith('/api/producers/by-product/')) return json({ success: true, data: null });

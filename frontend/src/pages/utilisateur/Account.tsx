@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   User as UserIcon, Package, Settings, LogOut,
   MapPin, Lock, ChevronDown, CheckCircle2, Loader2, X, Eye, AlertTriangle
@@ -9,8 +9,11 @@ import {
   useGetUserOrdersQuery,
   useLogoutMutation
 } from '../../state/apiService';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { formatOrderReference } from '../../utils/orderReference';
+import { formatOrderAmount, formatOrderDate, formatOrderLineAmount, orderText, readOrderQuantity } from '../../utils/orderDisplay';
+import { getApiErrorMessage } from '../../utils/apiError';
+import type { ProfileUpdate, User as AccountUser } from '../../types';
 
 // ════════ INTERFACES TYPESCRIPT (Synchronisées avec le Backend) ════════
 interface OrderItem {
@@ -37,51 +40,47 @@ interface Order {
   };
 }
 
+const profileFormFromUser = (user?: AccountUser) => {
+  const text = (value: unknown) => typeof value === 'string' ? value : '';
+  return {
+    firstName: text(user?.firstName),
+    lastName: text(user?.lastName),
+    email: text(user?.email),
+    phone: text(user?.phone),
+    address: {
+      street: text(user?.address?.street),
+      city: text(user?.address?.city),
+      postalCode: text(user?.address?.postalCode),
+      country: text(user?.address?.country),
+    },
+  };
+};
+
 const Account: React.FC = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('profile');
   const [isEditing, setIsEditing] = useState(false);
+  const editingRef = useRef(false);
+  const editBaseline = useRef<ReturnType<typeof profileFormFromUser> | null>(null);
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
   const [updateMessage, setUpdateMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
-  const [showPwdForm, setShowPwdForm] = useState(false);
-  const [pwdData, setPwdData] = useState({ current: '', new: '', confirm: '' });
 
   // Appels API
-  const { data: user, isLoading: userLoading, refetch } = useGetProfileQuery();
-  const { data: rawOrders, isLoading: ordersLoading } = useGetUserOrdersQuery();
+  const { data: user, isLoading: userLoading, error: userError, refetch } = useGetProfileQuery();
+  const { data: rawOrders, isLoading: ordersLoading, error: ordersError, refetch: refetchOrders } = useGetUserOrdersQuery();
 
   // Traitement sécurisé des commandes
-  const ordersList: Order[] = Array.isArray(rawOrders) 
-    ? rawOrders 
-    : (rawOrders && typeof rawOrders === 'object' && 'orders' in rawOrders ? (rawOrders as any).orders : []);
+  const ordersList: Order[] = Array.isArray(rawOrders) ? rawOrders : [];
   
   const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
   const [logout] = useLogoutMutation();
 
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    address: { street: '', city: '', postalCode: '', country: 'Tunisie' }
-  });
+  const [formData, setFormData] = useState(() => profileFormFromUser());
 
   useEffect(() => {
-    if (user) {
-      setFormData({
-        firstName: user.firstName || '',
-        lastName: user.lastName || '',
-        email: user.email || '',
-        phone: user.phone || '',
-        address: {
-          street: user.address?.street || '',
-          city: user.address?.city || '',
-          postalCode: user.address?.postalCode || '',
-          country: user.address?.country || 'Tunisie'
-        }
-      });
-    }
+    // Une actualisation en arrière-plan ne doit pas effacer une saisie en cours.
+    if (user && !editingRef.current) setFormData(profileFormFromUser(user));
   }, [user]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -102,34 +101,49 @@ const Account: React.FC = () => {
     setTimeout(() => setUpdateMessage(null), 4000);
   };
 
+  const handleEditToggle = () => {
+    if (isEditing) {
+      setFormData(profileFormFromUser(user));
+      editBaseline.current = null;
+    } else {
+      editBaseline.current = profileFormFromUser(user);
+    }
+    editingRef.current = !isEditing;
+    setIsEditing(!isEditing);
+  };
+
   const handleSave = async () => {
+    if (!user) return;
+    // Comparer à l'état au début de l'édition, pas à une actualisation
+    // éventuelle du serveur arrivée pendant la saisie.
+    const previous = editBaseline.current ?? profileFormFromUser(user);
+    const changes: ProfileUpdate = {};
+    for (const field of ['firstName', 'lastName', 'phone'] as const) {
+      if (formData[field] !== previous[field]) changes[field] = formData[field];
+    }
+    const address: NonNullable<ProfileUpdate['address']> = {};
+    for (const field of ['street', 'city', 'postalCode'] as const) {
+      if (formData.address[field] !== previous.address[field]) address[field] = formData.address[field];
+    }
+    if (Object.keys(address).length) changes.address = address;
+    if (!Object.keys(changes).length) {
+      editBaseline.current = null;
+      editingRef.current = false;
+      setFormData(profileFormFromUser(user));
+      setIsEditing(false);
+      showToast('success', 'Aucune modification à enregistrer.');
+      return;
+    }
     try {
-      await updateProfile(formData).unwrap();
+      const updated = await updateProfile(changes).unwrap();
+      editBaseline.current = null;
+      editingRef.current = false;
+      setFormData(profileFormFromUser(updated));
       setIsEditing(false);
       showToast('success', 'Profil mis à jour avec succès.');
-      refetch();
-    } catch (error: any) {
-      showToast('error', error?.data?.message || 'Erreur lors de la mise à jour.');
-    }
-  };
-
-  const handlePasswordUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (pwdData.new !== pwdData.confirm) {
-      return showToast('error', 'Les nouveaux mots de passe ne correspondent pas.');
-    }
-    try {
-      showToast('success', 'Mot de passe mis à jour !');
-      setShowPwdForm(false);
-      setPwdData({ current: '', new: '', confirm: '' });
-    } catch (error: any) {
-      showToast('error', error?.data?.message || 'Erreur lors du changement.');
-    }
-  };
-
-  const handleDeleteAccount = () => {
-    if (window.confirm("Êtes-vous sûr de vouloir supprimer définitivement votre compte ? Cette action est irréversible.")) {
-      handleLogout();
+      void refetch();
+    } catch (error) {
+      showToast('error', getApiErrorMessage(error, 'Erreur lors de la mise à jour.'));
     }
   };
 
@@ -139,7 +153,7 @@ const Account: React.FC = () => {
   };
 
   // ── Helpers pour les statuts de commande ──
-  const getStatusStyle = (status: string) => {
+  const getStatusStyle = (status: unknown) => {
     const styles: Record<string, string> = {
       pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
       confirmed: 'bg-blue-100 text-blue-800 border-blue-200',
@@ -147,10 +161,11 @@ const Account: React.FC = () => {
       delivered: 'bg-green-100 text-green-800 border-green-200',
       cancelled: 'bg-red-100 text-red-800 border-red-200',
     };
-    return styles[status] || 'bg-gray-100 text-gray-800 border-gray-200';
+    return typeof status === 'string' && Object.prototype.hasOwnProperty.call(styles, status)
+      ? styles[status] : 'bg-gray-100 text-gray-800 border-gray-200';
   };
 
-  const getStatusLabel = (status: string) => {
+  const getStatusLabel = (status: unknown) => {
     const labels: Record<string, string> = {
       pending: 'En attente',
       confirmed: 'Confirmé',
@@ -158,7 +173,8 @@ const Account: React.FC = () => {
       delivered: 'Livré',
       cancelled: 'Annulé',
     };
-    return labels[status] || status;
+    if (typeof status !== 'string' || !status.trim()) return 'Statut indisponible';
+    return Object.prototype.hasOwnProperty.call(labels, status) ? labels[status] : status;
   };
 
   if (userLoading) return (
@@ -167,6 +183,13 @@ const Account: React.FC = () => {
       <p className="font-serif italic text-gray-500 text-sm sm:text-base text-center">
         Ouverture de votre espace...
       </p>
+    </div>
+  );
+
+  if (userError || !user) return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-white px-4">
+      <p role="alert" className="text-center text-red-700">Impossible de charger votre profil pour le moment.</p>
+      <button type="button" onClick={() => { void refetch(); }} className="mt-4 rounded-xl bg-[#357A32] px-5 py-3 text-white">Réessayer</button>
     </div>
   );
 
@@ -263,7 +286,7 @@ const Account: React.FC = () => {
                 <div className="space-y-8 sm:space-y-10 animate-in fade-in duration-300">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <h2 className="text-xl sm:text-2xl lg:text-3xl font-serif italic text-[#000000]">Mon Profil</h2>
-                    <button onClick={() => setIsEditing(!isEditing)} className={`w-full sm:w-auto font-bold text-[11px] uppercase tracking-wider px-6 sm:px-8 py-3 rounded-full transition-all duration-200 border-2 ${isEditing ? 'border-red-300 text-red-500 bg-red-50 hover:bg-red-100' : 'bg-[#357A32] text-white border-[#357A32] hover:bg-[#2d6829]'}`}>
+                    <button onClick={handleEditToggle} disabled={isUpdating} className={`w-full sm:w-auto font-bold text-[11px] uppercase tracking-wider px-6 sm:px-8 py-3 rounded-full transition-all duration-200 border-2 disabled:opacity-50 ${isEditing ? 'border-red-300 text-red-500 bg-red-50 hover:bg-red-100' : 'bg-[#357A32] text-white border-[#357A32] hover:bg-[#2d6829]'}`}>
                       {isEditing ? 'Annuler' : 'Modifier'}
                     </button>
                   </div>
@@ -311,13 +334,19 @@ const Account: React.FC = () => {
                       onClick={() => navigate('/mes-commandes')}
                       className="bg-[#357A32] text-white px-6 py-3 rounded-lg hover:bg-[#2a5c24] transition-colors font-semibold text-sm whitespace-nowrap"
                     >
-                      Vue complète →
+                      Page des commandes →
                     </button>
                   </div>
+                  <p className="text-sm text-gray-600">Jusqu’à 20 commandes récentes sont affichées. Pour une commande plus ancienne, contactez la boutique.</p>
 
                   {ordersLoading ? (
                     <div className="flex items-center justify-center py-16">
                       <Loader2 className="animate-spin text-[#357A32] h-8 w-8 sm:h-10 sm:w-10" />
+                    </div>
+                  ) : ordersError || !Array.isArray(rawOrders) ? (
+                    <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+                      Impossible de charger vos commandes pour le moment.
+                      <button type="button" onClick={() => { void refetchOrders(); }} className="ml-3 font-bold underline">Réessayer</button>
                     </div>
                   ) : ordersList.length > 0 ? (
                     <div className="space-y-4">
@@ -339,14 +368,10 @@ const Account: React.FC = () => {
                               </div>
                               <div className="flex-1">
                                 <p className="text-[10px] sm:text-[11px] font-black text-gray-500 uppercase tracking-widest">
-                                  {formatOrderReference(order.orderNumber, order.isDemo)}
+                                  {formatOrderReference(order.orderNumber, order.isDemo === true)}
                                 </p>
                                 <p className="font-serif italic text-[#000000] text-sm sm:text-base font-bold">
-                                  {order.createdAt ? new Date(order.createdAt).toLocaleDateString('fr-FR', {
-                                    day: 'numeric',
-                                    month: 'long',
-                                    year: 'numeric'
-                                  }) : 'Date inconnue'}
+                                  {formatOrderDate(order.createdAt)}
                                 </p>
                               </div>
                             </div>
@@ -354,7 +379,7 @@ const Account: React.FC = () => {
                             <div className="flex w-full sm:w-auto justify-between sm:justify-end items-center gap-4 sm:gap-6 border-t sm:border-0 border-gray-100 pt-3 sm:pt-0 mt-2 sm:mt-0">
                               <div className="text-left sm:text-right flex flex-row sm:flex-col items-center sm:items-end gap-3 sm:gap-1">
                                 <p className="text-base sm:text-lg font-black text-[#000000]">
-                                  {order.total?.toFixed(2)} DT
+                                  {formatOrderAmount(order.total)}
                                 </p>
                                 <span className={`px-2.5 py-1 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider border whitespace-nowrap ${getStatusStyle(order.status)}`}>
                                   {getStatusLabel(order.status)}
@@ -384,50 +409,54 @@ const Account: React.FC = () => {
                                     Articles commandés
                                   </p>
                                   <div className="space-y-3">
-                                    {order.items?.map((item, idx) => (
-                                      <div key={idx} className="flex items-center justify-between p-3 sm:p-4 bg-gray-50 rounded-xl border border-gray-100 gap-3">
+                                    {Array.isArray(order.items) ? order.items.map((item, idx) => {
+                                      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+                                        return <p key={idx} className="text-sm text-gray-600">Article indisponible</p>;
+                                      }
+                                      const quantity = readOrderQuantity(item.quantity);
+                                      return <div key={idx} className="flex items-center justify-between p-3 sm:p-4 bg-gray-50 rounded-xl border border-gray-100 gap-3">
                                         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                                           <div className="h-10 w-10 sm:h-12 sm:w-12 bg-white rounded-lg flex items-center justify-center font-black text-[11px] sm:text-xs text-[#357A32] shadow-sm flex-shrink-0">
-                                            x{item.quantity}
+                                            {quantity === null ? '—' : `x${quantity}`}
                                           </div>
                                           <div className="min-w-0">
                                             <p className="font-bold text-xs sm:text-sm text-gray-900 truncate">
-                                              {item.name}
+                                              {orderText(item.name).trim() || 'Article indisponible'}
                                             </p>
                                             <p className="text-[10px] sm:text-xs text-gray-500 mt-0.5">
-                                              {item.price?.toFixed(2)} DT / unité
+                                              {formatOrderAmount(item.price)} / unité
                                             </p>
                                           </div>
                                         </div>
                                         <p className="font-black text-sm text-[#000000] whitespace-nowrap flex-shrink-0">
-                                          {(item.price * item.quantity)?.toFixed(2)} DT
+                                          {formatOrderLineAmount(item.price, item.quantity)}
                                         </p>
-                                      </div>
-                                    ))}
+                                      </div>;
+                                    }) : <p className="text-sm text-gray-600">Articles indisponibles</p>}
                                   </div>
                                 </div>
 
                                 <div className="lg:w-72 xl:w-80 flex flex-col gap-5">
-                                  {order.shippingAddress && (
+                                  {order.shippingAddress && typeof order.shippingAddress === 'object' && !Array.isArray(order.shippingAddress) && (
                                     <div className="p-4 sm:p-5 bg-[#FDFCFB] rounded-xl border border-gray-100">
                                       <p className="text-[10px] font-black uppercase text-gray-400 tracking-widest mb-2">
                                         Adresse de livraison
                                       </p>
                                       <p className="font-bold text-sm text-gray-900 leading-snug">
-                                        {order.shippingAddress.street}
+                                        {orderText(order.shippingAddress.street)}
                                       </p>
                                       <p className="text-xs text-gray-500 mt-1">
-                                        {order.shippingAddress.postalCode} {order.shippingAddress.city}
+                                        {orderText(order.shippingAddress.postalCode)} {orderText(order.shippingAddress.city)}
                                       </p>
                                       <p className="text-[10px] font-bold text-[#357A32] uppercase mt-2">
-                                        {order.shippingAddress.country}
+                                        {orderText(order.shippingAddress.country)}
                                       </p>
                                     </div>
                                   )}
 
                                   <div className="p-4 sm:p-5 bg-gray-900 rounded-xl flex justify-between items-center text-white">
                                     <span className="text-xs font-bold uppercase tracking-widest text-gray-400">Total Net</span>
-                                    <span className="text-lg sm:text-xl font-black">{order.total?.toFixed(2)} DT</span>
+                                    <span className="text-lg sm:text-xl font-black">{formatOrderAmount(order.total)}</span>
                                   </div>
                                 </div>
 
@@ -466,21 +495,11 @@ const Account: React.FC = () => {
                           <p className="text-gray-500 text-xs sm:text-sm">Protégez l'accès à votre compte</p>
                         </div>
                       </div>
-                      <button onClick={() => setShowPwdForm(!showPwdForm)} className="w-full sm:w-auto bg-[#000000] text-white px-6 py-3 rounded-xl font-bold uppercase text-[10px] hover:bg-[#357A32] transition-colors">
-                        {showPwdForm ? 'Annuler' : 'Modifier'}
-                      </button>
+                      <Link to="/forgot-password" className="w-full sm:w-auto bg-[#000000] text-white px-6 py-3 rounded-xl font-bold uppercase text-[10px] hover:bg-[#357A32] transition-colors text-center">
+                        Demander un lien de réinitialisation
+                      </Link>
                     </div>
-
-                    {showPwdForm && (
-                      <form onSubmit={handlePasswordUpdate} className="mt-6 pt-6 border-t border-gray-100 space-y-4 animate-in slide-in-from-top-2">
-                        <ProfileInput label="Mot de passe actuel" type="password" value={pwdData.current} onChange={(e) => setPwdData({ ...pwdData, current: e.target.value })} />
-                        <ProfileInput label="Nouveau mot de passe" type="password" value={pwdData.new} onChange={(e) => setPwdData({ ...pwdData, new: e.target.value })} />
-                        <ProfileInput label="Confirmer le nouveau mot de passe" type="password" value={pwdData.confirm} onChange={(e) => setPwdData({ ...pwdData, confirm: e.target.value })} />
-                        <button type="submit" disabled={!pwdData.current || !pwdData.new || !pwdData.confirm} className="w-full bg-[#357A32] text-white py-4 rounded-xl font-bold uppercase text-xs mt-4 disabled:opacity-50">
-                          Mettre à jour le mot de passe
-                        </button>
-                      </form>
-                    )}
+                    <p className="mt-4 text-xs text-gray-500">Le lien est envoyé uniquement si le service d’e-mail est disponible.</p>
                   </div>
 
                   <div className="p-4 sm:p-6 lg:p-8 bg-gradient-to-br from-amber-50/50 to-white rounded-xl border border-amber-100/50">
@@ -488,7 +507,7 @@ const Account: React.FC = () => {
                       <div className="p-3 bg-white rounded-xl text-amber-600 shadow-sm border"><Eye size={20} /></div>
                       <div>
                         <h4 className="font-serif italic text-base sm:text-lg">Sessions actives</h4>
-                        <p className="text-gray-500 text-xs sm:text-sm">1 appareil connecté</p>
+                        <p className="text-gray-500 text-xs sm:text-sm">La liste des autres sessions n’est pas disponible.</p>
                       </div>
                     </div>
                     <div className="bg-white rounded-xl p-3 border flex justify-between items-center">
@@ -499,9 +518,10 @@ const Account: React.FC = () => {
 
                   <div className="pt-6 sm:pt-8 border-t border-gray-100">
                     <h3 className="text-sm font-bold text-red-500 uppercase tracking-wider mb-4">Zone de danger</h3>
-                    <button onClick={handleDeleteAccount} className="w-full sm:w-auto border-2 border-red-200 text-red-500 px-6 py-3 rounded-xl font-bold uppercase text-[10px] hover:bg-red-50 transition-colors">
-                      Supprimer mon compte définitivement
-                    </button>
+                    <p className="mb-4 text-sm text-gray-600">La suppression en ligne n’est pas disponible. Contactez-nous pour toute demande concernant votre compte.</p>
+                    <Link to="/contact" className="inline-block w-full sm:w-auto border-2 border-red-200 text-red-500 px-6 py-3 rounded-xl font-bold uppercase text-[10px] hover:bg-red-50 transition-colors text-center">
+                      Contacter la boutique
+                    </Link>
                   </div>
                 </div>
               )}
@@ -515,13 +535,13 @@ const Account: React.FC = () => {
 
 /* ════════ INPUT COMPONENT ════════ */
 interface ProfileInputProps {
-  label: string; value: string; name?: string; disabled?: boolean; type?: string;
+  label: string; value: string; name: string; disabled?: boolean; type?: string;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 const ProfileInput: React.FC<ProfileInputProps> = ({ label, value, name, disabled = false, onChange, type = 'text' }) => (
   <div className="space-y-1.5 sm:space-y-2">
-    <label className="block text-sm sm:text-base font-medium text-gray-700 ml-1">{label}</label>
-    <input type={type} name={name} disabled={disabled} value={value} onChange={onChange} style={{ fontSize: '16px' }}
+    <label htmlFor={`account-${name}`} className="block text-sm sm:text-base font-medium text-gray-700 ml-1">{label}</label>
+    <input id={`account-${name}`} type={type} name={name} disabled={disabled} value={value} onChange={onChange} style={{ fontSize: '16px' }}
       className={`w-full p-3 sm:p-4 border-2 transition-all duration-200 rounded-xl outline-none ${disabled ? 'bg-gray-50 border-gray-100 text-gray-600 cursor-not-allowed' : 'bg-white border-gray-200 text-[#000000] focus:border-[#357A32] focus:ring-4 focus:ring-[#357A32]/10 shadow-sm hover:border-gray-300'}`}
     />
   </div>

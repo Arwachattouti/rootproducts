@@ -62,7 +62,7 @@ const AdminCoupons: React.FC = () => {
   const [search, setSearch] = useState('');
   const [formData, setFormData] = useState(emptyForm);
 
-  const list = coupons ?? [];
+  const list = useMemo(() => coupons ?? [], [coupons]);
 
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();

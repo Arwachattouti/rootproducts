@@ -59,6 +59,30 @@ export interface Product {
   isDemo?: boolean;
 }
 
+export type CatalogSort = 'default' | 'name' | 'price-asc' | 'price-desc';
+export interface CatalogFilters {
+  search?: string;
+  category?: string;
+  inStock?: boolean;
+  discounted?: boolean;
+  maxPrice?: number;
+  sortBy?: CatalogSort;
+  page?: number;
+  limit?: number;
+}
+export interface CatalogPage {
+  data: Product[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    pages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
+  maxPrice: number | null;
+}
+
 export interface CartItem {
   product: Product;
   quantity: number;
@@ -161,7 +185,6 @@ export interface User {
  id?: string;    
   _id?: string;
   email: string;
-  password: string;
   firstName: string;
   lastName: string;
   phone?:string;
@@ -175,6 +198,14 @@ export interface User {
     postalCode: string;
     country: string;
   };
+}
+
+/** Les champs d'identification ne sont pas modifiables depuis le profil. */
+export interface ProfileUpdate {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  address?: Partial<NonNullable<User['address']>>;
 }
 
 export interface AuthState {
@@ -227,16 +258,22 @@ export interface AdminStats {
     newUsersCount: number;
     salesHistory: { date: string; revenue: number }[];
     marketing: {
+      metricDate: string;
       spend: number;
+      impressions: number;
+      clicks: number;
+      orders: number;
+      revenue: number;
       roas: number;
       cpm: number;
       ctr: number;
       cpc: number;
+      cpa: number;
       cr: number;
-    };
+    } | null;
   alerts: {
-    badRoas: boolean;
-    highAbandonment: boolean;
+    badRoas: boolean | null;
+    highAbandonment?: boolean;
   };
   recentOrders: {
     id: string;
@@ -255,19 +292,19 @@ export interface AdminStats {
     sales: number;
     revenue: number;
   }[];
-  categoryDistribution: {
+  categoryDistribution?: {
     name: string;
     value: number;
   }[];
   abandonmentRate: number;
-  undecidedCustomers: {
+  undecidedCustomers?: {
     _id: string;
     firstName: string;
     lastName: string;
     email: string;
     acquisitionSource: string;
   }[];
-  abandonedCarts: {
+  abandonedCarts?: {
     id: string;
     user: {
       firstName: string;
